@@ -387,6 +387,8 @@ namespace Cyverse.Interaction
                 if (HudUI.Instance != null) HudUI.Instance.SuppressCrosshair();
                 // The first slide is read aloud once the player looks at it.
                 if (SlideMode && !AtEnd) SpeakSlide(SlideIndexAt(time));
+                // R reads the slide on screen again (browser voice, when it is on).
+                if (SlideMode && Input.GetKeyDown(KeyCode.R)) SpeakSlide(SlideIndexAt(time), replay: true);
             }
             if (near && !Core.GameState.AnyMenuOpen && !SlideMode)
             {
@@ -490,14 +492,15 @@ namespace Cyverse.Interaction
 
         // Slides have no recorded voice, so the browser reads each body aloud the
         // first time it plays, as other unvoiced text is.
-        private void SpeakSlide(int idx)
+        private void SpeakSlide(int idx, bool replay = false)
         {
-            if (HasCompletedOnce || !Speech.Available) return;
+            if ((HasCompletedOnce && !replay) || !Speech.Available) return;
             var settings = AccessibilitySettings.Instance;
-            if (settings == null || !settings.TtsEnabled) return;
+            if (settings == null || !settings.TtsEnabled || !settings.NarrationOn) return;
             if (slideSpoken == null || slideSpoken.Length != slides.Length) slideSpoken = new bool[slides.Length];
-            if (slideSpoken[idx] || string.IsNullOrEmpty(slides[idx].body)) return;
+            if ((slideSpoken[idx] && !replay) || string.IsNullOrEmpty(slides[idx].body)) return;
             slideSpoken[idx] = true;
+            if (replay) Speech.Cancel();
             Speech.Speak(slides[idx].body, settings != null ? settings.VoiceRate : 1f, 1f,
                 settings != null ? settings.VoiceVolume : 1f);
         }

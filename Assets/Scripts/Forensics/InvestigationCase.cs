@@ -205,7 +205,7 @@ namespace Cyverse.Forensics
             new VideoStation.Slide("THE EVIDENCE EXPLORER",
                 "Pick a category on the left, then an item in the list. The right side shows every field and the file it came from. Type in the filter box to search. Most of a phone is ordinary life: tag only the items that prove what happened.", 13f),
             new VideoStation.Slide("THE PIVOT",
-                "Take a fact from one record and chase it into another: a text gives you a link, the link a download, the app the attacker's IP. Photo and Wi-Fi metadata show when and where the phone was.", 12f),
+                "Take a fact from one record and chase it into another: a text gives you a link, the link a download, the app the attacker's IP address. Photo and Wi-Fi metadata show when and where the phone was.", 12f),
         };
     }
 }

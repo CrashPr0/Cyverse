@@ -273,8 +273,15 @@ namespace Cyverse.Quiz
             {
                 ScoreSystem.Streak = 0;
                 ScoreSystem.Add(wrongPoints);
+                // Say what was picked and what the answer is, then why, so a
+                // wrong answer is understood and not just marked.
+                string picked = choice >= 0 && choice < current.options.Length ? current.options[choice] : "";
+                string answer = current.options[current.correctIndex];
+                string pickedLine = picked.Length > 0 ? $"You chose: {picked}\n" : "";
                 feedbackText.text =
-                    $"<color=#FFB347><b>Not quite.</b>  {current.explanation}  +{wrongPoints} points</color>";
+                    $"<color=#FFB347><b>Not quite.</b>  +{wrongPoints} points</color>\n" +
+                    $"<color=#FFB347>{pickedLine}</color><color=#4CE087>Answer: {answer}</color>\n" +
+                    $"<color=#CFE8D8>Why: {current.explanation}</color>";
                 if (Sfx.Instance != null) Sfx.Instance.PlayDeny();
             }
 

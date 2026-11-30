@@ -32,10 +32,10 @@ namespace Cyverse.Level
                 0,
                 "A quick logical copy skips app databases, deleted records and photo metadata."),
             new QuizQuestion(
-                $"The Gold Claim app talked to {PhoneImage.AttackerIp}, and gold-updates.net pointed to the same IP. What is that step called?",
+                $"The Gold Claim app talked to {PhoneImage.AttackerIp}, and gold-updates.net pointed to the same IP address. What is that step called?",
                 new[] { "Pivoting: following one clue to a new lead", "Hashing", "Chain of custody" },
                 0,
-                "Pivoting uses one finding (the IP) to uncover another (a second attacker domain)."),
+                "Pivoting uses one finding (the IP address) to uncover another (a second attacker domain)."),
             new QuizQuestion(
                 "AI triage flagged the sunset photo as a possible deepfake. What should an examiner do?",
                 new[] { "Treat it as a lead and check the metadata before trusting it", "Report it as proof", "Delete the photo from the image" },

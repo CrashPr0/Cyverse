@@ -325,8 +325,8 @@
         var kb = navigator.keyboard;
         var canLockEsc = !!(kb && typeof kb.lock === "function" && typeof kb.unlock === "function");
         document.querySelector("#fullscreen-hint").textContent = canLockEsc
-          ? "Hold Esc to exit full screen"
-          : "Esc exits full screen; Tab opens the game menu";
+          ? "Esc opens the game menu; hold Esc to exit full screen"
+          : "Esc exits full screen";
         function syncEscLock() {
           if (!canLockEsc) return;
           var fs = document.fullscreenElement || document.webkitFullscreenElement;

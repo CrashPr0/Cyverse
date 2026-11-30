@@ -38,6 +38,10 @@ namespace Cyverse.Settings
 
         public static GuidanceLevel Guidance = GuidanceLevel.Full;
 
+        /// <summary>Narration on: recorded voice-over plays and, when Voiceover
+        /// is set, the browser reads unvoiced lines. Off: captions only.</summary>
+        public bool NarrationOn { get; private set; } = true;
+
         public float MasterVolume { get; private set; } = 1f;
         public float VoiceVolume { get; private set; } = 1f;
         public float SfxVolume { get; private set; } = 1f;
@@ -132,10 +136,14 @@ namespace Cyverse.Settings
                 () => VoiceVolume, f => VoiceVolume = f, Percent);
             Volume("Audio", "Sound Effects", "Footsteps, interface clicks and machine sounds.",
                 () => SfxVolume, f => SfxVolume = f, Percent);
+            Switch("Audio", "Narration", () => "On plays recorded voice-over. Off shows captions only, with no spoken lines at all. " +
+                    "Press R during a line to hear it again.",
+                () => NarrationOn, () => { NarrationOn = !NarrationOn; if (!NarrationOn) Speech.Cancel(); });
             Add(new Row
             {
                 Section = "Audio", Label = "Voiceover", Kind = Kind.Choice,
-                Help = "Off by default. Turn on to have your browser's voice read dialogue that has no recorded voice, at the speed you pick.",
+                Help = "Off by default. Turn on to have your browser's voice read dialogue that has no recorded voice, at the speed you pick. " +
+                       "Recorded narration always plays at its own speed.",
                 Value = () => TtsEnabled ? VoiceRateLabel(VoiceRate) : "Off",
                 Step = CycleVoiceover,
             });
@@ -149,6 +157,14 @@ namespace Cyverse.Settings
                     ? Level.LightingDirector.Current.ToString()
                     : $"Auto ({Level.LightingDirector.Current})",
                 Step = CycleGraphics,
+            });
+            Add(new Row
+            {
+                Section = "Display", Label = "Fullscreen", Kind = Kind.Choice,
+                Help = "Fills your screen with the game. In Chrome and Edge a quick Esc press opens this menu and holding Esc leaves " +
+                       "fullscreen; other browsers leave fullscreen on Esc.",
+                Value = () => Screen.fullScreen ? "On" : "Off",
+                Step = _ => Screen.fullScreen = !Screen.fullScreen,
             });
             Range("Display", "Field of View", "How wide you see. A wider view eases motion sickness for some players.",
                 () => FieldOfView, v => FieldOfView = v, 50f, 100f, 5f, v => $"{Mathf.RoundToInt(v)}°");
@@ -179,6 +195,13 @@ namespace Cyverse.Settings
                     "Some players with light sensitivity or low vision find it easier to read.",
                 () => InvertColors.Enabled, () => InvertColors.Set(!InvertColors.Enabled));
 
+            Add(new Row
+            {
+                Section = null, Label = "Help", Kind = Kind.Action,
+                Help = "Closes this menu and shows the controls card (the H or F1 key shows it any time).",
+                Value = () => "",
+                Step = _ => { SetMenuOpen(false); ControlsOverlay.Summon(); },
+            });
             Add(new Row
             {
                 Section = null, Label = "Restore Defaults", Kind = Kind.Action,
@@ -563,6 +586,7 @@ namespace Cyverse.Settings
             FieldOfView = 60f;
             ReduceMotion = false;
             TtsEnabled = false;
+            NarrationOn = true;
             VoiceRate = 1f;
             ArrowKeysMove = true;
             Guidance = GuidanceLevel.Full;
@@ -590,6 +614,7 @@ namespace Cyverse.Settings
             FieldOfView = PlayerPrefs.GetFloat("cv_fov", 60f);
             ReduceMotion = PlayerPrefs.GetInt("cv_reducemotion", 0) == 1;
             TtsEnabled = PlayerPrefs.GetInt("cv_tts", 0) == 1;
+            NarrationOn = PlayerPrefs.GetInt("cv_narration", 1) == 1;
             VoiceRate = PlayerPrefs.GetFloat("cv_voicerate", 1f);
             if (Array.IndexOf(VoiceRates, VoiceRate) < 0) VoiceRate = 1f;
             ArrowKeysMove = PlayerPrefs.GetInt("cv_arrowmove", 1) == 1;
@@ -607,6 +632,7 @@ namespace Cyverse.Settings
             PlayerPrefs.SetFloat("cv_fov", FieldOfView);
             PlayerPrefs.SetInt("cv_reducemotion", ReduceMotion ? 1 : 0);
             PlayerPrefs.SetInt("cv_tts", TtsEnabled ? 1 : 0);
+            PlayerPrefs.SetInt("cv_narration", NarrationOn ? 1 : 0);
             PlayerPrefs.SetFloat("cv_voicerate", VoiceRate);
             PlayerPrefs.SetInt("cv_arrowmove", ArrowKeysMove ? 1 : 0);
             PlayerPrefs.SetInt("cv_guidance", (int)Guidance);
@@ -665,7 +691,7 @@ namespace Cyverse.Settings
             panel = NewImage("SettingsBackdrop", HudUI.Instance.Canvas.transform, new Color(0f, 0.01f, 0.02f, 0.72f));
             Stretch(panel.GetComponent<RectTransform>());
 
-            const float width = 920f, rowHeight = 30f, rowGap = 2f, sectionHeight = 28f, sectionGap = 4f;
+            const float width = 920f, rowHeight = 28f, rowGap = 1f, sectionHeight = 24f, sectionGap = 2f;
             const float top = 92f, helpHeight = 48f, footer = 64f;
             int sections = 0;
             string last = null;
