@@ -130,7 +130,16 @@ namespace Cyverse.Dialogue
                         : 1f;
 
                     bool usedTts = false;
-                    if (line.clip != null)
+                    bool narrate = AccessibilitySettings.Instance == null || AccessibilitySettings.Instance.NarrationOn;
+                    bool canReplay = narrate && (line.clip != null ||
+                        (Cyverse.Audio.Speech.Available && AccessibilitySettings.Instance != null &&
+                         AccessibilitySettings.Instance.TtsEnabled));
+                    if (HudUI.Instance != null) HudUI.Instance.SetReplayHint(canReplay);
+                    if (!narrate)
+                    {
+                        // Narration is off: captions only.
+                    }
+                    else if (line.clip != null)
                     {
                         voice.volume = voiceVol;
                         voice.clip = line.clip;
@@ -180,12 +189,24 @@ namespace Cyverse.Dialogue
                     // which is measured from when speech started); holdElapsed is
                     // a fresh clock for the reading pause.
                     float holdElapsed = 0f;
-                    float minWait = Mathf.Max(line.minDuration, line.clip != null ? line.clip.length : 0f);
+                    float minWait = Mathf.Max(line.minDuration, narrate && line.clip != null ? line.clip.length : 0f);
                     while (true)
                     {
+                        // R plays the line's voice again (recorded clip or browser voice).
+                        if (canReplay && Input.GetKeyDown(KeyCode.R))
+                        {
+                            Cyverse.Audio.Speech.Cancel();
+                            if (line.clip != null) { voice.Stop(); voice.volume = voiceVol; voice.clip = line.clip; voice.Play(); }
+                            else
+                            {
+                                Cyverse.Audio.Speech.Speak(body, AccessibilitySettings.Instance.VoiceRate,
+                                    PitchFor(line.speaker), voiceVol);
+                                ttsPending = true; usedTts = true; totalElapsed = 0f;
+                            }
+                        }
                         holdElapsed += Time.deltaTime;
                         totalElapsed += Time.deltaTime;
-                        bool audioDone = line.clip == null || !voice.isPlaying;
+                        bool audioDone = !narrate || line.clip == null || !voice.isPlaying;
                         bool ttsDone = !usedTts || !ttsPending || totalElapsed >= ttsBudget;
 
                         if (Input.GetKeyDown(advanceKey))
@@ -205,7 +226,7 @@ namespace Cyverse.Dialogue
                 }
             }
 
-            if (HudUI.Instance != null) HudUI.Instance.HideCaption();
+            if (HudUI.Instance != null) { HudUI.Instance.HideCaption(); HudUI.Instance.SetReplayHint(false); }
             GameState.DialogueActive = false;
             running = null;
             onComplete?.Invoke();

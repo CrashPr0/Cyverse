@@ -334,6 +334,17 @@ namespace Cyverse.UI
             }
         }
 
+        private Text continueHint;
+        private const string ContinueText = "[Space] Continue";
+
+        /// <summary>Adds "[R] Hear again" to the dialogue box's hint while the
+        /// current line has a voice to replay.</summary>
+        public void SetReplayHint(bool canReplay)
+        {
+            if (continueHint != null)
+                continueHint.text = canReplay ? "[R] Hear again   " + ContinueText : ContinueText;
+        }
+
         public void HideCaption()
         {
             captionText.text = string.Empty;
@@ -755,14 +766,15 @@ namespace Cyverse.UI
 
             // "continue" hint in the corner of the dialogue box
             var hint = CreateText("ContinueHint", captionPanel.transform, 18, TextAnchor.LowerRight);
+            continueHint = hint;
             hint.color = new Color(0.6f, 0.85f, 1f, 0.9f);
             var hrt = hint.rectTransform;
             hrt.anchorMin = new Vector2(1, 0);
             hrt.anchorMax = new Vector2(1, 0);
             hrt.pivot = new Vector2(1, 0);
             hrt.anchoredPosition = new Vector2(-18, 8);
-            hrt.sizeDelta = new Vector2(280, 26);
-            hint.text = "[Space] Continue";
+            hrt.sizeDelta = new Vector2(420, 26);
+            hint.text = ContinueText;
 
             captionPanel.SetActive(false);
         }

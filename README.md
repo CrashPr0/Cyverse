@@ -31,11 +31,14 @@ To reset between players, reload the page or use Settings (Esc) → Start Over.
 | E | Interact |
 | Space | Advance dialogue |
 | G | Glossary |
+| R | Hear the current line or slide again |
 | H | Controls help |
 | Tab | Close a screen (back) |
 | Esc | Settings (pause) |
 
 Settings → Controls → **Guidance** sets how much help you get finding the next objective: Full (marker, floor trail and guide drone), Light (marker only) or Off (none; the objective line and task list stay). Hard runs always play as Off.
+
+Settings also has **Narration** (on or off for all spoken lines), **Voiceover** (browser voice speed for unvoiced lines), **Fullscreen**, and **Help** (shows the controls card). In Chrome and Edge a quick Esc opens Settings while fullscreen and holding Esc leaves fullscreen.
 
 ## Run it in the editor
 

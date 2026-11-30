@@ -8,7 +8,7 @@ namespace Cyverse.UI
 {
     /// <summary>
     /// SPOT THE PHISH's round (Level 4, social engineering): a scam-or-legit
-    /// quiz in the style of the well-known phishing quizzes. Five messages
+    /// quiz in the style of the well-known phishing quizzes. Seven messages
     /// come up one at a time, leading with a fake job post on a jobs site and
     /// a DM from a friend's hacked account. The player calls each one SCAM or
     /// LEGIT; then the red flags (or the signs it's real) light up in the
@@ -17,7 +17,7 @@ namespace Cyverse.UI
     /// </summary>
     public sealed class SpotPhishRound : ArcadeRound
     {
-        public const int CorrectToWin = 4;
+        public const int CorrectToWin = 5;
         private const int TicketsPerCorrect = 4;
         private const int PerfectBonus = 10;
 
@@ -51,6 +51,7 @@ namespace Cyverse.UI
         private static readonly Color JobsBlue = new Color(0.26f, 0.56f, 0.96f);
         private static readonly Color ChatViolet = new Color(0.64f, 0.44f, 1f);
         private static readonly Color MailTeal = new Color(0.20f, 0.74f, 0.70f);
+        private static readonly Color PopupOrange = new Color(0.93f, 0.52f, 0.16f);
 
         /// <summary>The messages, in order. The first two lead on purpose: a
         /// fake job post and a friend's hijacked account.</summary>
@@ -127,6 +128,36 @@ namespace Cyverse.UI
                 "Matches a job you actually applied to",
                 "Keeps you on the site, no outside chat",
                 "Asks for nothing: no money, passwords or codes"),
+
+            new Message("BROWSER  ·  POP-UP WINDOW", PopupOrange,
+                "DEVICE SECURITY ALERT",
+                "[[Appeared while you were reading a recipe site]]",
+                "<b>[[WARNING: 14 VIRUSES FOUND ON THIS COMPUTER]]</b>\n\n" +
+                "Your files will be deleted. [[Call our certified technician now: (555) 014-7781]]\n\n" +
+                "[[Do not close this window or restart.]] Our technician will fix it remotely. " +
+                "[[Pay the $199 fee in gift cards.]]",
+                true,
+                "A real warning never asks you to phone a number or pay in gift cards. Close the tab.",
+                "A pop-up from a website cannot scan your computer",
+                "Scary count and a threat to your files",
+                "Tells you not to close it or restart",
+                "Wants you to call a stranger and give remote access",
+                "Gift cards: payment that cannot be traced or undone"),
+
+            new Message("MAIL  ·  INBOX", MailTeal,
+                "Campus Library",
+                "[[library@brightway-college.edu]]  ·  the address on the library's own website",
+                "<b>Reminder: one book is due Friday</b>\n\n" +
+                "Hi Sam, \"Intro to Networks\" is due this Friday. [[You can renew it from your account on the library site]], " +
+                "the way you usually do.\n\n" +
+                "[[Nothing to pay, and we will never ask for your password.]]\n\n" +
+                "Campus Library",
+                false,
+                "Another real one: it knows your name, asks for nothing and sends you to a page you already use.",
+                "Sent from the library's real address",
+                "Uses your name and one specific book",
+                "No link to sign in, no payment, no deadline threat",
+                "Tells you to use the site as you normally do"),
         };
 
         private int index;
@@ -143,7 +174,7 @@ namespace Cyverse.UI
 
         protected override string MachineName => "SPOT THE PHISH";
         protected override string Tagline =>
-            "Five messages, one question each: <color=#FF8A6A><b>SCAM</b></color> or <color=#4CE087><b>LEGIT</b></color>?\n" +
+            $"{Messages.Length} messages, one question each: <color=#FF8A6A><b>SCAM</b></color> or <color=#4CE087><b>LEGIT</b></color>?\n" +
             "After each call, the clues light up.";
         protected override string PlayKeys => "1 SCAM     ·     2 LEGIT     ·     OR CLICK";
         protected override Color Accent => new Color(1f, 0.44f, 0.56f);

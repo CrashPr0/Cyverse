@@ -33,8 +33,20 @@ namespace Cyverse.UI
         private float elapsed;
         private Vector3 lastMouse;
 
+        private static ControlsOverlay instance;
+        private bool summonPending;
+
+        /// <summary>Shows the controls card, as the H key does. Used by the Help
+        /// row in Settings; waits until no menu owns the screen.</summary>
+        public static void Summon()
+        {
+            if (instance == null) instance = FindObjectOfType<ControlsOverlay>();
+            if (instance != null) instance.summonPending = true;
+        }
+
         void Start()
         {
+            instance = this;
             bool seen = onlyFirstTime && PlayerPrefs.GetInt("cv_seen_controls", 0) == 1;
             PlayerPrefs.SetInt("cv_seen_controls", 1);
             PlayerPrefs.Save();
@@ -67,6 +79,7 @@ namespace Cyverse.UI
             bool toggle = Input.GetKeyDown(KeyCode.H) || Input.GetKeyDown(KeyCode.F1);
             if (Time.frameCount != GameState.MenuTransitionFrame)
             {
+                if (summonPending) { summonPending = false; if (!open) { Open(); return; } }
                 if (!open && toggle) { Open(); return; }
                 if (open && summoned && (toggle || GameInput.CancelDown))
                 {
@@ -162,14 +175,15 @@ namespace Cyverse.UI
             hrt.sizeDelta = new Vector2(0, 50); hrt.anchoredPosition = new Vector2(0, -22);
 
             float y = 165f;
-            AddRow(card.transform, y, "WASD", "Move"); y -= 50f;
-            AddRow(card.transform, y, "Shift", "Sprint"); y -= 50f;
-            AddRow(card.transform, y, "Mouse", "Look around"); y -= 50f;
-            AddRow(card.transform, y, "E", "Interact"); y -= 50f;
-            AddRow(card.transform, y, "Space", "Advance dialogue"); y -= 50f;
-            AddRow(card.transform, y, "G", "Glossary"); y -= 50f;
-            AddRow(card.transform, y, "Tab", "Close a screen"); y -= 50f;
-            AddRow(card.transform, y, "Esc", "Settings"); y -= 50f;
+            AddRow(card.transform, y, "WASD", "Move"); y -= 45f;
+            AddRow(card.transform, y, "Shift", "Sprint"); y -= 45f;
+            AddRow(card.transform, y, "Mouse", "Look around"); y -= 45f;
+            AddRow(card.transform, y, "E", "Interact"); y -= 45f;
+            AddRow(card.transform, y, "Space", "Advance dialogue"); y -= 45f;
+            AddRow(card.transform, y, "G", "Glossary"); y -= 45f;
+            AddRow(card.transform, y, "R", "Hear a line again"); y -= 45f;
+            AddRow(card.transform, y, "Tab", "Close a screen"); y -= 45f;
+            AddRow(card.transform, y, "Esc", "Settings"); y -= 45f;
             AddRow(card.transform, y, "H", "This help");
 
             dismissHint = MakeText(card.transform, "Footer", "Press a movement key to begin", 20,

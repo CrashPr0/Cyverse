@@ -89,7 +89,7 @@ namespace Cyverse.Level
             {
                 exam.Completed += CompleteLevel;
                 exam.lockedMessage = () =>
-                    "Finish the SOC investigations, evidence locker and IR playbook first.";
+                    "Finish the SOC investigations, evidence locker and incident response playbook first.";
             }
 
             briefing = scene.briefing;
@@ -145,7 +145,7 @@ namespace Cyverse.Level
             EvidenceLocker evidence = EvidenceLocker.Instance;
             if (evidence == null || !evidence.IsSealed)
                 return "Lock the seized device in the evidence locker first — it is handed to the lab from there.";
-            return "Finish the remaining SOC tasks (IR playbook, certification exam) before heading to the lab.";
+            return "Finish the remaining SOC tasks (incident response playbook, certification exam) before heading to the lab.";
         }
 
         // ---- Step order ----------------------------------------------------------
@@ -160,8 +160,8 @@ namespace Cyverse.Level
         private bool PlaybookUnlocked() => SocDone && EvidenceDone;
 
         private string PlaybookLockedMessage() =>
-            !SocDone ? "Finish the SOC investigations first — the IR playbook is step 4."
-                     : "Lock the seized device in the evidence locker first — the IR playbook is step 4.";
+            !SocDone ? "Finish the SOC investigations first — the incident response playbook is step 4."
+                     : "Lock the seized device in the evidence locker first — the incident response playbook is step 4.";
 
         private void GatePlaybookCards()
         {
@@ -381,7 +381,7 @@ namespace Cyverse.Level
                     locker.IsSealed, SocDone && watched && !locker.IsSealed));
             if (playbook != null)
                 tasks.Add(new TaskListPanel.Task(
-                    $"IR playbook  ({playbook.Placed}/{playbook.Total} steps)",
+                    $"Incident response playbook  ({playbook.Placed}/{playbook.Total} steps)",
                     playbook.IsComplete, watched && PlaybookUnlocked() && !playbook.IsComplete));
             if (exam != null)
                 tasks.Add(new TaskListPanel.Task("Certification Exam",

@@ -79,7 +79,7 @@ namespace Cyverse.Level
             new VideoStation.Slide("PEOPLE FIRST",
                 "Most attacks start with a person, not a computer. Social engineering means tricking someone into helping: a fake job offer, a message from a friend's hacked account, an urgent email. Slowing down and checking the sender another way stops most of it.", 12f),
             new VideoStation.Slide("ACCESS  →  PIVOT",
-                "One stolen password opens one account. Pivoting means hopping from there to the next computer or account. MFA that can't be phished and least privilege (only the access you need) make that a dead end.", 11f),
+                "One stolen password opens one account. Pivoting means hopping from there to the next computer or account. Multi-factor authentication (MFA) that can't be phished and least privilege (only the access you need) make that a dead end.", 11f),
             new VideoStation.Slide("WHERE ATTACKS LAND",
                 "On a network, attacks land in three kinds of places: endpoint devices (laptops and phones), the router that links the office to the internet, and the cloud services the company rents. Each one needs its own defense.", 12f),
             new VideoStation.Slide("YOUR FOUR CHALLENGES",
