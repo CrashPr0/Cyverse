@@ -186,7 +186,9 @@ namespace Cyverse.Forensics
         }
 
         /// <summary>Video-room briefing: chain of custody, then how to work the
-        /// phone in the Evidence Explorer.</summary>
+        /// phone in the Evidence Explorer. Kept to six short slides: playtesters
+        /// said eleven was too many to read, and the custody form and the
+        /// Explorer each explain themselves in play.</summary>
         public static VideoStation.Slide[] BriefingSlides() => new[]
         {
             new VideoStation.Slide("DIGITAL FORENSICS",
@@ -195,25 +197,15 @@ namespace Cyverse.Forensics
             // custody form shows up twice on purpose: once in the SOC, again at
             // evidence intake here, because every handoff needs its own entry.
             new VideoStation.Slide("CHAIN OF CUSTODY",
-                "Evidence only counts if you can prove it never changed. A chain-of-custody record tracks every transfer: WHO handed it over, WHO received it, WHAT it is, WHEN, WHERE, and WHY.", 12f),
-            new VideoStation.Slide("EVERY HANDOFF, EVERY TIME",
-                "The device just moved from the SOC to Digital Forensics, so it needs a NEW entry. Even inside one department, every handoff is logged and signed. That is why you see this form twice, on purpose.", 12f),
-            new VideoStation.Slide("SEAL IT. SIGN IT. LOG IT.",
-                "Evidence goes in sealed, tamper-evident packaging with a label. Sender and receiver both sign, with the date and time, at every transfer. A broken seal or missing signature raises doubt.", 11f),
+                "Evidence only counts if you can prove it never changed. A chain-of-custody record logs every transfer: WHO, WHAT, WHEN, WHERE and WHY. The phone just moved from the SOC to you, so it needs a NEW entry. Seal it, and both sides sign.", 13f),
             new VideoStation.Slide("HASH VALUES",
-                "A hash (like SHA-256) is a fingerprint of a device image. Take it at collection and again on receipt. If the two match, the image was not altered. Change even one bit and the hash changes completely.", 12f),
-            new VideoStation.Slide("WHEN THE CHAIN BREAKS",
-                "A gap in the record or a missing signature lets the other side ask: who had it, and what did they do? Evidence can be challenged or ruled inadmissible in court, even if it is real.", 12f),
+                "A hash (like SHA-256) is a fingerprint of a device image. Take it at collection and again on receipt: if the two match, nothing changed. A gap in the record or a missing signature lets the other side challenge even real evidence in court.", 13f),
             new VideoStation.Slide("FROM IMAGE TO ARTIFACTS",
                 "A forensic tool never works on the original phone. You set up processing first (case type, device, how much to copy), then it reads the verified copy and sorts it into artifacts: messages, email, apps, network records.", 12f),
             new VideoStation.Slide("THE EVIDENCE EXPLORER",
-                "Pick a category on the left, then an item in the list. The right side shows every field and the file on the phone it came from. Type in the filter box to search by keyword.", 12f),
-            new VideoStation.Slide("TAG WHAT PROVES IT",
-                "Most of a phone is ordinary life. Tag only the items that prove what happened. Tagged evidence is what goes in your report, so judge each one before you tag it.", 11f),
+                "Pick a category on the left, then an item in the list. The right side shows every field and the file it came from. Type in the filter box to search. Most of a phone is ordinary life: tag only the items that prove what happened.", 13f),
             new VideoStation.Slide("THE PIVOT",
-                "The examiner's superpower: take a fact from one record and chase it into another. A text gives you a link; the link gives you a download; the app gives you the attacker's IP; the IP shows up somewhere you did not expect.", 12f),
-            new VideoStation.Slide("METADATA TELLS TIME AND PLACE",
-                "Photos record when and where they were taken. Wi-Fi history shows which networks a phone joined and when. Put those together and you can say where the phone was, even at midnight.", 12f),
+                "Take a fact from one record and chase it into another: a text gives you a link, the link a download, the app the attacker's IP. Photo and Wi-Fi metadata show when and where the phone was.", 12f),
         };
     }
 }

@@ -178,7 +178,7 @@ has.
 | Station / tool | Where | What it does |
 | --- | --- | --- |
 | Evidence locker | South wall, by the entrance | Holds the phone handed off from the SOC (or a training device). Must be emptied before intake. |
-| Briefing TV | First room | 11 slides on custody, hashing, processing and examination. Unlocks the lab door. |
+| Briefing TV | First room | 6 short slides on custody, hashing, processing and examination. Unlocks the lab door. |
 | 01 Evidence Intake | Lab, left | Chain-of-custody form (entry 2). Its plinth screen mirrors progress, e.g. `CUSTODY 2 / 4`. |
 | 02 Analyze Evidence | Lab, centre | Three monitors: left = acquisition and hash, centre = live case readout (question, progress, score), right = the working copy. Opens the Evidence Explorer. |
 | Write blocker + cradle | On the 02 desk | The phone docks here; the blocker's amber LED shows no writes reach the evidence. |

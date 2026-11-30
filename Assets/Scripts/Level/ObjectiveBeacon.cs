@@ -82,8 +82,10 @@ namespace Cyverse.Level
         /// <summary>Aim the beacon at a target. Passing null hides it.</summary>
         public void PointAt(Transform newTarget, string action, Color color, float height = 2.9f)
         {
-            // Hard runs find their own way: no marker, so no trail or drone either.
-            if (Cyverse.Core.HardMode.Active) newTarget = null;
+            // Hard runs, and players who set Guidance to Off, find their own
+            // way: no marker, so no trail or drone either.
+            if (Cyverse.Core.HardMode.Active ||
+                AccessibilitySettings.Guidance == AccessibilitySettings.GuidanceLevel.Off) newTarget = null;
             bool placementChanged = target != newTarget || !Mathf.Approximately(heightOffset, height);
             target = newTarget;
             heightOffset = height;
@@ -122,7 +124,9 @@ namespace Cyverse.Level
                 ? Vector3.Distance(cam.transform.position, target.position)
                 : 99f;
 
-            bool showing = dist > HideWithin;
+            // Changing Guidance to Off in Settings takes effect at once.
+            bool showing = dist > HideWithin &&
+                AccessibilitySettings.Guidance != AccessibilitySettings.GuidanceLevel.Off;
             if (cube != null && cube.gameObject.activeSelf != showing)
                 cube.gameObject.SetActive(showing);
             if (!showing || cube == null) return;

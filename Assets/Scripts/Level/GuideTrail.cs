@@ -91,6 +91,7 @@ namespace Cyverse.Level
             bool menuUp = Core.GameState.Busy && !Core.GameState.DialogueActive;
             GuideDrone drone = GuideDrone.Instance;
             bool want = target != null && cam != null && !menuUp &&
+                        AccessibilitySettings.Guidance == AccessibilitySettings.GuidanceLevel.Full &&
                         ((drone != null && drone.MarkerHiddenFor > ShowAfterHidden) ||
                          Time.time - targetChangedAt < ShowAfterNewObjective);
             strength = Mathf.MoveTowards(strength, want ? 1f : 0f, Time.deltaTime * 2.5f);

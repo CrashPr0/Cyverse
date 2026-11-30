@@ -71,7 +71,8 @@ namespace Cyverse.Level
             // Menus and full-screen panels have the player's attention; so do
             // markers close enough to have hidden themselves.
             bool menuUp = GameState.Busy && !GameState.DialogueActive;
-            if (cam != null && beacon != null && beacon.MarkerShown && !menuUp)
+            if (cam != null && beacon != null && beacon.MarkerShown && !menuUp &&
+                AccessibilitySettings.Guidance == AccessibilitySettings.GuidanceLevel.Full)
             {
                 marker = beacon.MarkerPosition;
                 // Standing at the objective (reading a briefing board, say)

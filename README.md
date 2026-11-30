@@ -35,6 +35,8 @@ To reset between players, reload the page or use Settings (Esc) → Start Over.
 | Tab | Close a screen (back) |
 | Esc | Settings (pause) |
 
+Settings → Controls → **Guidance** sets how much help you get finding the next objective: Full (marker, floor trail and guide drone), Light (marker only) or Off (none; the objective line and task list stay). Hard runs always play as Off.
+
 ## Run it in the editor
 
 1. Install **Unity 2022.3.40f1**.
