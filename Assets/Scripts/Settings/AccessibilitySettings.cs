@@ -30,6 +30,14 @@ namespace Cyverse.Settings
         /// do, the briefing screen scrubs with [ and ] instead.</summary>
         public static bool ArrowKeysMove = true;
 
+        /// <summary>How much help finding the next objective the player gets.
+        /// Full: marker, floor trail and guide drone. Light: just the marker.
+        /// Off: none of them (the objective line and task list stay). Hard
+        /// runs always play as Off. Read by the beacon, trail and drone.</summary>
+        public enum GuidanceLevel { Full, Light, Off }
+
+        public static GuidanceLevel Guidance = GuidanceLevel.Full;
+
         public float MasterVolume { get; private set; } = 1f;
         public float VoiceVolume { get; private set; } = 1f;
         public float SfxVolume { get; private set; } = 1f;
@@ -147,6 +155,14 @@ namespace Cyverse.Settings
 
             Range("Controls", "Look Sensitivity", "How fast the view turns when you move the mouse.",
                 () => MouseSensitivity, v => MouseSensitivity = v, 0.2f, 3f, 0.1f, v => $"{v:0.0}x");
+            Add(new Row
+            {
+                Section = "Controls", Label = "Guidance", Kind = Kind.Choice,
+                Help = "Full shows the objective marker, a trail on the floor and a guide drone. " +
+                       "Light keeps only the marker. Off hides all three; the objective line and task list stay.",
+                Value = () => Guidance.ToString(),
+                Step = dir => Guidance = (GuidanceLevel)(((int)Guidance + dir + 3) % 3),
+            });
             Add(new Row
             {
                 Section = "Controls", Label = "Move With", Kind = Kind.Choice,
@@ -549,6 +565,7 @@ namespace Cyverse.Settings
             TtsEnabled = false;
             VoiceRate = 1f;
             ArrowKeysMove = true;
+            Guidance = GuidanceLevel.Full;
             InvertColors.Set(false);
             Level.LightingDirector.ChooseAuto();
         }
@@ -576,6 +593,8 @@ namespace Cyverse.Settings
             VoiceRate = PlayerPrefs.GetFloat("cv_voicerate", 1f);
             if (Array.IndexOf(VoiceRates, VoiceRate) < 0) VoiceRate = 1f;
             ArrowKeysMove = PlayerPrefs.GetInt("cv_arrowmove", 1) == 1;
+            int guidance = PlayerPrefs.GetInt("cv_guidance", 0);
+            Guidance = guidance >= 0 && guidance <= 2 ? (GuidanceLevel)guidance : GuidanceLevel.Full;
         }
 
         private void Save()
@@ -590,6 +609,7 @@ namespace Cyverse.Settings
             PlayerPrefs.SetInt("cv_tts", TtsEnabled ? 1 : 0);
             PlayerPrefs.SetFloat("cv_voicerate", VoiceRate);
             PlayerPrefs.SetInt("cv_arrowmove", ArrowKeysMove ? 1 : 0);
+            PlayerPrefs.SetInt("cv_guidance", (int)Guidance);
             PlayerPrefs.Save();
         }
 
@@ -645,7 +665,7 @@ namespace Cyverse.Settings
             panel = NewImage("SettingsBackdrop", HudUI.Instance.Canvas.transform, new Color(0f, 0.01f, 0.02f, 0.72f));
             Stretch(panel.GetComponent<RectTransform>());
 
-            const float width = 920f, rowHeight = 32f, rowGap = 2f, sectionHeight = 28f, sectionGap = 4f;
+            const float width = 920f, rowHeight = 30f, rowGap = 2f, sectionHeight = 28f, sectionGap = 4f;
             const float top = 92f, helpHeight = 48f, footer = 64f;
             int sections = 0;
             string last = null;
