@@ -22,10 +22,16 @@ namespace Cyverse.UI
 
         public static readonly Color Accent = UiTheme.Info;
 
-        private const int BaseCaptionSize = 28;
-        private const int BaseObjectiveSize = 24;
-        private const float ToastTopOffset = -118f;
-        private const float ToastRowGap = 6f;
+        private const float ToastTopOffset = -144f;
+        private const float ToastRowGap = 12f;
+        private const float ToastMaxTextWidth = 580f;
+        private const float CardWidth = 570f;
+        private const float CardPad = 24f;
+        private const float ChipHeight = 54f;
+        private const float ScoreChipWidth = 216f;
+        private const float ProgressChipWidth = 150f;
+        private const float CaptionWidth = 1290f;
+        private const float CaptionPad = 36f;
 
         // Captions / objective
         private GameObject captionPanel;
@@ -34,8 +40,11 @@ namespace Cyverse.UI
         private CanvasGroup objectiveGroup;
         private float objectiveHideAt = float.PositiveInfinity;
         private Image objectiveBackground;
-        private Outline objectiveOutline;
+        private RectTransform objectiveCue;
+        private Text objectiveStepLabel;
         private Text objectiveKicker;
+        private int segmentsStep = -1, segmentsTotal = -1;
+        private bool objectiveBorderTinted;
         private Text objectiveText;
         private string objectiveRawText = string.Empty;
 
@@ -62,14 +71,20 @@ namespace Cyverse.UI
         private float objectiveHighlight;
         private readonly List<Text> activeToasts = new List<Text>();
 
-        private static readonly Color ObjectiveBackground = new Color(0.018f, 0.035f, 0.06f, 0.90f);
-        private static readonly Color ObjectiveHighlight = new Color(0.16f, 0.11f, 0.025f, 0.96f);
-        private static readonly Color GuideGold = new Color(0.90f, 0.66f, 0.14f, 1f);
+        private static Color ObjectiveBackground
+        {
+            get { Color c = UiTheme.Surface; c.a = UiTheme.PanelAlpha; return c; }
+        }
 
-        // Progress ring (top-left): endowed-progress onboarding tracker.
+        private static Color ObjectiveHighlight
+        {
+            get { Color c = Color.Lerp(UiTheme.Raised, UiTheme.Action, 0.18f); c.a = 0.96f; return c; }
+        }
+
+        // Progress chip (top-right, left of the score): endowed-progress tracker.
         private Image ringFill;
         private Text ringLabel;
-        private Text helpHint;
+        private GameObject helpHint;
         private float ringDisplayed = 0.15f;
         private float ringTarget = 0.15f;
         private const float RingEndowedStart = 0.15f;
@@ -100,7 +115,7 @@ namespace Cyverse.UI
         private void OnScoreChanged(int total, int delta)
         {
             if (scoreText == null) return;
-            scoreText.text = $"SCORE  <b>{total}</b>";
+            scoreText.text = total.ToString();
             if (delta > 0 && !AccessibilitySettings.ReduceMotion)
             {
                 scorePop = 1.25f;
@@ -116,12 +131,14 @@ namespace Cyverse.UI
             {
                 scorePopupDelta = 0;
                 scorePopup = CreateText("ScorePopup", Canvas.transform, 30, TextAnchor.UpperRight);
-                scorePopup.fontStyle = FontStyle.Bold;
+                UiTheme.Style(scorePopup, UiTheme.TextRole.Mono);
+                scorePopup.fontSize = 30;
+                scorePopup.horizontalOverflow = HorizontalWrapMode.Wrap;
                 AddOutline(scorePopup);
             }
             scorePopupDelta += delta;
             var t = scorePopup;
-            t.color = scorePopupDelta >= 100 ? new Color(0.90f, 0.66f, 0.14f) : Accent;
+            t.color = scorePopupDelta >= 100 ? UiTheme.Action : Accent;
             t.text = "+" + scorePopupDelta;
             var rt = t.rectTransform;
             rt.anchorMin = new Vector2(1f, 1f);
@@ -129,7 +146,7 @@ namespace Cyverse.UI
             rt.pivot = new Vector2(1f, 1f);
             // Starts under the score and drifts down and away. It used to
             // rise through the score digits.
-            rt.anchoredPosition = new Vector2(-30, -66);
+            rt.anchoredPosition = new Vector2(-UiTheme.SafeMargin, -(UiTheme.SafeMargin + ChipHeight + 8f));
             rt.sizeDelta = new Vector2(200, 40);
             scorePopupRoutine = StartCoroutine(ScorePopupRoutine(t));
         }
@@ -201,10 +218,12 @@ namespace Cyverse.UI
                 if (objectiveBackground != null)
                     objectiveBackground.color = Color.Lerp(
                         ObjectiveBackground, ObjectiveHighlight, objectiveHighlight);
-                if (objectiveOutline != null)
-                    objectiveOutline.effectColor = Color.Lerp(
-                        new Color(Accent.r, Accent.g, Accent.b, 0.75f),
-                        GuideGold, objectiveHighlight);
+                if (objectiveHighlight > 0f || objectiveBorderTinted)
+                {
+                    objectiveBorderTinted = objectiveHighlight > 0f;
+                    UiKit.Border(objectivePanel, Color.Lerp(UiTheme.Hairline, UiTheme.Action,
+                        objectiveHighlight));
+                }
             }
 
             // The objective banner sits at the top of the screen, where full-
@@ -219,7 +238,7 @@ namespace Cyverse.UI
             if (helpHint != null)
             {
                 bool showHint = !GameState.AnyMenuOpen;
-                if (helpHint.gameObject.activeSelf != showHint) helpHint.gameObject.SetActive(showHint);
+                if (helpHint.activeSelf != showHint) helpHint.SetActive(showHint);
             }
 
             if (ringFill != null)
@@ -306,12 +325,18 @@ namespace Cyverse.UI
             interactActive = active;
             if (active)
             {
+                bool changed = false;
                 if (!string.IsNullOrEmpty(action) && interactLabel.text != action)
                 {
                     interactLabel.text = action;
-                    SizeInteractPlate();
+                    changed = true;
                 }
-                if (!string.IsNullOrEmpty(key)) badgeLetter.text = key;
+                if (!string.IsNullOrEmpty(key) && badgeLetter.text != key)
+                {
+                    badgeLetter.text = key;
+                    changed = true;
+                }
+                if (changed) SizeInteractPlate();
             }
         }
 
@@ -320,8 +345,9 @@ namespace Cyverse.UI
             float scale = AccessibilitySettings.Instance != null
                 ? AccessibilitySettings.Instance.CaptionScale
                 : 1f;
-            captionText.fontSize = Mathf.RoundToInt(BaseCaptionSize * scale);
+            captionText.fontSize = Mathf.RoundToInt(UiTheme.Size(UiTheme.TextRole.Body) * scale);
             captionText.text = text;
+            SizeCaption();
             if (!captionPanel.activeSelf)
             {
                 // Only the first line of a conversation glides in; later lines
@@ -332,14 +358,17 @@ namespace Cyverse.UI
         }
 
         private Text continueHint;
-        private const string ContinueText = "[Space] Continue";
+        private Text replayHint;
+        private RectTransform replayKey, continueKey, captionHintRow;
 
-        /// <summary>Adds "[R] Hear again" to the dialogue box's hint while the
+        /// <summary>Shows the "R Replay" key hint in the dialogue box while the
         /// current line has a voice to replay.</summary>
         public void SetReplayHint(bool canReplay)
         {
-            if (continueHint != null)
-                continueHint.text = canReplay ? "[R] Hear again   " + ContinueText : ContinueText;
+            if (replayHint == null) return;
+            replayHint.gameObject.SetActive(canReplay);
+            replayKey.gameObject.SetActive(canReplay);
+            LayoutCaptionHints();
         }
 
         public void HideCaption()
@@ -349,8 +378,9 @@ namespace Cyverse.UI
         }
 
         /// <summary>The next-step line in the one format every level uses: a
-        /// step count in the kicker ("STEP 3 OF 6") and a short instruction
-        /// (verb + place). Keys belong on the prompt at the object, not here.</summary>
+        /// step count beside the kicker ("Step 3 of 6"), progress segments and a
+        /// short instruction (verb + place). Keys belong on the prompt at the
+        /// object, not here.</summary>
         public void ShowStep(int step, int totalSteps, string text)
         {
             objectiveStep = Mathf.Max(0, step);
@@ -393,12 +423,15 @@ namespace Cyverse.UI
             bool complete = display.Contains("COMPLETE");
             // Keep HUD markers in the ASCII subset so WebGL does not replace
             // arrows/checks with tofu squares when no fallback font exists.
-            objectiveKicker.text = complete ? "[OK]  MISSION UPDATE"
-                : objectiveStep > 0 && objectiveStepTotal > 0
-                    ? $">  NEXT TASK  ·  STEP {Mathf.Min(objectiveStep, objectiveStepTotal)} OF {objectiveStepTotal}"
-                    : ">  NEXT TASK";
-            objectiveKicker.color = complete ? new Color(0.30f, 1f, 0.55f) : GuideGold;
+            objectiveKicker.text = complete ? "MISSION UPDATE" : "NEXT TASK";
+            objectiveKicker.color = complete ? UiTheme.Correct : UiTheme.Action;
+            bool hasStep = !complete && objectiveStep > 0 && objectiveStepTotal > 0;
+            objectiveStepLabel.text = hasStep
+                ? $"Step {Mathf.Min(objectiveStep, objectiveStepTotal)} of {objectiveStepTotal}"
+                : string.Empty;
             objectiveText.text = display;
+            RebuildSegments(hasStep);
+            PinObjectiveToTop();
 
             if (changed || !hadObjective)
                 PlaytestMetrics.RecordObjective(display);
@@ -411,7 +444,7 @@ namespace Cyverse.UI
             }
         }
 
-        /// <summary>Updates the top-left progress ring. Starts pre-filled
+        /// <summary>Updates the progress chip left of the score. Starts pre-filled
         /// (endowed progress — "you're already underway") rather than empty, so
         /// the visible gap to 100% always looks smaller and more finishable.</summary>
         public void SetProgress(int completed, int total, string label = null)
@@ -437,19 +470,18 @@ namespace Cyverse.UI
         public void ShowToast(string message, Color color)
         {
             CompactToastRows();
-            var t = CreateText("Toast", Canvas.transform, 26, TextAnchor.UpperCenter);
-            t.fontStyle = FontStyle.Bold;
-            t.color = color;
+            var t = CreateText("Toast", Canvas.transform, 28, TextAnchor.MiddleCenter);
+            UiTheme.Style(t, UiTheme.TextRole.BodyStrong, color);
             t.text = message;
-            AddOutline(t);
             var rt = t.rectTransform;
             rt.anchorMin = new Vector2(0.5f, 1f);
             rt.anchorMax = new Vector2(0.5f, 1f);
             rt.pivot = new Vector2(0.5f, 1f);
-            rt.sizeDelta = new Vector2(960f, 40f);
-            rt.sizeDelta = new Vector2(960f,
-                Mathf.Clamp(t.preferredHeight + 8f, 40f, 86f));
-            AddToastPlate(t);
+            rt.sizeDelta = new Vector2(ToastMaxTextWidth, 40f);
+            // The text rect is the whole plate's height, so rows stack by it.
+            rt.sizeDelta = new Vector2(ToastMaxTextWidth,
+                Mathf.Clamp(t.preferredHeight + UiTheme.Unit * 2f, 54f, 170f));
+            AddToastPlate(t, color);
             activeToasts.Add(t);
             CompactToastRows();
             // Rise into its row from just below: never across the objective.
@@ -478,6 +510,19 @@ namespace Cyverse.UI
             // The task-complete banner shares this slot; stack toasts below it
             // while it is up instead of drawing both over each other.
             float y = ToastTopOffset - TaskCelebration.ReservedHeight;
+            // On a narrow window the centred toast would run under the objective
+            // card; then it starts below the card instead.
+            if (objectivePanel != null && objectivePanel.activeSelf)
+            {
+                float canvasWidth = ((RectTransform)Canvas.transform).rect.width;
+                float toastLeft = (canvasWidth - ToastMaxTextWidth - UiTheme.Unit * 4f) / 2f;
+                float cardRight = UiTheme.SafeMargin + CardWidth;
+                if (toastLeft < cardRight + UiTheme.Unit)
+                {
+                    float cardHeight = ((RectTransform)objectivePanel.transform).sizeDelta.y;
+                    y = Mathf.Min(y, -(UiTheme.SafeMargin + cardHeight + UiTheme.Unit));
+                }
+            }
             for (int i = 0; i < activeToasts.Count; i++)
             {
                 RectTransform rect = activeToasts[i].rectTransform;
@@ -488,24 +533,26 @@ namespace Cyverse.UI
         }
 
         private const string ToastPlateName = "Plate";
-        private const float ToastPlateAlpha = 0.66f;
+        private const float ToastPlateAlpha = 0.94f;
 
-        /// <summary>A dark plate behind a toast so it reads over bright rooms.
-        /// It is a child of the text, so it moves and dies with it; its own
-        /// canvas sorts it behind the HUD text instead of on top.</summary>
-        private void AddToastPlate(Text toast)
+        /// <summary>A square Surface plate with a hairline border behind a toast
+        /// (Correct border when the toast is green). It is a child of the text,
+        /// so it moves and dies with it; its own canvas sorts it behind the HUD
+        /// text instead of on top.</summary>
+        private void AddToastPlate(Text toast, Color color)
         {
-            var plate = new GameObject(ToastPlateName, typeof(RectTransform), typeof(Image), typeof(Canvas));
-            plate.transform.SetParent(toast.transform, false);
-            var rt = plate.GetComponent<RectTransform>();
+            Image image = UiKit.Panel(toast.transform, ToastPlateName, ToastPlateAlpha);
+            GameObject plate = image.gameObject;
+            var rt = (RectTransform)plate.transform;
             rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0.5f, 0.5f);
-            float width = Mathf.Min(toast.preferredWidth, toast.rectTransform.sizeDelta.x) + 44f;
-            rt.sizeDelta = new Vector2(width, toast.rectTransform.sizeDelta.y + 6f);
+            float width = Mathf.Min(toast.preferredWidth, toast.rectTransform.sizeDelta.x)
+                + UiTheme.Unit * 4f;
+            rt.sizeDelta = new Vector2(width, toast.rectTransform.sizeDelta.y);
             rt.anchoredPosition = Vector2.zero;
-            var image = plate.GetComponent<Image>();
-            image.color = new Color(0.03f, 0.05f, 0.08f, ToastPlateAlpha);
-            image.raycastTarget = false;
-            var canvas = plate.GetComponent<Canvas>();
+            Color.RGBToHSV(color, out float hue, out float sat, out _);
+            if (sat > 0.2f && hue >= 0.25f && hue <= 0.45f) UiKit.Border(plate, UiTheme.Correct);
+            plate.AddComponent<CanvasGroup>();
+            var canvas = plate.AddComponent<Canvas>();
             canvas.overrideSorting = true;
             canvas.sortingOrder = Canvas.sortingOrder - 1;
         }
@@ -514,7 +561,7 @@ namespace Cyverse.UI
         {
             const float hold = 1.7f, fade = 0.4f;
             Transform plateT = t != null ? t.transform.Find(ToastPlateName) : null;
-            Image plate = plateT != null ? plateT.GetComponent<Image>() : null;
+            CanvasGroup plate = plateT != null ? plateT.GetComponent<CanvasGroup>() : null;
             UiMotion.FadeIn(t, UiMotion.Base);
             yield return new WaitForSecondsRealtime(hold);
             float e = 0f;
@@ -525,12 +572,7 @@ namespace Cyverse.UI
                 float left = 1f - UiMotion.InOutCubic(Mathf.Clamp01(e / fade));
                 c.a = baseColor.a * left;
                 t.color = c;
-                if (plate != null)
-                {
-                    Color pc = plate.color;
-                    pc.a = ToastPlateAlpha * left;
-                    plate.color = pc;
-                }
+                if (plate != null) plate.alpha = left;
                 yield return null;
             }
             activeToasts.Remove(t);
@@ -560,138 +602,182 @@ namespace Cyverse.UI
 
         private void BuildObjective()
         {
-            objectivePanel = new GameObject("NextTaskPanel", typeof(RectTransform), typeof(Image));
-            objectivePanel.transform.SetParent(Canvas.transform, false);
+            objectiveBackground = UiKit.Panel(Canvas.transform, "NextTaskPanel");
+            objectivePanel = objectiveBackground.gameObject;
             objectiveGroup = objectivePanel.AddComponent<CanvasGroup>();
-            objectiveBackground = objectivePanel.GetComponent<Image>();
-            objectiveBackground.color = ObjectiveBackground;
             objectiveBackground.raycastTarget = false;
-            objectiveOutline = objectivePanel.AddComponent<Outline>();
-            objectiveOutline.effectColor = new Color(Accent.r, Accent.g, Accent.b, 0.75f);
-            objectiveOutline.effectDistance = new Vector2(2f, -2f);
+            objectiveBackground.color = ObjectiveBackground;
 
-            var cue = new GameObject("NextTaskCue", typeof(RectTransform), typeof(Image));
+            var cue = new GameObject("NextTaskCue", typeof(RectTransform));
             cue.transform.SetParent(objectivePanel.transform, false);
-            var cueRt = cue.GetComponent<RectTransform>();
-            cueRt.anchorMin = new Vector2(0f, 0f);
-            cueRt.anchorMax = new Vector2(0f, 1f);
-            cueRt.pivot = new Vector2(0f, 0.5f);
-            cueRt.anchoredPosition = Vector2.zero;
-            cueRt.sizeDelta = new Vector2(7f, 0f);
-            cue.GetComponent<Image>().color = GuideGold;
-            cue.GetComponent<Image>().raycastTarget = false;
+            objectiveCue = (RectTransform)cue.transform;
+            cue.SetActive(false);
 
-            objectiveKicker = CreateText("NextTaskLabel", objectivePanel.transform, 15, TextAnchor.UpperLeft);
-            objectiveKicker.fontStyle = FontStyle.Bold;
-            objectiveKicker.color = GuideGold;
-            objectiveKicker.text = ">  NEXT TASK";
-            var kickerRt = objectiveKicker.rectTransform;
-            kickerRt.anchorMin = new Vector2(0f, 1f);
-            kickerRt.anchorMax = new Vector2(1f, 1f);
-            kickerRt.pivot = new Vector2(0f, 1f);
-            kickerRt.anchoredPosition = new Vector2(25f, -10f);
-            kickerRt.sizeDelta = new Vector2(-50f, 22f);
+            objectiveKicker = UiKit.Label(objectivePanel.transform, "NextTaskLabel", "NEXT TASK",
+                UiTheme.TextRole.Label, TextAnchor.UpperLeft);
+            objectiveKicker.color = UiTheme.Action;
+            objectiveKicker.raycastTarget = false;
 
-            objectiveText = CreateText("Objective", objectivePanel.transform, BaseObjectiveSize, TextAnchor.UpperLeft);
-            objectiveText.fontStyle = FontStyle.Bold;
-            AddOutline(objectiveText);
+            objectiveStepLabel = UiKit.Label(objectivePanel.transform, "NextTaskStep", string.Empty,
+                UiTheme.TextRole.Small, TextAnchor.UpperRight);
+            objectiveStepLabel.color = UiTheme.TextSecondary;
+            objectiveStepLabel.raycastTarget = false;
+
+            objectiveText = UiKit.Label(objectivePanel.transform, "Objective", string.Empty,
+                UiTheme.TextRole.H2, TextAnchor.UpperLeft);
+            objectiveText.raycastTarget = false;
+            objectiveText.horizontalOverflow = HorizontalWrapMode.Wrap;
+            objectiveText.verticalOverflow = VerticalWrapMode.Overflow;
             PinObjectiveToTop();
-            objectiveText.text = string.Empty;
         }
 
-        /// <summary>Force the objective banner to the top-centre of the screen.
-        /// Re-asserted on every update so nothing can leave it stranded in the
-        /// middle of the view (e.g. a reset RectTransform in a built scene).</summary>
+        /// <summary>Rebuild the card's step segments when the step changes.</summary>
+        private void RebuildSegments(bool show)
+        {
+            objectiveCue.gameObject.SetActive(show);
+            if (!show) { segmentsStep = segmentsTotal = -1; return; }
+            int step = Mathf.Min(objectiveStep, objectiveStepTotal);
+            if (segmentsStep == step && segmentsTotal == objectiveStepTotal) return;
+            segmentsStep = step;
+            segmentsTotal = objectiveStepTotal;
+            for (int i = objectiveCue.childCount - 1; i >= 0; i--)
+                DestroyImmediate(objectiveCue.GetChild(i).gameObject);
+            RectTransform row = UiKit.Segments(objectiveCue, step - 1, step - 1, objectiveStepTotal);
+            row.anchorMin = Vector2.zero;
+            row.anchorMax = Vector2.one;
+            row.offsetMin = Vector2.zero;
+            row.offsetMax = Vector2.zero;
+        }
+
+        /// <summary>Place the objective card top-left, inside the safe margin, and
+        /// size it to its wrapped text. Called whenever the text changes.</summary>
         private void PinObjectiveToTop()
         {
             if (objectivePanel == null || objectiveText == null) return;
 
-            var panelRt = objectivePanel.GetComponent<RectTransform>();
-            panelRt.anchorMin = new Vector2(0.5f, 1f);
-            panelRt.anchorMax = new Vector2(0.5f, 1f);
-            panelRt.pivot = new Vector2(0.5f, 1f);
-            panelRt.anchoredPosition = new Vector2(0f, -18f);
-            panelRt.sizeDelta = new Vector2(1080f, 84f);
+            const float kickerHeight = 28f, gap = UiTheme.Unit, segHeight = 6f;
+            float inner = CardWidth - CardPad * 2f;
+            bool segments = objectiveCue.gameObject.activeSelf;
 
-            var rt = objectiveText.rectTransform;
-            rt.anchorMin = new Vector2(0f, 0f);
-            rt.anchorMax = new Vector2(1f, 0f);
-            rt.pivot = new Vector2(0f, 0f);
-            rt.anchoredPosition = new Vector2(25f, 10f);
-            rt.sizeDelta = new Vector2(-50f, 45f);
+            var textRt = objectiveText.rectTransform;
+            textRt.anchorMin = textRt.anchorMax = textRt.pivot = new Vector2(0f, 1f);
+            textRt.sizeDelta = new Vector2(inner, 40f);
+            float textHeight = Mathf.Max(objectiveText.preferredHeight, 44f);
+            textRt.sizeDelta = new Vector2(inner, textHeight);
+            textRt.anchoredPosition = new Vector2(CardPad, -(CardPad + kickerHeight + gap / 2f));
+
+            float height = CardPad + kickerHeight + gap / 2f + textHeight + CardPad;
+            if (segments)
+            {
+                objectiveCue.anchorMin = objectiveCue.anchorMax = objectiveCue.pivot = new Vector2(0f, 1f);
+                objectiveCue.sizeDelta = new Vector2(inner, segHeight);
+                objectiveCue.anchoredPosition = new Vector2(CardPad, -(height - CardPad + gap));
+                height += gap + segHeight;
+            }
+
+            var kickerRt = objectiveKicker.rectTransform;
+            kickerRt.anchorMin = kickerRt.anchorMax = kickerRt.pivot = new Vector2(0f, 1f);
+            kickerRt.anchoredPosition = new Vector2(CardPad, -CardPad);
+            kickerRt.sizeDelta = new Vector2(inner * 0.5f, kickerHeight);
+
+            var stepRt = objectiveStepLabel.rectTransform;
+            stepRt.anchorMin = stepRt.anchorMax = stepRt.pivot = new Vector2(1f, 1f);
+            stepRt.anchoredPosition = new Vector2(-CardPad, -CardPad);
+            stepRt.sizeDelta = new Vector2(inner * 0.5f, kickerHeight);
+
+            var panelRt = objectivePanel.GetComponent<RectTransform>();
+            panelRt.anchorMin = panelRt.anchorMax = panelRt.pivot = new Vector2(0f, 1f);
+            panelRt.anchoredPosition = new Vector2(UiTheme.SafeMargin, -UiTheme.SafeMargin);
+            panelRt.sizeDelta = new Vector2(CardWidth, height);
+            if (activeToasts.Count > 0) CompactToastRows();
         }
 
         private void BuildScore()
         {
-            // A dark plate keeps the score readable over bright ceilings and
+            // A Surface chip keeps the score readable over bright ceilings and
             // beams. Built first so it draws behind the text.
-            var plate = new GameObject("ScorePlate", typeof(RectTransform), typeof(Image));
-            plate.transform.SetParent(Canvas.transform, false);
-            var plateImage = plate.GetComponent<Image>();
-            plateImage.color = new Color(0.03f, 0.05f, 0.08f, 0.62f);
-            plateImage.raycastTarget = false;
-            var plateRt = plate.GetComponent<RectTransform>();
+            Image plate = UiKit.Panel(Canvas.transform, "ScorePlate");
+            plate.raycastTarget = false;
+            var plateRt = (RectTransform)plate.transform;
             plateRt.anchorMin = plateRt.anchorMax = plateRt.pivot = new Vector2(1f, 1f);
-            plateRt.anchoredPosition = new Vector2(-16f, -16f);
-            plateRt.sizeDelta = new Vector2(236f, 44f);
+            plateRt.anchoredPosition = new Vector2(-UiTheme.SafeMargin, -UiTheme.SafeMargin);
+            plateRt.sizeDelta = new Vector2(ScoreChipWidth, ChipHeight);
 
-            scoreText = CreateText("Score", Canvas.transform, 26, TextAnchor.UpperRight);
-            var rt = scoreText.rectTransform;
-            rt.anchorMin = new Vector2(1f, 1f);
-            rt.anchorMax = new Vector2(1f, 1f);
-            rt.pivot = new Vector2(1f, 1f);
-            rt.anchoredPosition = new Vector2(-30, -24);
-            rt.sizeDelta = new Vector2(320, 44);
+            Text label = UiKit.Label(plate.transform, "ScoreLabel", "SCORE",
+                UiTheme.TextRole.Label, TextAnchor.MiddleLeft);
+            label.raycastTarget = false;
+            var lrt = label.rectTransform;
+            lrt.anchorMin = lrt.anchorMax = lrt.pivot = new Vector2(0f, 0.5f);
+            lrt.anchoredPosition = new Vector2(UiTheme.Unit * 1.5f, 0f);
+            lrt.sizeDelta = new Vector2(100f, 30f);
+
+            // The value is a child of the Canvas, not the chip, so its pop
+            // never scales the chip; it is placed over the chip's right half.
+            scoreText = UiKit.Label(Canvas.transform, "Score", "0", UiTheme.TextRole.Mono,
+                TextAnchor.MiddleRight);
+            scoreText.fontSize = UiTheme.Size(UiTheme.TextRole.Body);
             scoreText.color = Accent;
-            AddOutline(scoreText);
-            scoreText.text = "SCORE  <b>0</b>";
+            scoreText.raycastTarget = false;
+            var rt = scoreText.rectTransform;
+            rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(1f, 1f);
+            rt.anchoredPosition = new Vector2(-(UiTheme.SafeMargin + UiTheme.Unit * 1.5f), -UiTheme.SafeMargin);
+            rt.sizeDelta = new Vector2(ScoreChipWidth - 110f, ChipHeight);
         }
 
-        // Quiet "H  Help" reminder (bottom-left; the evidence inventory takes the
+        // Quiet "H Help" reminder (bottom-left; the evidence inventory takes the
         // bottom-right) for the controls card; the key
         // itself is handled by ControlsOverlay. Hidden while a menu owns the screen.
         private void BuildHelpHint()
         {
-            helpHint = CreateText("HelpHint", Canvas.transform, 18, TextAnchor.LowerLeft);
-            var rt = helpHint.rectTransform;
-            rt.anchorMin = new Vector2(0f, 0f);
-            rt.anchorMax = new Vector2(0f, 0f);
-            rt.pivot = new Vector2(0f, 0f);
-            rt.anchoredPosition = new Vector2(30, 22);
-            rt.sizeDelta = new Vector2(200, 30);
-            helpHint.color = new Color(0.6f, 0.85f, 1f, 0.55f);
-            AddOutline(helpHint);
-            helpHint.text = "<b>H</b>  Help";
-            helpHint.raycastTarget = false;
+            helpHint = new GameObject("HelpHint", typeof(RectTransform));
+            helpHint.transform.SetParent(Canvas.transform, false);
+            var rt = (RectTransform)helpHint.transform;
+            rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0f, 0f);
+            rt.anchoredPosition = new Vector2(UiTheme.SafeMargin, UiTheme.SafeMargin);
+            rt.sizeDelta = new Vector2(150f, 42f);
+
+            RectTransform cap = UiKit.Keycap(helpHint.transform, "H", false);
+            cap.anchorMin = cap.anchorMax = cap.pivot = new Vector2(0f, 0.5f);
+            cap.anchoredPosition = Vector2.zero;
+
+            Text label = UiKit.Label(helpHint.transform, "HelpLabel", "Help",
+                UiTheme.TextRole.Small, TextAnchor.MiddleLeft);
+            label.raycastTarget = false;
+            var lrt = label.rectTransform;
+            lrt.anchorMin = lrt.anchorMax = lrt.pivot = new Vector2(0f, 0.5f);
+            lrt.anchoredPosition = new Vector2(cap.sizeDelta.x + UiTheme.Unit, 0f);
+            lrt.sizeDelta = new Vector2(90f, 30f);
+            AddOutline(label);
         }
 
         private void BuildProgressRing()
         {
-            var container = new GameObject("ProgressRing", typeof(RectTransform));
-            container.transform.SetParent(Canvas.transform, false);
-            var rt = container.GetComponent<RectTransform>();
-            rt.anchorMin = new Vector2(0f, 1f);
-            rt.anchorMax = new Vector2(0f, 1f);
-            rt.pivot = new Vector2(0f, 1f);
-            rt.anchoredPosition = new Vector2(30, -24);
-            rt.sizeDelta = new Vector2(60, 60);
+            Image chip = UiKit.Panel(Canvas.transform, "ProgressRing");
+            chip.raycastTarget = false;
+            var rt = (RectTransform)chip.transform;
+            rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(1f, 1f);
+            rt.anchoredPosition = new Vector2(
+                -(UiTheme.SafeMargin + ScoreChipWidth + UiTheme.Unit), -UiTheme.SafeMargin);
+            rt.sizeDelta = new Vector2(ProgressChipWidth, ChipHeight);
+            var container = chip.gameObject;
 
             Sprite donut = BuildDonutSprite();
+            const float ringSize = 36f;
 
             var baseGo = new GameObject("RingBase", typeof(RectTransform), typeof(Image));
             baseGo.transform.SetParent(container.transform, false);
-            FillParent(baseGo.GetComponent<RectTransform>());
+            PlaceRing(baseGo.GetComponent<RectTransform>(), ringSize);
             var ringBase = baseGo.GetComponent<Image>();
             ringBase.sprite = donut;
-            ringBase.color = new Color(1f, 1f, 1f, 0.16f);
+            ringBase.color = UiTheme.KeyBorder;
             ringBase.raycastTarget = false;
 
             var fillGo = new GameObject("RingFill", typeof(RectTransform), typeof(Image));
             fillGo.transform.SetParent(container.transform, false);
-            FillParent(fillGo.GetComponent<RectTransform>());
+            PlaceRing(fillGo.GetComponent<RectTransform>(), ringSize);
             ringFill = fillGo.GetComponent<Image>();
             ringFill.sprite = donut;
-            ringFill.color = new Color(0.90f, 0.66f, 0.14f); // Spartan gold — reads as "reward" vs the cyan HUD
+            ringFill.color = UiTheme.Action; // reads as "reward" vs the cyan HUD
             ringFill.type = Image.Type.Filled;
             ringFill.fillMethod = Image.FillMethod.Radial360;
             ringFill.fillOrigin = (int)Image.Origin360.Top;
@@ -699,21 +785,24 @@ namespace Cyverse.UI
             ringFill.fillAmount = RingEndowedStart; // endowed progress: never starts empty
             ringFill.raycastTarget = false;
 
-            ringLabel = CreateText("RingLabel", container.transform, 16, TextAnchor.MiddleCenter);
-            FillParent(ringLabel.rectTransform);
-            AddOutline(ringLabel);
-            ringLabel.text = "0/3";
+            ringLabel = UiKit.Label(container.transform, "RingLabel", "0/3",
+                UiTheme.TextRole.Mono, TextAnchor.MiddleLeft);
+            ringLabel.raycastTarget = false;
+            var lrt = ringLabel.rectTransform;
+            lrt.anchorMin = Vector2.zero;
+            lrt.anchorMax = Vector2.one;
+            lrt.offsetMin = new Vector2(UiTheme.Unit + ringSize + UiTheme.Unit, 0f);
+            lrt.offsetMax = new Vector2(-UiTheme.Unit, 0f);
 
             ringDisplayed = RingEndowedStart;
             ringTarget = RingEndowedStart;
         }
 
-        private static void FillParent(RectTransform rt)
+        private static void PlaceRing(RectTransform rt, float size)
         {
-            rt.anchorMin = Vector2.zero;
-            rt.anchorMax = Vector2.one;
-            rt.offsetMin = Vector2.zero;
-            rt.offsetMax = Vector2.zero;
+            rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0f, 0.5f);
+            rt.anchoredPosition = new Vector2(UiTheme.Unit, 0f);
+            rt.sizeDelta = new Vector2(size, size);
         }
 
         /// <summary>Procedural donut texture for the progress ring — a plain
@@ -743,37 +832,87 @@ namespace Cyverse.UI
 
         private void BuildCaption()
         {
-            captionPanel = new GameObject("CaptionPanel", typeof(RectTransform), typeof(Image));
-            captionPanel.transform.SetParent(Canvas.transform, false);
-            var prt = captionPanel.GetComponent<RectTransform>();
-            prt.anchorMin = new Vector2(0.5f, 0f);
-            prt.anchorMax = new Vector2(0.5f, 0f);
+            Image panel = UiKit.Panel(Canvas.transform, "CaptionPanel");
+            captionPanel = panel.gameObject;
+            var prt = (RectTransform)captionPanel.transform;
+            prt.anchorMin = prt.anchorMax = new Vector2(0.5f, 0f);
             prt.pivot = new Vector2(0.5f, 0f);
             prt.anchoredPosition = new Vector2(0, 60);
-            prt.sizeDelta = new Vector2(1400, 170);
-            StylePanel(captionPanel, new Color(0.02f, 0.04f, 0.07f, 0.82f), Accent);
+            prt.sizeDelta = new Vector2(CaptionWidth, 170);
 
-            captionText = CreateText("CaptionText", captionPanel.transform, BaseCaptionSize, TextAnchor.MiddleCenter);
-            var rt = captionText.rectTransform;
-            rt.anchorMin = Vector2.zero;
-            rt.anchorMax = Vector2.one;
-            rt.offsetMin = new Vector2(28, 18);
-            rt.offsetMax = new Vector2(-28, -18);
-            AddOutline(captionText);
+            captionText = UiKit.Label(captionPanel.transform, "CaptionText", string.Empty,
+                UiTheme.TextRole.Body, TextAnchor.UpperLeft);
+            captionText.raycastTarget = false;
+            captionText.horizontalOverflow = HorizontalWrapMode.Wrap;
+            captionText.verticalOverflow = VerticalWrapMode.Overflow;
 
-            // "continue" hint in the corner of the dialogue box
-            var hint = CreateText("ContinueHint", captionPanel.transform, 18, TextAnchor.LowerRight);
-            continueHint = hint;
-            hint.color = new Color(0.6f, 0.85f, 1f, 0.9f);
-            var hrt = hint.rectTransform;
-            hrt.anchorMin = new Vector2(1, 0);
-            hrt.anchorMax = new Vector2(1, 0);
-            hrt.pivot = new Vector2(1, 0);
-            hrt.anchoredPosition = new Vector2(-18, 8);
-            hrt.sizeDelta = new Vector2(420, 26);
-            hint.text = ContinueText;
+            // Key hints in the corner of the dialogue box: "R Replay" (only while
+            // the line has a voice) and "Space Continue".
+            captionHintRow = new GameObject("CaptionHints", typeof(RectTransform)).GetComponent<RectTransform>();
+            captionHintRow.SetParent(captionPanel.transform, false);
+            replayKey = UiKit.Keycap(captionHintRow, "R", false);
+            replayHint = UiKit.Label(captionHintRow, "ReplayHint", "Replay",
+                UiTheme.TextRole.Small, TextAnchor.MiddleLeft);
+            continueKey = UiKit.Keycap(captionHintRow, "Space", false);
+            continueHint = UiKit.Label(captionHintRow, "ContinueHint", "Continue",
+                UiTheme.TextRole.Small, TextAnchor.MiddleLeft);
+            replayHint.raycastTarget = continueHint.raycastTarget = false;
+            replayHint.gameObject.SetActive(false);
+            replayKey.gameObject.SetActive(false);
 
+            SizeCaption();
             captionPanel.SetActive(false);
+        }
+
+        private const float HintRowHeight = 42f;
+        private const float HintBottom = 18f;
+
+        /// <summary>Size the dialogue panel to its wrapped text so a large Caption
+        /// Size grows the box upward instead of clipping the line.</summary>
+        private void SizeCaption()
+        {
+            if (captionText == null) return;
+            const float maxHeight = 640f;
+            float width = CaptionWidth - CaptionPad * 2f;
+            float hintBand = HintRowHeight + HintBottom + UiTheme.Unit;
+            var rt = captionText.rectTransform;
+            rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0f, 1f);
+            rt.sizeDelta = new Vector2(width, 40f);
+            float textHeight = Mathf.Clamp(captionText.preferredHeight, 40f,
+                maxHeight - hintBand - UiTheme.Unit * 2f);
+            rt.sizeDelta = new Vector2(width, textHeight);
+            rt.anchoredPosition = new Vector2(CaptionPad, -UiTheme.Unit * 2f);
+            ((RectTransform)captionPanel.transform).sizeDelta = new Vector2(CaptionWidth,
+                Mathf.Max(170f, UiTheme.Unit * 2f + textHeight + hintBand));
+            LayoutCaptionHints();
+        }
+
+        /// <summary>Right-align the caption key hints along the panel's bottom edge.</summary>
+        private void LayoutCaptionHints()
+        {
+            if (captionHintRow == null) return;
+            captionHintRow.anchorMin = captionHintRow.anchorMax = captionHintRow.pivot = new Vector2(1f, 0f);
+            captionHintRow.anchoredPosition = new Vector2(-CaptionPad, HintBottom);
+            captionHintRow.sizeDelta = new Vector2(600f, HintRowHeight);
+
+            float x = PlaceHint(continueHint, continueKey, 0f);
+            if (replayHint.gameObject.activeSelf)
+                PlaceHint(replayHint, replayKey, x - UiTheme.Unit * 2f);
+        }
+
+        // Places a key and its label leftward from x (0 = row's right edge);
+        // returns the x of the key's left edge.
+        private static float PlaceHint(Text label, RectTransform key, float x)
+        {
+            float labelWidth = Mathf.Ceil(label.preferredWidth) + 4f;
+            var lrt = label.rectTransform;
+            lrt.anchorMin = lrt.anchorMax = lrt.pivot = new Vector2(1f, 0.5f);
+            lrt.sizeDelta = new Vector2(labelWidth, 30f);
+            lrt.anchoredPosition = new Vector2(x, 0f);
+            x -= labelWidth + UiTheme.Unit;
+            key.anchorMin = key.anchorMax = key.pivot = new Vector2(1f, 0.5f);
+            key.anchoredPosition = new Vector2(x, 0f);
+            return x - key.sizeDelta.x;
         }
 
         private void BuildInteractPrompt()
@@ -781,73 +920,64 @@ namespace Cyverse.UI
             var container = new GameObject("InteractPrompt", typeof(RectTransform), typeof(CanvasGroup));
             container.transform.SetParent(Canvas.transform, false);
             interactRect = container.GetComponent<RectTransform>();
-            // A bottom-relative lane stays clear of world-space monitor copy
-            // even when the WebGL canvas is short or not maximized.
-            interactRect.anchorMin = new Vector2(0.5f, 0f);
-            interactRect.anchorMax = new Vector2(0.5f, 0f);
-            interactRect.pivot = new Vector2(0.5f, 0f);
-            interactRect.anchoredPosition = new Vector2(0, 28f);
-            interactRect.sizeDelta = new Vector2(420, 72);
+            // Centred under the crosshair.
+            interactRect.anchorMin = interactRect.anchorMax = new Vector2(0.5f, 0.5f);
+            interactRect.pivot = new Vector2(0.5f, 1f);
+            interactRect.anchoredPosition = new Vector2(0, -54f);
+            interactRect.sizeDelta = new Vector2(300f, PromptHeight);
 
             interactGroup = container.GetComponent<CanvasGroup>();
             interactGroup.alpha = 0f;
             container.SetActive(false);
 
-            // A dark plate behind the badge and label, sized to the label
-            // each time it changes (see SizeInteractPlate).
-            var promptPlate = new GameObject("PromptPlate", typeof(RectTransform), typeof(Image));
-            promptPlate.transform.SetParent(container.transform, false);
-            interactPlate = promptPlate.GetComponent<RectTransform>();
-            interactPlate.anchorMin = interactPlate.anchorMax = new Vector2(0.5f, 0.5f);
-            interactPlate.pivot = new Vector2(0f, 0.5f);
-            interactPlate.anchoredPosition = new Vector2(-192f, 0f);
-            var promptPlateImage = promptPlate.GetComponent<Image>();
-            promptPlateImage.color = new Color(0.03f, 0.05f, 0.08f, 0.6f);
-            promptPlateImage.raycastTarget = false;
+            // A Surface plate behind the keycap and label, sized each time they
+            // change (see SizeInteractPlate).
+            Image plate = UiKit.Panel(container.transform, "PromptPlate");
+            plate.raycastTarget = false;
+            interactPlate = (RectTransform)plate.transform;
+            interactPlate.anchorMin = interactPlate.anchorMax = interactPlate.pivot = new Vector2(0.5f, 0.5f);
+            interactPlate.anchoredPosition = Vector2.zero;
 
-            // Key badge (the "large E").
-            var badge = new GameObject("KeyBadge", typeof(RectTransform), typeof(Image));
-            badge.transform.SetParent(container.transform, false);
-            var brt = badge.GetComponent<RectTransform>();
-            brt.anchorMin = new Vector2(0.5f, 0.5f);
-            brt.anchorMax = new Vector2(0.5f, 0.5f);
-            brt.pivot = new Vector2(0.5f, 0.5f);
-            brt.anchoredPosition = new Vector2(-150, 0);
-            brt.sizeDelta = new Vector2(58, 58);
-            badge.GetComponent<Image>().color = Accent;
-
-            badgeLetter = CreateText("KeyLetter", badge.transform, 36, TextAnchor.MiddleCenter);
-            badgeLetter.fontStyle = FontStyle.Bold;
-            badgeLetter.color = new Color(0.02f, 0.05f, 0.08f); // dark on cyan
-            badgeLetter.text = "E";
-            var lrt = badgeLetter.rectTransform;
-            lrt.anchorMin = Vector2.zero;
-            lrt.anchorMax = Vector2.one;
-            lrt.offsetMin = Vector2.zero;
-            lrt.offsetMax = Vector2.zero;
+            // Key badge (the large Action keycap).
+            RectTransform badge = UiKit.Keycap(container.transform, "E", true);
+            badge.name = "KeyBadge";
+            badgeKey = badge;
+            badgeLetter = badge.Find("Key").GetComponent<Text>();
+            badgeLetter.name = "KeyLetter";
+            badgeLetter.fontSize = 32;
 
             // Action label to the right of the badge.
-            interactLabel = CreateText("InteractLabel", container.transform, 26, TextAnchor.MiddleLeft);
-            var ilrt = interactLabel.rectTransform;
-            ilrt.anchorMin = new Vector2(0.5f, 0.5f);
-            ilrt.anchorMax = new Vector2(0.5f, 0.5f);
-            ilrt.pivot = new Vector2(0f, 0.5f);
-            ilrt.anchoredPosition = new Vector2(-110, 0);
-            // Wide enough for one line of "Put down PAYROLL DATA" or
-            // "Place SECURITY TOKEN — TOKEN SLOT".
-            ilrt.sizeDelta = new Vector2(600, 58);
-            interactLabel.text = "Interact";
+            interactLabel = UiKit.Label(container.transform, "InteractLabel", "Interact",
+                UiTheme.TextRole.BodyStrong, TextAnchor.MiddleLeft);
+            interactLabel.raycastTarget = false;
+            interactLabel.horizontalOverflow = HorizontalWrapMode.Wrap;
             SizeInteractPlate();
         }
 
-        private RectTransform interactPlate;
+        private RectTransform interactPlate, badgeKey;
+        private const float PromptHeight = 84f;
+        private const float PromptKeySize = 60f;
+        private const float PromptLabelMax = 600f;
 
         private void SizeInteractPlate()
         {
             if (interactPlate == null || interactLabel == null) return;
-            // Badge (from -179) + gap + label + padding.
-            float label = Mathf.Min(interactLabel.preferredWidth, 600f);
-            interactPlate.sizeDelta = new Vector2(82f + label + 22f, 72f);
+            float pad = UiTheme.Unit;
+            float keyWidth = Mathf.Max(PromptKeySize, badgeLetter.preferredWidth + 24f);
+            float label = Mathf.Min(Mathf.Ceil(interactLabel.preferredWidth) + 4f, PromptLabelMax);
+            float total = pad + keyWidth + pad + label + pad * 1.5f;
+
+            interactRect.sizeDelta = new Vector2(total, PromptHeight);
+            interactPlate.sizeDelta = new Vector2(total, PromptHeight);
+
+            badgeKey.anchorMin = badgeKey.anchorMax = badgeKey.pivot = new Vector2(0f, 0.5f);
+            badgeKey.sizeDelta = new Vector2(keyWidth, PromptKeySize);
+            badgeKey.anchoredPosition = new Vector2(pad, 0f);
+
+            var lrt = interactLabel.rectTransform;
+            lrt.anchorMin = lrt.anchorMax = lrt.pivot = new Vector2(0f, 0.5f);
+            lrt.sizeDelta = new Vector2(label, PromptKeySize);
+            lrt.anchoredPosition = new Vector2(pad + keyWidth + pad, 0f);
         }
 
         private void BuildCrosshair()
