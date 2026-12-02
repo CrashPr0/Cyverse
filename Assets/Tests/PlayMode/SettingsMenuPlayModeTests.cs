@@ -88,6 +88,45 @@ namespace Cyverse.Tests
             }
         }
 
+        /// <summary>Every row, section and footer hint is at least 18 units and
+        /// on screen, with the first row focused and with the last row focused
+        /// (the list scrolls to keep the focused row in view).</summary>
+        [UnityTest]
+        [Timeout(60000)]
+        public IEnumerator Settings_AllTextReadable()
+        {
+            SceneManager.LoadScene("Level1_IAM", LoadSceneMode.Single);
+            for (int i = 0; i < 6; i++) yield return null;
+
+            Type settingsType = FindType("Cyverse.Settings.AccessibilitySettings");
+            object settings = settingsType.GetProperty("Instance").GetValue(null);
+            Assert.That(settings, Is.Not.Null, "Level 1 should have a settings menu.");
+            MethodInfo setOpen = settingsType.GetMethod("SetMenuOpen");
+            MethodInfo select = settingsType.GetMethod("Select", BindingFlags.Instance | BindingFlags.NonPublic);
+            Assert.That(select, Is.Not.Null);
+
+            try
+            {
+                setOpen.Invoke(settings, new object[] { true });
+                yield return null;
+                GameObject card = GameObject.Find("SettingsCard");
+                Assert.That(card, Is.Not.Null, "Opening settings should show the settings card.");
+                Canvas canvas = card.GetComponentInParent<Canvas>().rootCanvas;
+
+                foreach (int index in new[] { 0, 7, 18 })
+                {
+                    select.Invoke(settings, new object[] { index, false });
+                    yield return null;
+                    Canvas.ForceUpdateCanvases();
+                    UiReadability.AssertReadable(canvas, 0f, card.transform);
+                }
+            }
+            finally
+            {
+                setOpen.Invoke(settings, new object[] { false });
+            }
+        }
+
         /// <summary>Renders the main camera, the HUD and the inversion layer to
         /// a PNG when CYVERSE_SETTINGS_CAPTURE_DIR is set and a GPU is present.</summary>
         private static IEnumerator Capture(string name)
