@@ -23,7 +23,9 @@ namespace Cyverse.UI
 
         private GameObject panel;
         private Text callsignText;
-        private Text subtitleText, blurbText, noteText;
+        private const string DefaultHelper =
+            "Type to change it. Progress resets when the page reloads, so play in one sitting.";
+        private Text subtitleText, blurbText, noteText, startLabel;
         private Action onBegin;
 
         private string callsignBuffer;
@@ -49,10 +51,8 @@ namespace Cyverse.UI
                 if (subtitle != null && subtitleText != null) subtitleText.text = subtitle;
                 if (blurb != null && blurbText != null) blurbText.text = blurb;
                 if (noteText != null)
-                {
-                    noteText.text = note ?? string.Empty;
-                    noteText.gameObject.SetActive(!string.IsNullOrEmpty(noteText.text));
-                }
+                    noteText.text = string.IsNullOrEmpty(note) ? DefaultHelper : note;
+                if (startLabel != null) startLabel.text = StartLabelFrom(prompt);
             }
             if (panel == null)
             {
@@ -84,6 +84,19 @@ namespace Cyverse.UI
                 UiMotion.Reveal(line.gameObject, delay, UiMotion.Rise, UiMotion.Slow);
                 delay += UiMotion.Step * 1.5f;
             }
+        }
+
+        /// <summary>The prompt without a leading "[ KEY ]" hint ("[ ENTER ]  Start" is
+        /// "Start"); "Start" when nothing is left.</summary>
+        private static string StartLabelFrom(string prompt)
+        {
+            string text = prompt == null ? "" : prompt.Trim();
+            if (text.StartsWith("["))
+            {
+                int close = text.IndexOf(']');
+                if (close >= 0) text = text.Substring(close + 1).Trim();
+            }
+            return text.Length == 0 ? "Start" : text;
         }
 
         void Update()
@@ -233,11 +246,10 @@ namespace Cyverse.UI
             var startLe = start.gameObject.AddComponent<LayoutElement>();
             startLe.preferredWidth = 280f;
             startLe.preferredHeight = 78f;
+            startLabel = start.transform.Find("Label").GetComponent<Text>();
 
-            ColumnLabel(col, "CallsignHint",
-                "Type to change it. Progress resets when the page reloads, so play in one sitting.",
-                UiTheme.TextRole.Small, UiTheme.TextTertiary);
-            noteText = ColumnLabel(col, "Note", "", UiTheme.TextRole.Small, UiTheme.TextTertiary);
+            noteText = ColumnLabel(col, "CallsignHint", DefaultHelper,
+                UiTheme.TextRole.Small, UiTheme.TextSecondary);
 
             Spacer(col, UiTheme.Unit);
             BuildLevelCards(col);

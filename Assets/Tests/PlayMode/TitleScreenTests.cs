@@ -73,7 +73,7 @@ namespace Cyverse.Tests
             {
                 begin, "Cybersecurity Training Simulation",
                 "Four hands-on levels: identity and access, cyber defense,\ndigital forensics and a simulated attack.",
-                "[ ENTER ]  Start", "Play in one sitting: reloading the page starts over.",
+                "[ ENTER ]  Begin", "Play in one sitting: reloading the page starts over.",
             });
             // Let the staggered reveal finish so rects are at rest.
             float until = Time.realtimeSinceStartup + 2f;
@@ -86,12 +86,16 @@ namespace Cyverse.Tests
         {
             yield return OpenTitle();
             Assert.That(Active(), Is.True, "The title should be showing");
-
             object hud = hudType.GetProperty("Instance").GetValue(null);
             var canvas = (Canvas)hudType.GetProperty("Canvas").GetValue(hud);
             Transform title = canvas.transform.Find("TitleScreen");
             Assert.That(title, Is.Not.Null, "TitleScreen is missing from the HUD canvas");
             Assert.That(title.gameObject.activeInHierarchy, Is.True);
+
+            Transform startButton = title.Find("Column/CallsignRow/Button_Start");
+            Assert.That(startButton, Is.Not.Null, "Start button is missing");
+            Assert.That(startButton.GetComponentInChildren<UnityEngine.UI.Text>().text, Is.EqualTo("Begin"),
+                "The Start label comes from the prompt without its [ KEY ] hint");
 
             UiReadability.AssertReadable(canvas, 48f, title);
         }
