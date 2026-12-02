@@ -538,30 +538,26 @@ namespace Cyverse.Settings
         private void BuildCredits()
         {
             if (panel == null) return;
-            Color accent = HudUI.Accent;
-            const float width = 920f, height = 600f;
-            creditsCard = NewImage("CreditsCard", panel.transform, new Color(0.012f, 0.03f, 0.05f, 0.97f));
+            const float width = 920f, height = 640f;
+            creditsCard = UiKit.Panel(panel.transform, "CreditsCard", 1f).gameObject;
             var rt = creditsCard.GetComponent<RectTransform>();
             rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
             rt.pivot = new Vector2(0.5f, 0.5f);
             rt.sizeDelta = new Vector2(width, height);
             rt.anchoredPosition = new Vector2(0f, -28f);
-            HudUI.StylePanel(creditsCard, new Color(0.012f, 0.03f, 0.05f, 0.97f), accent);
 
-            Text title = NewText("Title", rt, "CREDITS", 34, accent, TextAnchor.MiddleLeft, FontStyle.Bold);
-            Place(title.rectTransform, 48f, -24f, 400f, 44f);
-            var rule = NewImage("Rule", rt, new Color(accent.r, accent.g, accent.b, 0.25f));
-            Place(rule.GetComponent<RectTransform>(), 48f, -74f, width - 96f, 1f);
+            Text title = UiKit.Label(rt, "Title", "CREDITS", UiTheme.TextRole.H2, TextAnchor.MiddleLeft);
+            Place(title.rectTransform, 48f, -24f, 400f, 50f);
+            var rule = NewImage("Rule", rt, UiTheme.Hairline);
+            Place(rule.GetComponent<RectTransform>(), 48f, -80f, width - 96f, 1f);
 
-            Text body = NewText("Body", rt, CreditsText, 22, new Color(0.90f, 0.94f, 0.98f),
-                TextAnchor.UpperCenter, FontStyle.Normal);
-            body.supportRichText = true;
+            Text body = UiKit.Label(rt, "Body", CreditsText, UiTheme.TextRole.Small, TextAnchor.UpperCenter);
             body.horizontalOverflow = HorizontalWrapMode.Wrap;
             body.verticalOverflow = VerticalWrapMode.Overflow;
-            Place(body.rectTransform, 48f, -100f, width - 96f, height - 180f);
+            Place(body.rectTransform, 48f, -104f, width - 96f, height - 190f);
 
-            Text hint = NewText("Hint", rt, "Enter or click to go back   ·   Esc or Tab to resume the game", 18, Muted,
-                TextAnchor.MiddleCenter, FontStyle.Normal);
+            Text hint = UiKit.Label(rt, "Hint", "Enter or click to go back   ·   Esc or Tab to resume the game",
+                UiTheme.TextRole.Label, TextAnchor.MiddleCenter);
             Place(hint.rectTransform, 48f, -(height - 58f), width - 96f, 36f);
         }
 
