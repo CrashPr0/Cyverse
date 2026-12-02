@@ -389,6 +389,10 @@ namespace Cyverse.Interaction
                 if (SlideMode && !AtEnd) SpeakSlide(SlideIndexAt(time));
                 // R reads the slide on screen again (browser voice, when it is on).
                 if (SlideMode && Input.GetKeyDown(KeyCode.R)) SpeakSlide(SlideIndexAt(time), replay: true);
+                // Tab skips the rest of the briefing (survey testers who
+                // already knew the material asked to skip tutorials). It
+                // counts as finished, so the level's door opens; E replays.
+                if (!AtEnd && Core.GameInput.CancelDown) SkipToEnd();
             }
             if (near && !Core.GameState.AnyMenuOpen && !SlideMode)
             {
@@ -419,6 +423,17 @@ namespace Cyverse.Interaction
             if (!Physics.Raycast(cam.transform.position, cam.transform.forward, out RaycastHit hit, controlRange))
                 return false;
             return hit.collider.transform.IsChildOf(transform);
+        }
+
+        /// <summary>Jumps to the end of the briefing and counts it as
+        /// watched (Tab while looking at the screen).</summary>
+        public void SkipToEnd()
+        {
+            Speech.Cancel();
+            if (playing) SetPlaying(false);
+            Seek(Duration);
+            OnReachedEnd();
+            RefreshScreen();
         }
 
         private void Seek(float to)
@@ -467,8 +482,9 @@ namespace Cyverse.Interaction
                 string controls = SlideMode
                     ? (AtEnd ? "BRIEFING COMPLETE  ·  <color=#E5A823><b>E</b></color> to replay"
                         : $"SLIDE {SlideIndexAt(time) + 1} OF {slides.Length}  ·  <color=#E5A823><b>E</b></color> " +
-                          (SlideIndexAt(time) >= slides.Length - 1 ? "to finish" : "for the next slide"))
-                    : $"E play/pause  ·  {Core.GameInput.ScrubLabel} scrub";
+                          (SlideIndexAt(time) >= slides.Length - 1 ? "to finish" : "for the next slide") +
+                          $"  ·  <color=#E5A823><b>{Core.GameInput.CancelLabel}</b></color> skip")
+                    : $"E play/pause  ·  {Core.GameInput.ScrubLabel} scrub  ·  {Core.GameInput.CancelLabel} skip";
                 if (showControls && controlsText.text != controls) controlsText.text = controls;
             }
 

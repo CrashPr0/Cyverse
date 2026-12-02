@@ -335,7 +335,7 @@ namespace Cyverse.UI
         }
 
         private Text continueHint;
-        private const string ContinueText = "[Space] Continue";
+        private const string ContinueText = "[Space] Continue   [" + GameInput.CancelLabel + "] Skip";
 
         /// <summary>Adds "[R] Hear again" to the dialogue box's hint while the
         /// current line has a voice to replay.</summary>
@@ -773,7 +773,7 @@ namespace Cyverse.UI
             hrt.anchorMax = new Vector2(1, 0);
             hrt.pivot = new Vector2(1, 0);
             hrt.anchoredPosition = new Vector2(-18, 8);
-            hrt.sizeDelta = new Vector2(420, 26);
+            hrt.sizeDelta = new Vector2(600, 26); // room for "[R] Hear again  [Space] Continue  [TAB] Skip"
             hint.text = ContinueText;
 
             captionPanel.SetActive(false);

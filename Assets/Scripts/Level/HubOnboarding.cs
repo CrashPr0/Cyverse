@@ -38,6 +38,10 @@ namespace Cyverse.Level
         private static readonly Color Gold = new Color(0.90f, 0.66f, 0.14f);
         private const float LookDegrees = 60f;
         private const float WalkMetres = 3f;
+        // Survey testers who already play first-person games asked to skip
+        // tutorials: Tab ends the three steps and the Hub's normal guidance
+        // (next door named and marked) takes over.
+        private static readonly string SkipHint = $"   ({GameInput.CancelLabel} to skip)";
 
         public static bool ShouldRun() =>
             !Application.isBatchMode &&
@@ -91,14 +95,14 @@ namespace Cyverse.Level
             switch (step)
             {
                 case Step.Look:
-                    HudUI.Instance.ShowStep(1, 3, "Move the mouse to look around");
+                    HudUI.Instance.ShowStep(1, 3, "Move the mouse to look around" + SkipHint);
                     break;
                 case Step.Walk:
-                    HudUI.Instance.ShowStep(2, 3, "Walk with W A S D  (hold Shift to run)");
+                    HudUI.Instance.ShowStep(2, 3, "Walk with W A S D  (hold Shift to run)" + SkipHint);
                     break;
                 case Step.Talk:
                     if (concierge == null) { Finish(); return; }
-                    HudUI.Instance.ShowStep(3, 3, "Walk to the CONCIERGE and press E to talk");
+                    HudUI.Instance.ShowStep(3, 3, "Walk to the CONCIERGE and press E to talk" + SkipHint);
                     ObjectiveBeacon.Ensure().PointAt(concierge.transform, "TALK TO THE CONCIERGE", Gold);
                     break;
             }
@@ -108,6 +112,12 @@ namespace Cyverse.Level
         {
             if (step == Step.Title || step == Step.Done || GameState.AnyMenuOpen) return;
             if (cam == null || body == null) { Finish(); return; }
+            if (GameInput.CancelDown && (DialogueManager.Instance == null || !DialogueManager.Instance.IsPlaying))
+            {
+                if (step == Step.Talk) ObjectiveBeacon.Ensure().Hide();
+                Finish();
+                return;
+            }
 
             switch (step)
             {

@@ -108,14 +108,30 @@ namespace Cyverse.Dialogue
             running = StartCoroutine(Run(lines, onComplete));
         }
 
+        private bool skipRequested;
+
+        /// <summary>Tab skips the rest of the conversation. The sequence still
+        /// ends normally (its completion callback runs), so skipping never
+        /// strands a level step; the objective line and task list keep the
+        /// instructions. Survey testers asked for skippable tutorials.</summary>
+        private bool SkipPressed()
+        {
+            if (skipRequested) return true;
+            if (GameState.MenuOpen || !GameInput.CancelDown) return false;
+            skipRequested = true;
+            return true;
+        }
+
         private IEnumerator Run(List<DialogueLine> lines, Action onComplete)
         {
             GameState.DialogueActive = true;
+            skipRequested = false;
 
             if (lines != null)
             {
                 foreach (DialogueLine line in lines)
                 {
+                    if (skipRequested) break;
                     // The speaker header is always shown whole; only the body is
                     // typed out, so rich-text tags are never cut mid-tag.
                     string header = string.IsNullOrEmpty(line.speaker)
@@ -172,10 +188,12 @@ namespace Cyverse.Dialogue
                                 HudUI.Instance.ShowCaption(
                                     header + body.Substring(0, Mathf.Min((int)shown, body.Length)));
                             if (Input.GetKeyDown(advanceKey)) break;
+                            if (SkipPressed()) break;
                             yield return null;
                         }
                     }
 
+                    if (skipRequested) { voice.Stop(); Cyverse.Audio.Speech.Cancel(); ttsPending = false; break; }
                     if (HudUI.Instance != null) HudUI.Instance.ShowCaption(header + body);
                     yield return null; // the reveal-completing press must not also advance
 
@@ -209,7 +227,7 @@ namespace Cyverse.Dialogue
                         bool audioDone = !narrate || line.clip == null || !voice.isPlaying;
                         bool ttsDone = !usedTts || !ttsPending || totalElapsed >= ttsBudget;
 
-                        if (Input.GetKeyDown(advanceKey))
+                        if (Input.GetKeyDown(advanceKey) || SkipPressed())
                         {
                             voice.Stop();
                             Cyverse.Audio.Speech.Cancel();
