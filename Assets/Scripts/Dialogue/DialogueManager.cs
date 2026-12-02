@@ -125,6 +125,7 @@ namespace Cyverse.Dialogue
         private IEnumerator Run(List<DialogueLine> lines, Action onComplete)
         {
             GameState.DialogueActive = true;
+            GameState.ConversationPlaying = true;
             skipRequested = false;
 
             if (lines != null)
@@ -246,6 +247,7 @@ namespace Cyverse.Dialogue
 
             if (HudUI.Instance != null) { HudUI.Instance.HideCaption(); HudUI.Instance.SetReplayHint(false); }
             GameState.DialogueActive = false;
+            GameState.ConversationPlaying = false;
             running = null;
             onComplete?.Invoke();
         }

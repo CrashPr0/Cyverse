@@ -29,6 +29,20 @@ namespace Cyverse.Core
         /// <summary>Level 0 has been finished.</summary>
         public static bool LevelComplete;
 
+        /// <summary>A spoken conversation (DialogueManager) is playing. Unlike
+        /// a scan or certification, which also set DialogueActive, the
+        /// player may keep walking and looking while it plays.</summary>
+        public static bool ConversationPlaying;
+
+        /// <summary>Walking and looking are paused. Survey testers felt held in
+        /// place, so a conversation no longer freezes the player: only
+        /// full-screen screens and scripted moments (scans, certification,
+        /// which set DialogueActive without a conversation) do. Interacting
+        /// still waits for the conversation to end (see Busy).</summary>
+        public static bool MovementLocked =>
+            (DialogueActive && !ConversationPlaying) || MenuOpen || QuizActive || TitleActive ||
+            GlossaryOpen || SocInvestigationOpen || LevelComplete;
+
         /// <summary>True whenever normal first-person control should be suspended.</summary>
         public static bool Busy => DialogueActive || MenuOpen || QuizActive || TitleActive || GlossaryOpen || SocInvestigationOpen || LevelComplete;
 
@@ -58,6 +72,7 @@ namespace Cyverse.Core
         {
             ModalSession.Reset();
             DialogueActive = false;
+            ConversationPlaying = false;
             MenuOpen = false;
             QuizActive = false;
             TitleActive = false;

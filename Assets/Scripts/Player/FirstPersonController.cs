@@ -67,9 +67,10 @@ namespace Cyverse.Player
 
         void Update()
         {
-            // Still apply gravity while "busy" so the player doesn't hover,
-            // but ignore movement and look input.
-            if (GameState.Busy)
+            // Still apply gravity while movement is paused so the player
+            // doesn't hover, but ignore movement and look input. A spoken
+            // conversation no longer pauses it (GameState.MovementLocked).
+            if (GameState.MovementLocked)
             {
                 ApplyGravityOnly();
                 return;
@@ -87,7 +88,7 @@ namespace Cyverse.Player
 
         void OnApplicationFocus(bool hasFocus)
         {
-            if (hasFocus && !GameState.Busy) LockCursor(true);
+            if (hasFocus && !GameState.MovementLocked) LockCursor(true);
         }
 
         private void HandleLook()
@@ -130,7 +131,7 @@ namespace Cyverse.Player
             float h = (right ? 1f : 0f) - (left ? 1f : 0f);
             float v = (forward ? 1f : 0f) - (back ? 1f : 0f);
 
-            // Shift sprints. Busy (menus, dialogue) never reaches this method,
+            // Shift sprints. MovementLocked (menus, scans) never reaches this method,
             // and a disabled controller can't sprint either. Footsteps are
             // timed by distance, so they quicken on their own.
             // On a Hard run nothing can be sprinted with in hand.

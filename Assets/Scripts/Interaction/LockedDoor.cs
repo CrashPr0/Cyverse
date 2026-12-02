@@ -69,12 +69,34 @@ namespace Cyverse.Interaction
             }
         }
 
+        /// <summary>Seconds in which a second E press skips the briefing.</summary>
+        public const float SkipConfirmSeconds = 4f;
+        private float lastDeniedAt = -100f;
+
         public void Interact(GameObject interactor)
         {
             if (!IsLocked) return;
+
+            // Freer movement (survey): the briefing no longer has to be sat
+            // through to get past this door. A second E within a few seconds
+            // skips the unwatched briefing, which unlocks the door the normal
+            // way (the level manager listens for the briefing ending).
+            VideoStation briefing = FindObjectOfType<VideoStation>();
+            bool canSkip = briefing != null && !briefing.HasCompletedOnce;
+            if (canSkip && Time.time - lastDeniedAt <= SkipConfirmSeconds)
+            {
+                lastDeniedAt = -100f;
+                briefing.SkipToEnd();
+                return;
+            }
+            lastDeniedAt = Time.time;
+
             if (Sfx.Instance != null) Sfx.Instance.PlayDeny();
             if (HudUI.Instance != null)
-                HudUI.Instance.ShowToast(lockedMessage, new Color(1f, 0.55f, 0.4f));
+                HudUI.Instance.ShowToast(canSkip
+                        ? lockedMessage + "\nPress E again to skip the briefing."
+                        : lockedMessage,
+                    new Color(1f, 0.55f, 0.4f));
         }
 
         public void Unlock()
