@@ -557,6 +557,8 @@ namespace Cyverse.Tests
             Assert.That((bool)resultsType.GetProperty("IsShown").GetValue(results), Is.True);
             Assert.That((string)resultsType.GetProperty("ContinueLabel").GetValue(results),
                 Is.EqualTo("Continue to the Hub"));
+            StringAssert.Contains("hash", (string)resultsType.GetProperty("RecapText").GetValue(results),
+                "The Forensics recap should sit beside the results card.");
             yield return new WaitForSeconds(0.5f);
             Type beaconType = FindType("Cyverse.Level.ObjectiveBeacon");
             object beacon = beaconType.GetProperty("Instance").GetValue(null);
