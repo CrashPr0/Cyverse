@@ -451,7 +451,14 @@ namespace Cyverse.Forensics
             sb.Append(Escape(a.summary)).Append("\n\n");
             sb.Append(SectionLabel("RECOVERED FIELDS"));
             for (int i = 0; i < a.fieldNames.Length; i++)
-                sb.Append(FieldLine(Escape(a.fieldNames[i]), Escape(a.fieldValues[i]), "#5BC8FF"));
+            {
+                // Fields with a tooltip are underlined dots; hovering explains
+                // what the field means and what to check in it.
+                string name = Escape(a.fieldNames[i]);
+                if (FieldTip(a.category, a.fieldNames[i]) != null)
+                    name = $"<link=\"{a.fieldNames[i]}\"><u>{name}</u></link>";
+                sb.Append(FieldLine(name, Escape(a.fieldValues[i]), "#5BC8FF"));
+            }
             var findings = new StringBuilder();
             AppendPassFindings(findings, a);
             if (findings.Length > 0)
@@ -464,6 +471,36 @@ namespace Cyverse.Forensics
               .Append(FieldLine("Evidence", "#1  work phone of " + Escape(phone.owner), "#5BC8FF"));
             detailText.text = sb.ToString();
             tagButton.interactable = !a.Tagged && !activeCase.IsComplete;
+        }
+
+        /// <summary>Hover tooltips for record fields on the email and chat
+        /// screens (survey: players asked what the fields mean). Null when
+        /// a field has none.</summary>
+        public static string FieldTip(ArtifactCategory category, string field)
+        {
+            if (category != ArtifactCategory.Email && category != ArtifactCategory.Chats &&
+                category != ArtifactCategory.Messages)
+                return null;
+            switch (field)
+            {
+                case "From":
+                    return category == ArtifactCategory.Email
+                        ? "<b>From</b>: the sender's address. Check the part after the @: real staff mail comes from cyverse.edu."
+                        : "<b>From</b>: who sent it. A name is easy to fake; check whether the account is someone you know.";
+                case "To": return "<b>To</b>: who received it. A message to everyone (all@) is less targeted than one sent only to this phone's owner.";
+                case "Link": return "<b>Link</b>: the web address in the message. Compare the domain with the real organization's site before trusting it.";
+                case "Direction": return "<b>Direction</b>: Received came in to this phone; Sent went out from it, so the owner wrote it.";
+                case "App": return "<b>App</b>: which app stored the chat. The tool reads each app's own database on the phone copy.";
+                case "Read": return "<b>Read</b>: whether the owner opened it. A read lure means they saw it.";
+                case "Attachments": return "<b>Attachments</b>: files sent with the message. Match the names with records in PHOTOS.";
+                case "Note": return "<b>Note</b>: something the tool noticed while recovering this record.";
+                case "Display name": return "<b>Display name</b>: the name shown in chats. Anyone can pick any display name.";
+                case "Account": return "<b>Account</b>: the real address behind the display name. A free outside account is not company IT.";
+                case "In CyVerse directory": return "<b>In CyVerse directory</b>: whether the company's staff list knows this account. Real IT staff are listed.";
+                case "Account created": return "<b>Account created</b>: when the account first appeared. A brand-new \"IT\" account is a warning sign.";
+                case "Last seen from IP": return "<b>Last seen from IP</b>: the internet address the account last used. Match it with addresses in NETWORK.";
+                default: return null;
+            }
         }
 
         private static string SectionLabel(string label) =>
@@ -699,6 +736,8 @@ namespace Cyverse.Forensics
             Place(detailText.rectTransform, 0.565f, ColumnsBottom + 0.1f, 0.988f, ColumnsTop - PaneHeaderH, 0f);
             Inset(detailText.rectTransform, 20f, 18f);
             detailText.rectTransform.offsetMax = new Vector2(-18f, -14f);
+            HoverTip.AttachLinks(detailText, id =>
+                detailShown != null ? FieldTip(detailShown.category, id) : null);
 
             tagButton = MakeButton("TagButton", root, "<b>TAG AS EVIDENCE</b>   <size=16><color=#9FD8B4>ENTER</color></size>",
                 new Color(0.10f, 0.40f, 0.22f));
