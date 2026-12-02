@@ -87,6 +87,7 @@ namespace Cyverse.Dialogue
             ttsPending = false;
             if (HudUI.Instance != null) HudUI.Instance.HideCaption();
             GameState.DialogueActive = false;
+            GameState.ConversationPlaying = false;
         }
 
         void Awake()
