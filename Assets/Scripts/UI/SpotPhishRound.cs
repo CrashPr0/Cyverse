@@ -350,12 +350,13 @@ namespace Cyverse.UI
         /// tip points at the highlighted clues.</summary>
         private void SetTips(Message m, bool revealed)
         {
-            HoverTip.Attach(appBar, TipFor(m, "app"));
-            HoverTip.Attach(senderText, TipFor(m, "sender"));
-            HoverTip.Attach(detailText, TipFor(m, "sender"));
+            Func<bool> playing = () => this != null && Phase == State.Playing;
+            HoverTip.Attach(appBar, TipFor(m, "app")).ActiveWhen = playing;
+            HoverTip.Attach(senderText, TipFor(m, "sender")).ActiveWhen = playing;
+            HoverTip.Attach(detailText, TipFor(m, "sender")).ActiveWhen = playing;
             HoverTip.Attach(bodyText, revealed
                 ? "The <b>highlighted</b> parts are the clues. The list on the right says what each one gives away."
-                : TipFor(m, "body"));
+                : TipFor(m, "body")).ActiveWhen = playing;
         }
 
         /// <summary>The tooltip for one part of a message window.</summary>

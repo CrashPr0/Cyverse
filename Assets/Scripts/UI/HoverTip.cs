@@ -29,6 +29,10 @@ namespace Cyverse.UI
         private Func<string, string> linkResolver;
         private RectTransform rect;
 
+        /// <summary>Optional: the tip shows only while this returns true
+        /// (for example, not while a start screen covers the panel).</summary>
+        public Func<bool> ActiveWhen;
+
         private static HoverTip owner;
         private static GameObject view;
         private static RectTransform viewRect;
@@ -67,6 +71,7 @@ namespace Cyverse.UI
         {
             if (rect == null) rect = transform as RectTransform;
             if (rect == null || !isActiveAndEnabled) return null;
+            if (ActiveWhen != null && !ActiveWhen()) return null;
             Camera cam = EventCamera();
             if (!RectTransformUtility.RectangleContainsScreenPoint(rect, screenPoint, cam)) return null;
 
