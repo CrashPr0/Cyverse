@@ -56,12 +56,21 @@ namespace Cyverse.UI
         protected virtual bool HandleCancel() => false;
 
         protected static readonly Color Ink = new Color(0.86f, 0.93f, 1f);
-        protected static readonly Color Dim = new Color(0.45f, 0.54f, 0.64f);
+        // Lighter than before (0.45, 0.54, 0.64): survey testers found the
+        // Level 4 games hard to read, and grey-blue on near-black was the worst.
+        protected static readonly Color Dim = new Color(0.64f, 0.72f, 0.80f);
         protected static readonly Color Good = new Color(0.30f, 0.88f, 0.53f);
         protected static readonly Color Bad = new Color(1f, 0.42f, 0.36f);
         protected static readonly Color Gold = new Color(1f, 0.78f, 0.22f);
 
+        /// <summary>How much larger the cabinet is drawn than its layout size.
+        /// Everything inside (art, text, buttons) grows together, so layouts
+        /// stay as designed; capped so the tallest cabinet still fits a short
+        /// browser window.</summary>
+        public const float ReadScale = 1.18f;
+
         private Action<ArcadeRound> onDone;
+        private GameObject root;   // scaled holder; destroying it removes the panel
         private GameObject panel;
         private GameObject overlay;
         private TMP_Text overlayText;
@@ -99,7 +108,7 @@ namespace Cyverse.UI
             ended = true;
             onDone = null;
             if (Active == this) Active = null;
-            if (panel != null) Destroy(panel);
+            if (root != null) Destroy(root);
             Destroy(gameObject);
         }
 
@@ -229,6 +238,15 @@ namespace Cyverse.UI
             var t = go.AddComponent<TextMeshProUGUI>();
             t.font = TMP_Settings.defaultFontAsset;
             t.fontSize = size;
+            if (size < MinReadableSize)
+            {
+                // Small labels (bin names, room names, captions) grow to a
+                // readable size where their box has room, and shrink back
+                // only as far as they must to fit.
+                t.enableAutoSizing = true;
+                t.fontSizeMax = MinReadableSize;
+                t.fontSizeMin = Mathf.Min(size, 10f);
+            }
             t.alignment = alignment;
             t.richText = true;
             t.enableWordWrapping = true;
@@ -238,6 +256,9 @@ namespace Cyverse.UI
             Fill(t.rectTransform);
             return t;
         }
+
+        /// <summary>Smallest size a label asks for before auto-fit (layout units).</summary>
+        private const float MinReadableSize = 15f;
 
         protected static void Fill(RectTransform rt, float inset = 0f)
         {
@@ -265,14 +286,14 @@ namespace Cyverse.UI
             if (Active == this) Active = null;
             Action<ArcadeRound> callback = onDone;
             onDone = null;
-            if (panel != null) Destroy(panel);
+            if (root != null) Destroy(root);
             Destroy(gameObject);
             callback?.Invoke(this);
         }
 
         private void OnDestroy()
         {
-            if (panel != null) Destroy(panel);
+            if (root != null) Destroy(root);
             if (Active == this) Active = null;
         }
 
@@ -313,9 +334,17 @@ namespace Cyverse.UI
         {
             if (HudUI.Instance == null) return;
 
+            root = new GameObject(GetType().Name + "Holder", typeof(RectTransform));
+            root.transform.SetParent(HudUI.Instance.Canvas.transform, false);
+            root.transform.SetAsLastSibling();
+            var rootRect = root.GetComponent<RectTransform>();
+            rootRect.anchorMin = rootRect.anchorMax = rootRect.pivot = new Vector2(0.5f, 0.5f);
+            rootRect.sizeDelta = PanelSize;
+            float scale = Mathf.Min(ReadScale, 900f / Mathf.Max(1f, PanelSize.y));
+            root.transform.localScale = new Vector3(scale, scale, 1f);
+
             panel = new GameObject(GetType().Name + "Panel", typeof(RectTransform), typeof(Image));
-            panel.transform.SetParent(HudUI.Instance.Canvas.transform, false);
-            panel.transform.SetAsLastSibling();
+            panel.transform.SetParent(root.transform, false);
             var rect = panel.GetComponent<RectTransform>();
             rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0.5f, 0.5f);
             rect.sizeDelta = PanelSize;
@@ -377,7 +406,7 @@ namespace Cyverse.UI
             frt.sizeDelta = new Vector2(-40f, 50f);
             frt.anchoredPosition = new Vector2(0f, 38f);
 
-            keysText = Label(panel.transform, "Keys", string.Empty, 16f, Dim);
+            keysText = Label(panel.transform, "Keys", string.Empty, 18f, Dim);
             RectTransform krt = keysText.rectTransform;
             krt.anchorMin = new Vector2(0f, 0f);
             krt.anchorMax = new Vector2(1f, 0f);
