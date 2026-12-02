@@ -29,7 +29,8 @@ namespace Cyverse.UI
         private const float SlideIn = 0.3f;
         private const float Hold = 2f;
         private const float FadeOut = 0.35f;
-        private const float RestY = -116f; // just below the objective bar
+        private const float RestY = -116f; // top-centre, level with the first toast row
+        private const float BannerWidth = 560f;
         private const float BannerHeight = 74f;
 
         /// <summary>Vertical space the banner takes from the top-centre toast
@@ -103,6 +104,10 @@ namespace Cyverse.UI
             }
 
             group.gameObject.SetActive(true);
+            // Like the toasts, drop below the objective card when the canvas is
+            // too narrow to fit both side by side.
+            float restY = HudUI.Instance != null
+                ? HudUI.Instance.ClearOfObjective(RestY, BannerWidth + UiTheme.Unit * 2f) : RestY;
             if (HudUI.Instance != null) HudUI.Instance.RelayoutToasts();
             float t = 0f;
             while (t < SlideIn)
@@ -110,11 +115,11 @@ namespace Cyverse.UI
                 t += Time.unscaledDeltaTime;
                 float p = Mathf.Clamp01(t / SlideIn);
                 group.alpha = UiMotion.OutCubic(p);
-                rect.anchoredPosition = new Vector2(0f, RestY + (still ? 0f : 30f * (1f - UiMotion.OutQuart(p))));
+                rect.anchoredPosition = new Vector2(0f, restY + (still ? 0f : 30f * (1f - UiMotion.OutQuart(p))));
                 yield return null;
             }
             group.alpha = 1f;
-            rect.anchoredPosition = new Vector2(0f, RestY);
+            rect.anchoredPosition = new Vector2(0f, restY);
 
             yield return new WaitForSecondsRealtime(Hold);
 
@@ -142,7 +147,7 @@ namespace Cyverse.UI
             rect.anchorMax = new Vector2(0.5f, 1f);
             rect.pivot = new Vector2(0.5f, 1f);
             rect.anchoredPosition = new Vector2(0f, RestY);
-            rect.sizeDelta = new Vector2(560f, BannerHeight);
+            rect.sizeDelta = new Vector2(BannerWidth, BannerHeight);
             panelImage.raycastTarget = false;
             group = panel.AddComponent<CanvasGroup>();
             group.interactable = false;

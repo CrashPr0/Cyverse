@@ -78,8 +78,6 @@ namespace Cyverse.Settings
             public float Expanded;            // height of the row while focused (label + help)
         }
 
-        private static readonly Color Muted = new Color(0.58f, 0.68f, 0.78f);
-
         private readonly List<Row> rows = new List<Row>();
         private int selected;
         private bool resetArmed;
@@ -100,7 +98,7 @@ namespace Cyverse.Settings
             "The CyberVerse Project team at San José State University\n" +
             "Full team credits are being collected and will appear here.\n\n" +
             "<color=#8FB8CC>BUILT WITH</color>\n" +
-            "Unity  ·  Liberation Sans (SIL Open Font License)\n" +
+            "Unity  ·  Liberation Sans, Inter, Space Grotesk and JetBrains Mono (SIL Open Font License)\n" +
             "Models by Brick Project Studio, Akduman, JustPlay and HQP Studios";
         private Vector3 lastMouse;
 
@@ -422,7 +420,19 @@ namespace Cyverse.Settings
                 Row row = rows[i];
                 if (!row.Rect.gameObject.activeSelf) continue; // scrolled out of view
                 if (!RectTransformUtility.RectangleContainsScreenPoint(row.Rect, mouse, null)) continue;
-                if (i != selected) Select(i, sound: false);
+                if (i != selected)
+                {
+                    // Keep the hovered row's top edge under the cursor while
+                    // the focus change expands/collapses the rows around it.
+                    int item = items.FindIndex(it => it.Row == row);
+                    if (item >= 0 && layoutTops != null && item < layoutTops.Length)
+                    {
+                        pinItem = item;
+                        pinScreenTop = layoutTops[item] - scroll;
+                    }
+                    Select(i, sound: false);
+                    pinItem = -1;
+                }
                 if (!click) return;
 
                 if (row.Kind == Kind.Level &&
@@ -660,6 +670,9 @@ namespace Cyverse.Settings
 
         private readonly List<Item> items = new List<Item>();
         private float scroll;
+        private float[] layoutTops;
+        private int pinItem = -1;
+        private float pinScreenTop;
         private Button resumeButton;
         private RectTransform scrollTrack, scrollThumb;
 
@@ -729,7 +742,10 @@ namespace Cyverse.Settings
                 }
                 y += heights[i];
             }
+            layoutTops = tops;
             float maxScroll = Mathf.Max(0f, y - ViewHeight);
+            if (pinItem >= 0 && pinItem < n)
+                scroll = Mathf.Clamp(tops[pinItem] - pinScreenTop, 0f, maxScroll);
             if (selTop < scroll) scroll = selTop;
             if (selBottom > scroll + ViewHeight) scroll = selBottom - ViewHeight;
             scroll = Mathf.Clamp(scroll, 0f, maxScroll);
@@ -763,7 +779,7 @@ namespace Cyverse.Settings
             panel = NewImage("SettingsBackdrop", HudUI.Instance.Canvas.transform, dim);
             Stretch(panel.GetComponent<RectTransform>());
 
-            Image cardImage = UiKit.Panel(panel.transform, "SettingsCard", 0.97f);
+            Image cardImage = UiKit.Panel(panel.transform, "SettingsCard", 1f);
             cardImage.raycastTarget = false;
             card = cardImage.rectTransform;
             card.anchorMin = card.anchorMax = new Vector2(0.5f, 0.5f);

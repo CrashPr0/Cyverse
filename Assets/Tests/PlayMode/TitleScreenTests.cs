@@ -115,5 +115,22 @@ namespace Cyverse.Tests
             Assert.That(Active(), Is.False, "Enter should close the title");
             Assert.That(began, Is.True, "Enter should start the run");
         }
+
+        [UnityTest]
+        [Timeout(90000)]
+        public IEnumerator Title_StartButtonClick_BeginsTheRun()
+        {
+            yield return OpenTitle();
+            Assert.That(Active(), Is.True);
+            object hud = hudType.GetProperty("Instance").GetValue(null);
+            var canvas = (Canvas)hudType.GetProperty("Canvas").GetValue(hud);
+            var start = canvas.transform.Find("TitleScreen/Column/CallsignRow/Button_Start")
+                .GetComponent<UnityEngine.UI.Button>();
+            start.onClick.Invoke();
+            yield return null;
+
+            Assert.That(Active(), Is.False, "Clicking Start should close the title like Enter");
+            Assert.That(began, Is.True, "Clicking Start should start the run");
+        }
     }
 }

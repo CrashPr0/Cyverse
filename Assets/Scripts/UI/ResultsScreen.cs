@@ -188,6 +188,30 @@ namespace Cyverse.UI
             else LoadHub();
         }
 
+        // Mouse clicks take the same guarded paths as R / H / Enter.
+        private bool ClickBlocked =>
+            !shown || Core.GameState.MenuOpen || Core.ModalSession.IsTransitionFrame || certificate.IsOpen;
+
+        /// <summary>Button click for the primary action; same guard as Enter.</summary>
+        public void OnContinueClicked()
+        {
+            if (ClickBlocked) return;
+            if (Application.isBatchMode || Time.unscaledTime - shownAt >= ContinueGuardSeconds)
+                Continue();
+        }
+
+        private void OnReplayClicked()
+        {
+            if (ClickBlocked || !canReload) return;
+            SceneManager.LoadScene(SceneManager.GetActiveScene().name);
+        }
+
+        private void OnHubClicked()
+        {
+            if (ClickBlocked || !canHub) return;
+            LoadHub();
+        }
+
         private static void LoadHub()
         {
             if (ScreenFader.Instance != null)
@@ -474,7 +498,7 @@ namespace Cyverse.UI
             lv.childForceExpandHeight = false;
 
             // Bottom-right buttons. Only the certificate button takes mouse clicks
-            // (as before); Replay / Continue / Hub stay on R / Enter / H.
+            // and the keys R / Enter / H; Replay / Continue / Hub also take clicks.
             var buttons = new GameObject("Buttons", typeof(RectTransform), typeof(HorizontalLayoutGroup));
             buttons.transform.SetParent(card.transform, false);
             var brt = (RectTransform)buttons.transform;
@@ -499,6 +523,9 @@ namespace Cyverse.UI
             replayButton = FooterButton(buttons.transform, "Replay", "R", false, out replayLabel);
             continueButton = FooterButton(buttons.transform, "Back to the Hub", "Enter", true,
                 out continueButtonLabel);
+            hubButton.GetComponent<Button>().onClick.AddListener(OnHubClicked);
+            replayButton.GetComponent<Button>().onClick.AddListener(OnReplayClicked);
+            continueButton.GetComponent<Button>().onClick.AddListener(OnContinueClicked);
             ModalSession.EnsureEventSystem();
 
             card.SetActive(false);

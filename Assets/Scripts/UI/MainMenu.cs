@@ -204,7 +204,7 @@ namespace Cyverse.UI
                 UiTheme.TextRole.Label, UiTheme.TextSecondary);
 
             // The logo is the one place above the type scale: Display x1.5.
-            var title = UiKit.Label(col, "Title", "Cy<color=#F5B841>Verse</color>",
+            var title = UiKit.Label(col, "Title", "Cy<color=#" + ColorUtility.ToHtmlStringRGB(UiTheme.Action) + ">Verse</color>",
                 UiTheme.TextRole.Display, TextAnchor.MiddleLeft);
             title.fontSize = Mathf.RoundToInt(UiTheme.Size(UiTheme.TextRole.Display) * 1.5f);
 
@@ -241,12 +241,14 @@ namespace Cyverse.UI
             cr.offsetMin = new Vector2(UiTheme.Unit * 2f, 0f);
             cr.offsetMax = new Vector2(-UiTheme.Unit * 2f, 0f);
 
-            // A visual affordance only: Enter starts the run, through Update().
+            // Enter or a click starts the run (same guard as Update()).
             Button start = UiKit.MakeButton(row.transform, "Start", "Enter", primary: true);
             var startLe = start.gameObject.AddComponent<LayoutElement>();
             startLe.preferredWidth = 280f;
             startLe.preferredHeight = 78f;
             startLabel = start.transform.Find("Label").GetComponent<Text>();
+            start.onClick.AddListener(() => { if (Active && !GameState.MenuOpen) Dismiss(); });
+            ModalSession.EnsureEventSystem();
 
             noteText = ColumnLabel(col, "CallsignHint", DefaultHelper,
                 UiTheme.TextRole.Small, UiTheme.TextSecondary);

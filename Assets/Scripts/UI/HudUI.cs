@@ -195,6 +195,7 @@ namespace Cyverse.UI
 
             if (visible)
             {
+                PlaceInteractPrompt();
                 float pop = Mathf.Lerp(0.8f, 1f, interactGroup.alpha);
                 bool doPulse = interactActive && !AccessibilitySettings.ReduceMotion;
                 float pulse = doPulse ? 1f + 0.05f * Mathf.Sin(Time.unscaledTime * 6f) : 1f;
@@ -504,25 +505,30 @@ namespace Cyverse.UI
             activeToasts.Clear();
         }
 
+        /// <summary>The top edge (a negative anchored y from the canvas top) for
+        /// a top-centre element of the given width: <paramref name="topY"/>, or
+        /// just below the objective card when the canvas is too narrow to fit
+        /// the element beside the card.</summary>
+        public float ClearOfObjective(float topY, float width)
+        {
+            if (objectivePanel == null || !objectivePanel.activeSelf) return topY;
+            float canvasWidth = ((RectTransform)Canvas.transform).rect.width;
+            float left = (canvasWidth - width) / 2f;
+            float cardRight = UiTheme.SafeMargin + CardWidth;
+            if (left >= cardRight + UiTheme.Unit) return topY;
+            float cardHeight = ((RectTransform)objectivePanel.transform).sizeDelta.y;
+            return Mathf.Min(topY, -(UiTheme.SafeMargin + cardHeight + UiTheme.Unit));
+        }
+
         private void CompactToastRows()
         {
             activeToasts.RemoveAll(toast => toast == null);
             // The task-complete banner shares this slot; stack toasts below it
             // while it is up instead of drawing both over each other.
-            float y = ToastTopOffset - TaskCelebration.ReservedHeight;
             // On a narrow window the centred toast would run under the objective
             // card; then it starts below the card instead.
-            if (objectivePanel != null && objectivePanel.activeSelf)
-            {
-                float canvasWidth = ((RectTransform)Canvas.transform).rect.width;
-                float toastLeft = (canvasWidth - ToastMaxTextWidth - UiTheme.Unit * 4f) / 2f;
-                float cardRight = UiTheme.SafeMargin + CardWidth;
-                if (toastLeft < cardRight + UiTheme.Unit)
-                {
-                    float cardHeight = ((RectTransform)objectivePanel.transform).sizeDelta.y;
-                    y = Mathf.Min(y, -(UiTheme.SafeMargin + cardHeight + UiTheme.Unit));
-                }
-            }
+            float y = ClearOfObjective(ToastTopOffset, ToastMaxTextWidth + UiTheme.Unit * 4f)
+                - TaskCelebration.ReservedHeight;
             for (int i = 0; i < activeToasts.Count; i++)
             {
                 RectTransform rect = activeToasts[i].rectTransform;
@@ -876,16 +882,25 @@ namespace Cyverse.UI
             float width = CaptionWidth - CaptionPad * 2f;
             float hintBand = HintRowHeight + HintBottom + UiTheme.Unit;
             var rt = captionText.rectTransform;
-            rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0f, 1f);
-            rt.sizeDelta = new Vector2(width, 40f);
+            // Measure at the wrap width; the typewriter calls this every frame,
+            // so the rest only runs when the wrapped height actually changes.
+            if (!captionSized || rt.sizeDelta.x != width)
+                rt.sizeDelta = new Vector2(width, rt.sizeDelta.y);
             float textHeight = Mathf.Clamp(captionText.preferredHeight, 40f,
                 maxHeight - hintBand - UiTheme.Unit * 2f);
+            if (captionSized && Mathf.Approximately(textHeight, lastCaptionTextHeight)) return;
+            captionSized = true;
+            lastCaptionTextHeight = textHeight;
+            rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0f, 1f);
             rt.sizeDelta = new Vector2(width, textHeight);
             rt.anchoredPosition = new Vector2(CaptionPad, -UiTheme.Unit * 2f);
             ((RectTransform)captionPanel.transform).sizeDelta = new Vector2(CaptionWidth,
                 Mathf.Max(170f, UiTheme.Unit * 2f + textHeight + hintBand));
             LayoutCaptionHints();
         }
+
+        private bool captionSized;
+        private float lastCaptionTextHeight;
 
         /// <summary>Right-align the caption key hints along the panel's bottom edge.</summary>
         private void LayoutCaptionHints()
@@ -920,10 +935,12 @@ namespace Cyverse.UI
             var container = new GameObject("InteractPrompt", typeof(RectTransform), typeof(CanvasGroup));
             container.transform.SetParent(Canvas.transform, false);
             interactRect = container.GetComponent<RectTransform>();
-            // Centred under the crosshair.
-            interactRect.anchorMin = interactRect.anchorMax = new Vector2(0.5f, 0.5f);
-            interactRect.pivot = new Vector2(0.5f, 1f);
-            interactRect.anchoredPosition = new Vector2(0, -54f);
+            // A bottom-relative lane stays clear of world-space monitor copy
+            // even when the WebGL canvas is short or not maximized; it lifts
+            // above the caption panel while a caption is showing.
+            interactRect.anchorMin = interactRect.anchorMax = new Vector2(0.5f, 0f);
+            interactRect.pivot = new Vector2(0.5f, 0f);
+            interactRect.anchoredPosition = new Vector2(0, PromptLaneBottom);
             interactRect.sizeDelta = new Vector2(300f, PromptHeight);
 
             interactGroup = container.GetComponent<CanvasGroup>();
@@ -956,6 +973,19 @@ namespace Cyverse.UI
 
         private RectTransform interactPlate, badgeKey;
         private const float PromptHeight = 84f;
+        private const float PromptLaneBottom = 28f;
+        private const float CaptionPanelBottom = 60f;
+
+        /// <summary>The prompt's bottom edge: the old bottom lane, or just above
+        /// the caption panel while a caption is showing.</summary>
+        private void PlaceInteractPrompt()
+        {
+            float y = PromptLaneBottom;
+            if (captionPanel != null && captionPanel.activeSelf)
+                y = CaptionPanelBottom + ((RectTransform)captionPanel.transform).sizeDelta.y + UiTheme.Unit;
+            if (!Mathf.Approximately(interactRect.anchoredPosition.y, y))
+                interactRect.anchoredPosition = new Vector2(0f, y);
+        }
         private const float PromptKeySize = 60f;
         private const float PromptLabelMax = 600f;
 

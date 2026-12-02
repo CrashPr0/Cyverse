@@ -239,10 +239,12 @@ namespace Cyverse.UI
             modal?.Close();
         }
 
+        private static readonly string InfoHex = Hex(UiTheme.Info);
+
         private void RefreshInput()
         {
             bool blink = Mathf.Sin(Time.unscaledTime * 6f) > 0f;
-            inputLine.text = $">  <color=#{Hex(UiTheme.Info)}>{typed}{(blink ? "_" : " ")}</color>";
+            inputLine.text = $">  <color=#{InfoHex}>{typed}{(blink ? "_" : " ")}</color>";
         }
 
         // The phone slides up into place beside the card.
@@ -303,7 +305,7 @@ namespace Cyverse.UI
             field.transform.SetParent(card.transform, false);
             field.GetComponent<Image>().color = UiTheme.Raised;
             field.GetComponent<Image>().raycastTarget = false;
-            UiKit.Border(field, UiTheme.Action, 2f);
+            UiKit.Border(field, UiTheme.Action, 3f);
             var frt0 = (RectTransform)field.transform;
             frt0.anchorMin = new Vector2(0, 0); frt0.anchorMax = new Vector2(1, 0); frt0.pivot = new Vector2(0.5f, 0);
             frt0.sizeDelta = new Vector2(-92, 62); frt0.anchoredPosition = new Vector2(0, 118);

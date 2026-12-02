@@ -113,7 +113,10 @@ namespace Cyverse.Tests
                 Assert.That(card, Is.Not.Null, "Opening settings should show the settings card.");
                 Canvas canvas = card.GetComponentInParent<Canvas>().rootCanvas;
 
-                foreach (int index in new[] { 0, 7, 18 })
+                var rowList = (System.Collections.ICollection)settingsType
+                    .GetField("rows", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(settings);
+                int last = rowList.Count - 1;
+                foreach (int index in new[] { 0, 7, last })
                 {
                     select.Invoke(settings, new object[] { index, false });
                     yield return null;

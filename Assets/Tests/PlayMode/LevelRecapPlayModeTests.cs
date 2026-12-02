@@ -133,5 +133,50 @@ namespace Cyverse.Tests
                 PlayerPrefs.DeleteKey("cv_best_Hub");
             }
         }
+
+        /// <summary>The Continue button takes the same action as Enter.</summary>
+        [UnityTest]
+        [Timeout(90000)]
+        public IEnumerator Results_ContinueButtonClick_RunsTheContinueAction()
+        {
+            Type hudType = FindType("Cyverse.UI.HudUI");
+            Type resultsType = FindType("Cyverse.UI.ResultsScreen");
+            SceneManager.LoadScene("Hub", LoadSceneMode.Single);
+            for (int i = 0; i < 30; i++)
+            {
+                yield return null;
+                if (hudType.GetProperty("Instance").GetValue(null) != null
+                    && resultsType.GetProperty("Instance").GetValue(null) != null) break;
+            }
+            object results = resultsType.GetProperty("Instance").GetValue(null);
+            Assert.That(results, Is.Not.Null, "The Hub should have a results screen.");
+            for (int i = 0; i < 3; i++) yield return null;
+
+            try
+            {
+                int continued = 0;
+                Action next = () => continued++;
+                resultsType.GetMethod("Show").Invoke(results, new object[]
+                {
+                    420, 3, 4, 125f, "LEVEL 2 COMPLETE", "Certification Confirmed — SOC Analyst",
+                    "Level 3 — Digital Forensics is now unlocked in the Hub.", "Level 2", 550,
+                    "Continue to the Forensics Lab", next,
+                });
+                for (int i = 0; i < 4; i++) yield return null;
+
+                var button = (GameObject)resultsType.GetField("continueButton",
+                    BindingFlags.Instance | BindingFlags.NonPublic).GetValue(results);
+                Assert.That(button.activeInHierarchy, Is.True, "The continue button should be showing");
+                // Past the accidental-click guard, as Enter is.
+                resultsType.GetField("shownAt", BindingFlags.Instance | BindingFlags.NonPublic)
+                    .SetValue(results, Time.unscaledTime - 5f);
+                button.GetComponent<Button>().onClick.Invoke();
+                Assert.That(continued, Is.EqualTo(1), "Clicking Continue should run the continue action once");
+            }
+            finally
+            {
+                PlayerPrefs.DeleteKey("cv_best_Hub");
+            }
+        }
     }
 }

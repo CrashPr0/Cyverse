@@ -108,14 +108,18 @@ namespace Cyverse.UI
 
         /// <summary>Top-left inside the safe margin, under the objective card
         /// when that is showing, so the two never overlap.</summary>
+        private Transform objectiveCard;
+
         private void PlaceBelowObjective()
         {
             float top = UiTheme.SafeMargin;
-            Transform objective = HudUI.Instance != null
-                ? HudUI.Instance.Canvas.transform.Find("NextTaskPanel") : null;
-            if (objective != null && objective.gameObject.activeSelf)
-                top += ((RectTransform)objective).sizeDelta.y + UiTheme.Unit;
-            ((RectTransform)panel.transform).anchoredPosition = new Vector2(UiTheme.SafeMargin, -top);
+            if (objectiveCard == null && HudUI.Instance != null)
+                objectiveCard = HudUI.Instance.Canvas.transform.Find("NextTaskPanel");
+            if (objectiveCard != null && objectiveCard.gameObject.activeSelf)
+                top += ((RectTransform)objectiveCard).sizeDelta.y + UiTheme.Unit;
+            var target = new Vector2(UiTheme.SafeMargin, -top);
+            var prt = (RectTransform)panel.transform;
+            if (prt.anchoredPosition != target) prt.anchoredPosition = target;
         }
 
         private void Build()

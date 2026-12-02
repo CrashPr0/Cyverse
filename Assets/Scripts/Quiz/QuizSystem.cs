@@ -290,7 +290,7 @@ namespace Cyverse.Quiz
 
                 if (Sfx.Instance != null) Sfx.Instance.PlayStreak(ScoreSystem.Streak);
                 if (mult > 1f && UI.HudUI.Instance != null)
-                    UI.HudUI.Instance.ShowToast($"COMBO x{mult:0.#}!", new Color(0.90f, 0.66f, 0.14f));
+                    UI.HudUI.Instance.ShowToast($"COMBO x{mult:0.#}!", UiTheme.Action);
             }
             else
             {
@@ -525,7 +525,7 @@ namespace Cyverse.Quiz
             ert.offsetMin = new Vector2(ExplanationTextLeft, ExplanationPad);
             ert.offsetMax = new Vector2(-RowPad, -ExplanationPad);
 
-            // Footer: Small score line on the left, the Next question button on the right.
+            // Footer: Small score line on the left, the Continue button on the right.
             feedbackText = MakeLabel(card.transform, "Feedback", "", UiTheme.TextRole.Small,
                 TextAnchor.MiddleLeft, UiTheme.TextSecondary);
             var frt = feedbackText.rectTransform;
@@ -534,8 +534,18 @@ namespace Cyverse.Quiz
             frt.offsetMin = new Vector2(Inset, Pad);
             frt.offsetMax = new Vector2(-(Inset + ButtonWidth + 2f * UiTheme.Unit), Pad + FooterHeight);
 
-            nextButton = MakeFooterButton("Next question", "Space");
+            nextButton = MakeFooterButton("Continue", "Space");
             continueButton = MakeFooterButton("Continue", "Enter");
+            // Clicks take the same guarded paths as Space / Enter in Update().
+            nextButton.onClick.AddListener(() =>
+            {
+                if (awaitingContinue && Time.unscaledTime >= continueAt) FinishQuestion();
+            });
+            continueButton.onClick.AddListener(() =>
+            {
+                if (messageOpen) CloseMessage();
+            });
+            ModalSession.EnsureEventSystem();
 
             SetCardActive(false);
         }

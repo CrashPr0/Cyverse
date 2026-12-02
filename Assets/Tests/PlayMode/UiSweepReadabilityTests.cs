@@ -265,6 +265,10 @@ namespace Cyverse.Tests
                 {
                     Activator.CreateInstance(taskType, labels[i], i < 2, i == 2),
                 });
+            // The objective card must be showing so the "below it" branch runs.
+            Type hudType = FindType("Cyverse.UI.HudUI");
+            object hud = hudType.GetProperty("Instance").GetValue(null);
+            hudType.GetMethod("ShowStep").Invoke(hud, new object[] { 1, 3, "Talk to the MFA Specialist" });
             object panel = type.GetMethod("Ensure").Invoke(null, new object[] { HudObject() });
             type.GetMethod("Show").Invoke(panel, new[] { tasks });
             for (int i = 0; i < 4; i++) yield return null;
@@ -274,15 +278,14 @@ namespace Cyverse.Tests
 
             // It sits below the objective card, never on top of it.
             Transform objective = canvas.transform.Find("NextTaskPanel");
-            if (objective != null && objective.gameObject.activeInHierarchy)
-            {
-                var a = new Vector3[4];
-                var b = new Vector3[4];
-                ((RectTransform)objective).GetWorldCorners(a);
-                ((RectTransform)list).GetWorldCorners(b);
-                Assert.That(b[1].y, Is.LessThanOrEqualTo(a[0].y + 0.01f),
-                    "The task list should start below the objective card");
-            }
+            Assert.That(objective, Is.Not.Null, "ShowStep should have built the objective card.");
+            Assert.That(objective.gameObject.activeInHierarchy, Is.True, "The objective card should be showing.");
+            var a = new Vector3[4];
+            var b = new Vector3[4];
+            ((RectTransform)objective).GetWorldCorners(a);
+            ((RectTransform)list).GetWorldCorners(b);
+            Assert.That(b[1].y, Is.LessThanOrEqualTo(a[0].y + 0.01f),
+                "The task list should start below the objective card");
         }
 
         [UnityTest, Timeout(90000)]
