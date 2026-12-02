@@ -96,6 +96,9 @@ namespace Cyverse.Level
                 furthest = Mathf.Max(furthest, Mathf.Abs(p.x));
             }
             float half = Mathf.Max(MinHalfWidth, Mathf.Ceil(furthest + Margin));
+            // Furniture standing across the new wall line (a reception desk,
+            // a planter) pushes the wall out past it rather than poking through.
+            half = Mathf.Max(half, FurthestStraddler(half, zMin, zMax) + 0.3f);
             if (half > MaxFittedHalfWidth) return 0f;
 
             float length = zMax - zMin;
@@ -168,6 +171,36 @@ namespace Cyverse.Level
                 return;
             }
             for (int i = 0; i < t.childCount; i++) Collect(t.GetChild(i), half, zMin, zMax, moves);
+        }
+
+        /// <summary>The far edge of the widest compact object that crosses the
+        /// line |x| = half in this half (not decor on the old side walls,
+        /// which moves in), or 0.</summary>
+        private static float FurthestStraddler(float half, float zMin, float zMax)
+        {
+            float edge = 0f;
+            var compact = new List<Transform>();
+            foreach (GameObject go in SceneManager.GetActiveScene().GetRootGameObjects())
+                CollectCompact(go.transform, compact);
+            foreach (Transform t in compact)
+            {
+                if (!Bounds(t, out Bounds b)) continue;
+                if (b.center.z <= zMin || b.center.z >= zMax) continue;
+                float near = Mathf.Min(Mathf.Abs(b.min.x), Mathf.Abs(b.max.x));
+                float far = Mathf.Max(Mathf.Abs(b.min.x), Mathf.Abs(b.max.x));
+                if (Mathf.Sign(b.min.x) != Mathf.Sign(b.max.x)) continue; // spans the centre line
+                if (far >= 17.5f) continue;                                // on the old wall: moves in
+                if (near < half && far > half) edge = Mathf.Max(edge, far);
+            }
+            return edge;
+        }
+
+        private static void CollectCompact(Transform t, List<Transform> into)
+        {
+            if (IsShell(t.name)) return;
+            if (!Bounds(t, out Bounds b)) return;
+            if (b.size.x <= 6f && b.size.z <= 12f) { into.Add(t); return; }
+            for (int i = 0; i < t.childCount; i++) CollectCompact(t.GetChild(i), into);
         }
 
         private static bool Bounds(Transform t, out Bounds bounds)
