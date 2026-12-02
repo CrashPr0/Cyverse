@@ -13,21 +13,18 @@ namespace Cyverse.Level
     {
         // ---- Briefing ---------------------------------------------------------
 
+        // Watch, catch, respond: one slide each. Playtesters found the
+        // front-loaded reading too long, so the intro and the custody note
+        // are folded in. Digital Forensics repeats the custody form on
+        // purpose (and explains why), so the custody line stays brief.
         public static VideoStation.Slide[] BriefingSlides() => new[]
         {
-            new VideoStation.Slide("CYBER DEFENSE",
-                "Welcome to the Security Operations Center. Defenders do three things: they WATCH (SIEM: the system that collects security alerts), they CATCH what gets through (EDR: antivirus-style software on each computer), and they RESPOND in a set order (Incident Response, or IR: the plan for handling an attack). SOC means the team doing this work.", 10f),
-            new VideoStation.Slide("SIEM",
-                "A SIEM (Security Information and Event Management) collects logs, the activity records, from every system and raises alerts. The hard part isn't seeing alerts — it's volume. Most are noise. Miss the real one in the flood and the attacker wins. That's alert fatigue.", 11f),
-            new VideoStation.Slide("EDR",
-                "EDR (Endpoint Detection & Response) watches what actually RUNS on each computer (an endpoint). Malware hides behind normal-looking names — a PDF that's really a program (.exe), or a script running scrambled commands. Find it, then isolate the endpoint.", 11f),
-            new VideoStation.Slide("INCIDENT RESPONSE",
-                "When something is real, you follow the playbook in ORDER: Preparation (get ready), Detection (spot and confirm it), Containment (stop it spreading), Eradication (remove it), Recovery (get back to normal), and Lessons Learned (review). Skipping steps destroys evidence or reinfects the network.", 12f),
-            // Text-only intro to the chain-of-custody record the player confirms at
-            // the end of the SIEM task. Digital Forensics repeats the form on
-            // purpose (and explains why), so keep this one brief.
-            new VideoStation.Slide("EVIDENCE & CUSTODY",
-                "When an alert is real, the machine becomes evidence. A chain-of-custody form logs WHO collected it, WHEN, and WHERE it goes next. Log every handoff, even inside one department, or it may not hold up in court.", 11f),
+            new VideoStation.Slide("WATCH  //  SIEM",
+                "Welcome to the Security Operations Center (SOC), the team that defends the company. First they WATCH: a SIEM (Security Information and Event Management) collects activity logs from every system and raises alerts. Most alerts are noise. Missing the real one in the flood is alert fatigue.", 12f),
+            new VideoStation.Slide("CATCH  //  EDR",
+                "Next they CATCH what gets through. EDR (Endpoint Detection and Response) watches what actually RUNS on each computer, or endpoint. Malware hides behind normal names, like a PDF that's really a program (.exe) or a script running scrambled commands. Find it, then isolate the endpoint.", 12f),
+            new VideoStation.Slide("RESPOND  //  INCIDENT RESPONSE",
+                "Then they RESPOND in ORDER: Preparation, Detection, Containment, Eradication, Recovery, Lessons Learned. Skipping steps destroys evidence or reinfects the network. A real alert makes the machine evidence: a chain-of-custody form logs WHO collected it, WHEN, and WHERE it goes, at every handoff.", 14f),
         };
 
         // ---- Task 1: SIEM alert queue ----------------------------------------

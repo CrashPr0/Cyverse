@@ -72,18 +72,16 @@ namespace Cyverse.Level
             }
         }
 
+        // Three slides: playtesters found the front-loaded reading too long.
+        // Each machine explains its own weakness and defense in play.
         public static VideoStation.Slide[] BriefingSlides() => new[]
         {
             new VideoStation.Slide("THE GAME ROOM  //  CONTROLLED SIMULATION",
-                "You play the red team: the attackers, loose in a fake tech company's employee game room. Each game machine is one attack step. Every employee, account and computer here is fake. Learn which defense would have stopped each step.", 10f),
+                "You play the red team: the attackers, loose in a fake company's game room. Every person, account and computer here is fake. Each machine is one attack step: a scam, a stolen password with a surprise MFA approval, too many account permissions, and attacks across a network. Learn the defense that stops each one.", 12f),
             new VideoStation.Slide("PEOPLE FIRST",
                 "Most attacks start with a person, not a computer. Social engineering means tricking someone into helping: a fake job offer, a message from a friend's hacked account, an urgent email. Slowing down and checking the sender another way stops most of it.", 12f),
-            new VideoStation.Slide("ACCESS  →  PIVOT",
-                "One stolen password opens one account. Pivoting means hopping from there to the next computer or account. Multi-factor authentication (MFA) that can't be phished and least privilege (only the access you need) make that a dead end.", 11f),
-            new VideoStation.Slide("WHERE ATTACKS LAND",
-                "On a network, attacks land in three kinds of places: endpoint devices (laptops and phones), the router that links the office to the internet, and the cloud services the company rents. Each one needs its own defense.", 12f),
-            new VideoStation.Slide("YOUR FOUR CHALLENGES",
-                "Spot a scam, see how a stolen password and an unexpected MFA approval can open an account, discover the risk of excessive account permissions, then map attacks across a network. Each game explains the weakness and the defense. Everything happens inside this game.", 10f),
+            new VideoStation.Slide("PIVOTING  //  WHERE ATTACKS LAND",
+                "One stolen password opens one account; pivoting hops from there to the next computer or account. Multi-factor authentication (MFA) that can't be phished and least privilege (only the access you need) make that a dead end. Attacks land on endpoints (laptops and phones), the router, and cloud services, and each needs its own defense.", 13f),
         };
 
         public static StationScenario[] Stations() => new[]

@@ -6,7 +6,8 @@ using Cyverse.Core;
 namespace Cyverse.UI
 {
     /// <summary>
-    /// End-of-level results card: score, knowledge-check accuracy, and time.
+    /// End-of-level results card: score, knowledge-check accuracy, and time,
+    /// with a "What you learned" recap beside it (<see cref="LevelRecap"/>).
     /// [Enter] continues to the next step (the Hub by default; a level can
     /// supply its own, e.g. Level 2 walks the evidence into the Forensics Lab),
     /// with an optional [R] replay (when the scene can be reloaded — i.e. it's
@@ -19,6 +20,8 @@ namespace Cyverse.UI
 
         private GameObject card;
         private Text bodyText;
+        private GameObject recapPanel;
+        private Text recapText;
         private bool shown;
         private bool canReload;
         private bool canHub;
@@ -30,6 +33,9 @@ namespace Cyverse.UI
 
         /// <summary>The card is up and accepting keys.</summary>
         public bool IsShown => shown;
+        /// <summary>The "What you learned" recap shown beside the card, or
+        /// empty when this level has none.</summary>
+        public string RecapText => recapPanel != null && recapPanel.activeSelf ? recapText.text : string.Empty;
         /// <summary>Label of the [Enter] action on the card, or null if none.</summary>
         public string ContinueLabel { get; private set; }
         private readonly CertificateCard certificate = new CertificateCard();
@@ -156,6 +162,7 @@ namespace Cyverse.UI
             PlaytestMetrics.RecordResult(headerText, score, quizCorrect, quizTotal, seconds);
 
             certButton.SetActive(certAvailable);
+            ShowRecap(headerText);
             card.SetActive(true);
             UiMotion.PanelIn(card, null, 0.96f);
             shown = true;
@@ -233,6 +240,70 @@ namespace Cyverse.UI
                 Continue();
         }
 
+        // Card and recap side by side: 780 + 24 + 500 = 1304 px, centred, inside
+        // the 1920-wide reference canvas (and a 4:3 window's ~1660).
+        private const float RecapWidth = 500f, RecapGap = 24f, CardWidth = 780f;
+
+        /// <summary>Puts the level's recap beside the card, or centres the card
+        /// alone when the level has none.</summary>
+        private void ShowRecap(string headerText)
+        {
+            string[] points = LevelRecap.For(headerText);
+            bool has = points != null && points.Length > 0;
+            float shift = has ? (RecapWidth + RecapGap) * 0.5f : 0f;
+            card.GetComponent<RectTransform>().anchoredPosition = new Vector2(-shift, 30f);
+            if (recapPanel == null) return;
+            recapText.text = has ? LevelRecap.Format(points) : string.Empty;
+            recapPanel.GetComponent<RectTransform>().anchoredPosition =
+                new Vector2((CardWidth + RecapGap) * 0.5f, 30f);
+            recapPanel.SetActive(has);
+            if (has) UiMotion.PanelIn(recapPanel, null, 0.96f);
+        }
+
+        private void BuildRecap(Transform canvas)
+        {
+            recapPanel = new GameObject("RecapCard", typeof(RectTransform), typeof(Image));
+            recapPanel.transform.SetParent(canvas, false);
+            var rt = recapPanel.GetComponent<RectTransform>();
+            rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0.5f, 0.5f);
+            rt.sizeDelta = new Vector2(RecapWidth, 740f);
+            HudUI.StylePanel(recapPanel, new Color(0.02f, 0.04f, 0.07f, 0.95f), HudUI.Accent);
+
+            var header = new GameObject("Header", typeof(RectTransform)).AddComponent<Text>();
+            header.transform.SetParent(recapPanel.transform, false);
+            header.font = HudUI.UIFont;
+            header.fontSize = 30;
+            header.fontStyle = FontStyle.Bold;
+            header.alignment = TextAnchor.UpperCenter;
+            header.color = HudUI.Accent;
+            header.text = LevelRecap.Title;
+            header.raycastTarget = false;
+            var hrt = header.rectTransform;
+            hrt.anchorMin = new Vector2(0, 1); hrt.anchorMax = new Vector2(1, 1); hrt.pivot = new Vector2(0.5f, 1);
+            hrt.sizeDelta = new Vector2(0, 48); hrt.anchoredPosition = new Vector2(0, -34);
+
+            recapText = new GameObject("Body", typeof(RectTransform)).AddComponent<Text>();
+            recapText.transform.SetParent(recapPanel.transform, false);
+            recapText.font = HudUI.UIFont;
+            recapText.fontSize = 22;
+            recapText.lineSpacing = 1.1f;
+            recapText.alignment = TextAnchor.UpperLeft;
+            recapText.color = new Color(0.92f, 0.96f, 1f);
+            recapText.supportRichText = true;
+            recapText.horizontalOverflow = HorizontalWrapMode.Wrap;
+            recapText.verticalOverflow = VerticalWrapMode.Truncate;
+            // Shrinks the text if a long recap would not fit the card.
+            recapText.resizeTextForBestFit = true;
+            recapText.resizeTextMinSize = 16;
+            recapText.resizeTextMaxSize = 22;
+            recapText.raycastTarget = false;
+            var brt = recapText.rectTransform;
+            brt.anchorMin = Vector2.zero; brt.anchorMax = Vector2.one;
+            brt.offsetMin = new Vector2(34, 40); brt.offsetMax = new Vector2(-34, -100);
+
+            recapPanel.SetActive(false);
+        }
+
         /// <summary>Best-score keys: this prefix plus the scene name, plus
         /// "_hard" for a Hard copy.</summary>
         public const string BestKeyPrefix = "cv_best_";
@@ -303,6 +374,7 @@ namespace Cyverse.UI
             ModalSession.EnsureEventSystem();
 
             card.SetActive(false);
+            BuildRecap(canvas);
         }
     }
 }
