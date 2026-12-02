@@ -18,16 +18,17 @@ namespace Cyverse.Level
         // ---- Briefing (video room). Swap for a real video by assigning a
         // clip/URL on the BriefingScreen's VideoStation in the editor. --------
 
+        // Kept short on purpose: playtesters found front-loaded reading too
+        // much. Three slides cover all four I/AM steps; each station repeats
+        // its step in play.
         public static VideoStation.Slide[] BriefingSlides() => new[]
         {
-            new VideoStation.Slide("I / AM",
-                "I/AM is Identification and Access Management: the security controls that verify who you are and decide what you can access. Four steps — Identification, Authentication, Authorization, Accountability.", 10f),
-            new VideoStation.Slide("IDENTIFICATION",
-                $"Claiming an identity — telling the system who you are. A username, email, or your employee ID ({PlayerIdentity.Callsign}) are identifiers.", 9f),
+            new VideoStation.Slide("I / AM  //  IDENTIFICATION",
+                $"I/AM (Identification and Access Management) checks who you are and decides what you can access, in four steps. Step one, Identification: claiming who you are with a username, email, or employee ID ({PlayerIdentity.Callsign}).", 11f),
             new VideoStation.Slide("AUTHENTICATION",
                 "Proving the claim: something you know (a password), something you have (a device or token), or something you are (a fingerprint or face).", 9f),
             new VideoStation.Slide("AUTHORIZATION + ACCOUNTABILITY",
-                "Once verified, authorization decides what you may do — and accountability logs what you did, so actions can be traced to a person.", 10f),
+                "Once verified, authorization decides what you may do, and accountability logs what you did, so actions can be traced to a person.", 10f),
         };
 
         // ---- Task room stations ----------------------------------------------
