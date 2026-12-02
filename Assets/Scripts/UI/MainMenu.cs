@@ -23,6 +23,9 @@ namespace Cyverse.UI
 
         private GameObject panel;
         private Text callsignText;
+        // The rail runs from the left edge past the 840-wide column at x = 120.
+        private const float RailWidth = 1080f;
+        private const float RailAlpha = 0.82f;
         private const string DefaultHelper =
             "Type to change it. Progress resets when the page reloads, so play in one sitting.";
         private Text subtitleText, blurbText, noteText, startLabel;
@@ -61,7 +64,11 @@ namespace Cyverse.UI
                 begin?.Invoke();
                 return;
             }
-            if (!ModalSession.TryOpen(this, ModalSession.Channel.Title, out modal)) return;
+            // Release the pointer while the title is up: a locked (or lock-pending)
+            // cursor turns the first browser click into a pointer-lock grab, so the
+            // Start button would never see it. Closing the lease restores the lock.
+            if (!ModalSession.TryOpen(this, ModalSession.Channel.Title, out modal,
+                    releaseCursor: true)) return;
             onBegin = begin;
 
             // Pre-fill from the last session (or the script's default), but
@@ -81,6 +88,7 @@ namespace Cyverse.UI
             float delay = 0.08f;
             foreach (Transform line in panel.transform)
             {
+                if (line.name == "Rail") continue; // the backing fades with the panel
                 UiMotion.Reveal(line.gameObject, delay, UiMotion.Rise, UiMotion.Slow);
                 delay += UiMotion.Step * 1.5f;
             }
@@ -102,6 +110,16 @@ namespace Cyverse.UI
         void Update()
         {
             if (!Active || GameState.MenuOpen) return;
+
+            // The player controller's Start() locks the pointer, and it can run
+            // after the title opened. Unity UI ignores a locked pointer, so keep
+            // it free while the title shows; the controller re-locks on the
+            // first click once play begins.
+            if (Cursor.lockState != CursorLockMode.None || !Cursor.visible)
+            {
+                Cursor.lockState = CursorLockMode.None;
+                Cursor.visible = true;
+            }
 
             HandleCallsignInput();
 
@@ -179,9 +197,35 @@ namespace Cyverse.UI
             prt.anchorMax = Vector2.one;
             prt.offsetMin = Vector2.zero;
             prt.offsetMax = Vector2.zero;
+            // The live 3D scene sits behind the title, so dim it at the modal
+            // strength and back the text column with a near-opaque rail; at 55%
+            // the hub's status-board text read through the column.
             Color ground = UiTheme.Ground;
-            ground.a = 0.55f;
+            ground.a = UiTheme.DimAlpha;
             panel.GetComponent<Image>().color = ground;
+
+            var rail = new GameObject("Rail", typeof(RectTransform), typeof(Image));
+            rail.transform.SetParent(panel.transform, false);
+            var rrt = (RectTransform)rail.transform;
+            rrt.anchorMin = Vector2.zero;
+            rrt.anchorMax = new Vector2(0f, 1f);
+            rrt.pivot = new Vector2(0f, 0.5f);
+            rrt.sizeDelta = new Vector2(RailWidth, 0f);
+            Color railColor = UiTheme.Ground;
+            railColor.a = RailAlpha;
+            var railImage = rail.GetComponent<Image>();
+            railImage.color = railColor;
+            railImage.raycastTarget = false;
+            var edge = new GameObject("Border_R", typeof(RectTransform), typeof(Image));
+            edge.transform.SetParent(rail.transform, false);
+            var ert = (RectTransform)edge.transform;
+            ert.anchorMin = new Vector2(1f, 0f);
+            ert.anchorMax = Vector2.one;
+            ert.pivot = new Vector2(1f, 0.5f);
+            ert.sizeDelta = new Vector2(1.5f, 0f);
+            var edgeImage = edge.GetComponent<Image>();
+            edgeImage.color = UiTheme.Hairline;
+            edgeImage.raycastTarget = false;
 
             // Left column, vertically centred; the layout sizes it to its content.
             var column = new GameObject("Column", typeof(RectTransform), typeof(VerticalLayoutGroup),

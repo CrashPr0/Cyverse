@@ -2,7 +2,9 @@ using System;
 using System.Collections;
 using System.Reflection;
 using NUnit.Framework;
+using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 
@@ -131,6 +133,51 @@ namespace Cyverse.Tests
 
             Assert.That(Active(), Is.False, "Clicking Start should close the title like Enter");
             Assert.That(began, Is.True, "Clicking Start should start the run");
+        }
+        [UnityTest]
+        [Timeout(90000)]
+        public IEnumerator Title_PointerReachesStart_AndColumnIsBacked()
+        {
+            yield return OpenTitle();
+            Assert.That(Active(), Is.True);
+            // The player controller's Start() can lock the pointer after the title opened.
+            Cursor.lockState = CursorLockMode.Locked;
+            yield return null;
+            yield return null;
+
+            // A locked cursor turns the first browser click into a pointer-lock grab.
+            Assert.That(Cursor.lockState, Is.EqualTo(CursorLockMode.None),
+                "The title must release the pointer so a click can reach Start");
+            Assert.That(Cursor.visible, Is.True);
+
+            object hud = hudType.GetProperty("Instance").GetValue(null);
+            var canvas = (Canvas)hudType.GetProperty("Canvas").GetValue(hud);
+            var start = (RectTransform)canvas.transform.Find("TitleScreen/Column/CallsignRow/Button_Start");
+            Camera cam = canvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : canvas.worldCamera;
+            Vector2 centre = RectTransformUtility.WorldToScreenPoint(cam, start.TransformPoint(start.rect.center));
+            Assert.That(EventSystem.current, Is.Not.Null, "Clicks need an EventSystem");
+            var hits = new List<RaycastResult>();
+            EventSystem.current.RaycastAll(new PointerEventData(EventSystem.current) { position = centre }, hits);
+            Assert.That(hits.Count, Is.GreaterThan(0), "Nothing under the Start button");
+            Assert.That(hits[0].gameObject.GetComponentInParent<UnityEngine.UI.Button>(), Is.Not.Null,
+                "The top hit at Start's centre is " + hits[0].gameObject.name + ", not the button");
+
+            // The live scene must not read through the text column.
+            Transform title = canvas.transform.Find("TitleScreen");
+            float dim = title.GetComponent<UnityEngine.UI.Image>().color.a;
+            Transform rail = title.Find("Rail");
+            Assert.That(rail, Is.Not.Null, "The column needs a backing rail");
+            float railA = rail.GetComponent<UnityEngine.UI.Image>().color.a;
+            float coverage = 1f - (1f - dim) * (1f - railA);
+            Assert.That(coverage, Is.GreaterThanOrEqualTo(0.9f),
+                "Behind the column the scene should be at least 90% covered");
+            var column = (RectTransform)title.Find("Column");
+            var railRect = (RectTransform)rail;
+            Vector3[] c = new Vector3[4], r = new Vector3[4];
+            column.GetWorldCorners(c);
+            railRect.GetWorldCorners(r);
+            Assert.That(r[0].x, Is.LessThanOrEqualTo(c[0].x + 0.5f));
+            Assert.That(r[2].x, Is.GreaterThanOrEqualTo(c[2].x - 0.5f), "The rail must reach past the column");
         }
     }
 }
