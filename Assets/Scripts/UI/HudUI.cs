@@ -381,6 +381,16 @@ namespace Cyverse.UI
         /// banner is not showing a step).</summary>
         public int CurrentStep => objectiveStep;
 
+        private string objectiveTag;
+
+        /// <summary>A short topic shown after the step count in the banner's
+        /// kicker ("STEP 3 OF 6 · AUTHORIZATION: only what each role needs"),
+        /// or null for none. Applies from the next objective update.</summary>
+        public void SetObjectiveTag(string tag)
+        {
+            objectiveTag = string.IsNullOrEmpty(tag) ? null : tag.ToUpperInvariant();
+        }
+
         private void ShowObjectiveCore(string text)
         {
             PinObjectiveToTop();
@@ -399,6 +409,7 @@ namespace Cyverse.UI
             objectiveKicker.text = complete ? "[OK]  MISSION UPDATE"
                 : objectiveStep > 0 && objectiveStepTotal > 0
                     ? $">  NEXT TASK  ·  STEP {Mathf.Min(objectiveStep, objectiveStepTotal)} OF {objectiveStepTotal}"
+                      + (objectiveTag != null ? "  ·  " + objectiveTag : string.Empty)
                     : ">  NEXT TASK";
             objectiveKicker.color = complete ? new Color(0.30f, 1f, 0.55f) : GuideGold;
             objectiveText.text = display;

@@ -23,13 +23,36 @@ namespace Cyverse.Level
         // its step in play.
         public static VideoStation.Slide[] BriefingSlides() => new[]
         {
-            new VideoStation.Slide("I / AM  //  IDENTIFICATION",
-                $"I/AM (Identification and Access Management) checks who you are and decides what you can access, in four steps. Step one, Identification: claiming who you are with a username, email, or employee ID ({PlayerIdentity.Callsign}).", 11f),
-            new VideoStation.Slide("AUTHENTICATION",
-                "Proving the claim: something you know (a password), something you have (a device or token), or something you are (a fingerprint or face).", 9f),
-            new VideoStation.Slide("AUTHORIZATION + ACCOUNTABILITY",
-                "Once verified, authorization decides what you may do, and accountability logs what you did, so actions can be traced to a person.", 10f),
+            // Survey testers found I/AM hard to follow, so every slide names
+            // the task-room station that practises its step.
+            new VideoStation.Slide("I / AM  //  FOUR STEPS, FOUR TASKS",
+                $"I/AM (Identification and Access Management) decides who gets into what, in four steps. 1 Identification: claim who you are with a username or ID ({PlayerIdentity.Callsign}). Task: enroll your ID badge.", 11f),
+            new VideoStation.Slide("2  AUTHENTICATION",
+                "Prove the claim: something you know (a passcode), something you have (a phone or token), or something you are (your face). Task: the MFA vault asks for all three.", 10f),
+            new VideoStation.Slide("3  AUTHORIZATION  +  4  ACCOUNTABILITY",
+                "Authorization decides what you may do: give each data crate only to the role that needs it. Accountability logs every action: find the log entry that doesn't fit.", 11f),
         };
+
+        /// <summary>The I/AM step each task-room station practises, shown on
+        /// the checklist and the objective line so players see which idea
+        /// they are using.</summary>
+        public const string StepIdentification = "IDENTIFICATION";
+        public const string StepAuthentication = "AUTHENTICATION";
+        public const string StepAuthorization = "AUTHORIZATION";
+        public const string StepAccountability = "ACCOUNTABILITY";
+
+        /// <summary>One plain line on what each step means, for the objective.</summary>
+        public static string StepMeaning(string step)
+        {
+            switch (step)
+            {
+                case StepIdentification: return "claim who you are";
+                case StepAuthentication: return "prove it";
+                case StepAuthorization: return "only what each role needs";
+                case StepAccountability: return "every action is logged";
+                default: return string.Empty;
+            }
+        }
 
         // ---- Task room stations ----------------------------------------------
 
