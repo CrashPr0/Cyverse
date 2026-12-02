@@ -20,7 +20,7 @@ namespace Cyverse.UI
 
         public Canvas Canvas { get; private set; }
 
-        public static readonly Color Accent = new Color(0.35f, 0.85f, 1f, 1f);
+        public static readonly Color Accent = UiTheme.Info;
 
         private const int BaseCaptionSize = 28;
         private const int BaseObjectiveSize = 24;
@@ -267,30 +267,27 @@ namespace Cyverse.UI
             return f;
         }
 
-        /// <summary>Give a panel a consistent look: tinted bg, accent outline,
-        /// and a thin accent bar along the top edge. Shared by the dialogue box,
-        /// settings card and controls overlay.</summary>
+        /// <summary>Give a panel the Signal look: a square tinted background with a
+        /// hairline border. Shared by the dialogue box, settings card and controls
+        /// overlay. The accent is kept for callers but no longer drawn.</summary>
         public static void StylePanel(GameObject panel, Color bg, Color accent)
         {
             var img = panel.GetComponent<Image>();
             if (img == null) img = panel.AddComponent<Image>();
+            if (bg.a == 0f)
+            {
+                bg = UiTheme.Surface;
+                bg.a = UiTheme.PanelAlpha;
+            }
             img.color = bg;
 
-            var outline = panel.AddComponent<Outline>();
-            outline.effectColor = new Color(accent.r, accent.g, accent.b, 0.9f);
-            outline.effectDistance = new Vector2(2.5f, 2.5f);
+            // Clear what an older style (or an earlier call) left behind.
+            var outline = panel.GetComponent<Outline>();
+            if (outline != null) DestroyImmediate(outline);
+            Transform oldBar = panel.transform.Find("AccentBar");
+            if (oldBar != null) DestroyImmediate(oldBar.gameObject);
 
-            var bar = new GameObject("AccentBar", typeof(RectTransform), typeof(Image));
-            bar.transform.SetParent(panel.transform, false);
-            var brt = bar.GetComponent<RectTransform>();
-            brt.anchorMin = new Vector2(0, 1);
-            brt.anchorMax = new Vector2(1, 1);
-            brt.pivot = new Vector2(0.5f, 1);
-            brt.sizeDelta = new Vector2(0, 5);
-            brt.anchoredPosition = Vector2.zero;
-            var barImg = bar.GetComponent<Image>();
-            barImg.color = accent;
-            barImg.raycastTarget = false;
+            UiKit.Border(panel, UiTheme.Hairline);
         }
 
         /// <summary>Cheap dark outline behind text for legibility on any background.</summary>
