@@ -130,8 +130,9 @@ the phone). The question sits in the gold banner on top.
 
 Select the item that proves the answer and press **TAG AS EVIDENCE**. Correct
 tags turn gold (`[EVIDENCE]`) and the desk's centre monitor counts them.
-A wrong tag tells you which category holds the proof (or to re-read the fields
-if you are already in the right one).
+A wrong tag tells you which category holds the proof (or that you are already
+in the right list). A second wrong tag on the same question shows its hint for
+free.
 
 When Case 1 closes, press **Tab**, then **E** at the desk again to open Case 2.
 The phone stays processed; Case 2 opens straight into Examine.
@@ -265,7 +266,8 @@ screen's Knowledge Check line counts these together with first-try tags.
 | Custody form accepted | 150 |
 | Each question, tagged first try with no hint | 120–160 (as listed above) |
 | Hint used | half of that question's points |
-| Any wrong tag on that question first | one third of its points (minimum 20); this replaces the hint halving |
+| One wrong tag on that question first | three quarters of its points (after any hint halving) |
+| Two or more wrong tags | half of its points (after any hint halving); minimum 20 |
 | Maximum for the level's tasks | **1,610** (150 + 740 + 720) |
 | Knowledge check | 100 per correct answer (streak bonus on top), 25 per wrong one; 500+ for a clean run |
 

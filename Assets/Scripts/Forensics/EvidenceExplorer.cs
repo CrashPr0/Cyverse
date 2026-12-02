@@ -335,14 +335,22 @@ namespace Cyverse.Forensics
                 return;
             }
 
-            // A wrong tag costs points but teaches: say where to look instead of
-            // just "wrong", the way a lead examiner would.
-            q.AttemptedWrong = true;
+            // A wrong tag costs a little and teaches: say where to look instead
+            // of just "wrong", the way a lead examiner would. Survey testers
+            // found the matching unfair when they were stuck, so the second
+            // miss shows the hint for free.
+            q.WrongAttempts++;
             if (Sfx.Instance != null) Sfx.Instance.PlayDeny();
             PhoneArtifact answer = phone.Find(q.artifactId);
-            string where = answer != null && answer.category != artifact.category
-                ? $" The proof is in <b>{PhoneImage.Label(answer.category)}</b>."
-                : " Read the fields on the right again.";
+            bool otherList = answer != null && answer.category != artifact.category;
+            string where;
+            if (q.WrongAttempts >= 2)
+                where = (otherList ? $" Look in <b>{PhoneImage.Label(answer.category)}</b>." : " Right list.") +
+                        $"\n<color=#E5A823>Free hint:</color> {Escape(q.hint)}";
+            else if (otherList)
+                where = $" The proof is in <b>{PhoneImage.Label(answer.category)}</b>.";
+            else
+                where = " Right list, different item. Compare each item's fields on the right with the question.";
             SetAccent(Wrong);
             SetFeedback($"<color=#FF8866><b>That item does not prove it.</b></color>{where}", Ink);
             UiMotion.Shake(tagButton.GetComponent<RectTransform>());

@@ -18,7 +18,9 @@ namespace Cyverse.Forensics
 
         public bool Answered;
         public bool HintUsed;
-        public bool AttemptedWrong;
+        /// <summary>Wrong items tagged for this question so far.</summary>
+        public int WrongAttempts;
+        public bool AttemptedWrong => WrongAttempts > 0;
 
         public CaseQuestion(string prompt, string artifactId, string finding, string hint, int points = 120)
         {
@@ -30,14 +32,18 @@ namespace Cyverse.Forensics
         }
 
         /// <summary>Mark answered and bank the score. Full points first try
-        /// without hint; hint halves; an earlier wrong attempt drops it to a
-        /// third. Returns the award.</summary>
+        /// without hint; the hint halves it. Survey testers found the old
+        /// rule (any wrong tag cut it to a third) unfair while still learning
+        /// the tool, so one wrong tag now costs a quarter and two or more
+        /// cost half. Returns the award.</summary>
         public int Award()
         {
             Answered = true;
             int award = points;
             if (HintUsed) award /= 2;
-            if (AttemptedWrong) award = Math.Max(20, points / 3);
+            if (WrongAttempts == 1) award = award * 3 / 4;
+            else if (WrongAttempts >= 2) award /= 2;
+            award = Math.Max(20, award);
             ScoreSystem.QuizTotal++;
             if (!AttemptedWrong)
             {
