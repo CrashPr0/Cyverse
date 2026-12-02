@@ -16,10 +16,14 @@ namespace Cyverse.UI
     /// </summary>
     public sealed class CertificateCard
     {
+        // The sheet is a printed keepsake (cream paper, navy and gold ink) that the
+        // player can save as a picture, so it keeps its own document colours
+        // instead of the screen theme's. Everything around it uses UiTheme.
         private static readonly Color Paper = new Color(0.97f, 0.95f, 0.89f, 1f);
         private static readonly Color InkDark = new Color(0.10f, 0.13f, 0.18f, 1f);
-        private static readonly Color InkSoft = new Color(0.34f, 0.38f, 0.44f, 1f);
+        private static readonly Color InkSoft = new Color(0.30f, 0.34f, 0.40f, 1f);
         private static readonly Color Gold = new Color(0.78f, 0.58f, 0.16f, 1f);
+        private static readonly Color GoldInk = new Color(0.48f, 0.33f, 0.04f, 1f); // gold text, readable on paper
         private static readonly Color Navy = new Color(0.08f, 0.17f, 0.32f, 1f);
 
         private GameObject root;
@@ -72,7 +76,9 @@ namespace Cyverse.UI
             var rrt = (RectTransform)root.transform;
             rrt.anchorMin = Vector2.zero; rrt.anchorMax = Vector2.one;
             rrt.offsetMin = rrt.offsetMax = Vector2.zero;
-            root.GetComponent<Image>().color = new Color(0f, 0.01f, 0.02f, 0.80f);
+            Color dim = UiTheme.Ground;
+            dim.a = UiTheme.DimAlpha;
+            root.GetComponent<Image>().color = dim;
 
             sheet = Box("Certificate", root.transform, Gold, Vector2.zero, new Vector2(1120f, 760f));
             sheet.anchoredPosition = new Vector2(0f, 20f);
@@ -80,42 +86,43 @@ namespace Cyverse.UI
             Frame(sheet, new Vector2(1060f, 700f), Navy, 3f);
             Frame(sheet, new Vector2(1044f, 684f), Gold, 1.5f);
 
-            Label(sheet, "Academy", "C Y V E R S E   S E C U R I T Y   A C A D E M Y", 20, Gold, 300f, FontStyle.Bold);
-            Label(sheet, "Title", "Certificate of Completion", 62, Navy, 225f, FontStyle.Bold);
+            Label(sheet, "Academy", "C Y V E R S E   S E C U R I T Y   A C A D E M Y", 20, GoldInk, 300f, UiTheme.TextRole.BodyStrong);
+            Label(sheet, "Title", "Certificate of Completion", 62, Navy, 225f, UiTheme.TextRole.H1);
             Box("TitleRule", sheet, Gold, new Vector2(0f, 178f), new Vector2(420f, 3f));
-            Label(sheet, "Certifies", "This certifies that", 24, InkSoft, 128f, FontStyle.Italic);
-            recipient = Label(sheet, "Recipient", "", 54, InkDark, 66f, FontStyle.Bold);
+            Label(sheet, "Certifies", "This certifies that", 24, InkSoft, 128f, UiTheme.TextRole.Body, true);
+            recipient = Label(sheet, "Recipient", "", 54, InkDark, 66f, UiTheme.TextRole.H1);
             Box("NameRule", sheet, InkSoft, new Vector2(0f, 30f), new Vector2(560f, 1.5f));
-            Label(sheet, "Completed", "has successfully completed", 24, InkSoft, -6f, FontStyle.Italic);
-            Label(sheet, "Program", ProgramName, 38, Navy, -56f, FontStyle.Bold);
-            Label(sheet, "Levels", ProgramLevels, 19, InkSoft, -100f, FontStyle.Normal);
-            scoreLine = Label(sheet, "Score", "", 21, InkDark, -140f, FontStyle.Normal);
+            Label(sheet, "Completed", "has successfully completed", 24, InkSoft, -6f, UiTheme.TextRole.Body, true);
+            Label(sheet, "Program", ProgramName, 38, Navy, -56f, UiTheme.TextRole.H1);
+            Label(sheet, "Levels", ProgramLevels, 19, InkSoft, -100f, UiTheme.TextRole.Body);
+            scoreLine = Label(sheet, "Score", "", 21, InkDark, -140f, UiTheme.TextRole.Body);
 
             // Date on the left, signature on the right, seal between them.
             dateLine = Signature(sheet, "Date", -300f, "Date");
             Signature(sheet, "Signed", 300f, "CyVerse Training Lead").text = "<i>CyVerse Training</i>";
-            Image seal = PhoneScreenUi.RoundedImage("Seal", sheet, Gold, 60f);
+            Image seal = PhoneScreenUi.RoundedImage("Seal", sheet, Gold, 60f); // a round wax seal, not a box
             seal.rectTransform.sizeDelta = new Vector2(120f, 120f);
             seal.rectTransform.anchoredPosition = new Vector2(0f, -240f);
             Image sealInner = PhoneScreenUi.RoundedImage("SealInner", seal.rectTransform, Navy, 52f);
             sealInner.rectTransform.sizeDelta = new Vector2(104f, 104f);
-            Text sealText = Label(seal.rectTransform, "SealText", "CYVERSE\n<size=12>TRAINING</size>", 17, Gold, 0f, FontStyle.Bold);
+            Text sealText = Label(seal.rectTransform, "SealText", "CYVERSE\nTRAINING", 18, Gold, 0f, UiTheme.TextRole.BodyStrong);
             sealText.rectTransform.sizeDelta = new Vector2(104f, 60f);
 
             Label(sheet, "Prototype",
-                "Training certificate  ·  not an official credential", 15, InkSoft, -322f, FontStyle.Italic);
+                "Training certificate  ·  not an official credential", 18, InkSoft, -322f, UiTheme.TextRole.Body, true);
 
-            Button close = MakeButton(root.transform, "Close", "CLOSE   [C] / Tab");
-            var crt = (RectTransform)close.transform;
-            crt.anchoredPosition = new Vector2(CanvasImage.Supported ? 140f : 0f, -400f);
+            // Close is the main button when Save is not offered (desktop builds).
+            bool canSave = CanvasImage.Supported;
+            Button close = UiKit.MakeButton(root.transform, "Close", "C", !canSave);
+            Place(close, new Vector2(canSave ? 180f : 0f, -420f));
             close.onClick.AddListener(Hide);
             UiMotion.AddPress(close);
 
             // Saving goes through the browser, so it is only offered there.
-            if (CanvasImage.Supported)
+            if (canSave)
             {
-                Button save = MakeButton(root.transform, "Save", "SAVE IMAGE   [S]");
-                ((RectTransform)save.transform).anchoredPosition = new Vector2(-140f, -400f);
+                Button save = UiKit.MakeButton(root.transform, "Save image", "S", true);
+                Place(save, new Vector2(-180f, -420f));
                 save.onClick.AddListener(() => SaveRequested?.Invoke());
                 UiMotion.AddPress(save);
             }
@@ -147,18 +154,13 @@ namespace Cyverse.UI
             Box("FrameRight", parent, color, new Vector2(hx, 0f), new Vector2(width, size.y));
         }
 
-        private static Text Label(Transform parent, string name, string text, int size, Color color, float y, FontStyle style)
+        private static Text Label(Transform parent, string name, string text, int size, Color color,
+            float y, UiTheme.TextRole role, bool italic = false)
         {
-            var go = new GameObject(name, typeof(RectTransform));
-            go.transform.SetParent(parent, false);
-            var t = go.AddComponent<Text>();
-            t.font = HudUI.UIFont != null ? HudUI.UIFont : HudUI.LoadFont();
+            Text t = UiKit.Label(parent, name, text, role, TextAnchor.MiddleCenter);
             t.fontSize = size;
-            t.fontStyle = style;
-            t.alignment = TextAnchor.MiddleCenter;
             t.color = color;
-            t.text = text;
-            t.supportRichText = true;
+            if (italic) t.fontStyle = FontStyle.Italic;
             t.raycastTarget = false;
             t.horizontalOverflow = HorizontalWrapMode.Wrap;
             t.verticalOverflow = VerticalWrapMode.Overflow;
@@ -172,27 +174,22 @@ namespace Cyverse.UI
         /// <summary>A value over a rule with a caption under it.</summary>
         private static Text Signature(Transform parent, string name, float x, string caption)
         {
-            Text value = Label(parent, name, "", 24, InkDark, -222f, FontStyle.Normal);
+            Text value = Label(parent, name, "", 24, InkDark, -222f, UiTheme.TextRole.Body);
             value.rectTransform.sizeDelta = new Vector2(300f, 34f);
             value.rectTransform.anchoredPosition = new Vector2(x, -222f);
             Box(name + "Rule", parent, InkSoft, new Vector2(x, -244f), new Vector2(260f, 1.5f));
-            Text cap = Label(parent, name + "Caption", caption, 16, InkSoft, -264f, FontStyle.Normal);
-            cap.rectTransform.sizeDelta = new Vector2(300f, 24f);
+            Text cap = Label(parent, name + "Caption", caption, 18, InkSoft, -264f, UiTheme.TextRole.Body);
+            cap.rectTransform.sizeDelta = new Vector2(300f, 26f);
             cap.rectTransform.anchoredPosition = new Vector2(x, -264f);
             return value;
         }
 
-        private static Button MakeButton(Transform parent, string name, string label)
+        private static void Place(Button button, Vector2 pos)
         {
-            var go = new GameObject(name, typeof(RectTransform), typeof(Image), typeof(Button));
-            go.transform.SetParent(parent, false);
-            go.GetComponent<Image>().color = new Color(0.09f, 0.14f, 0.16f, 1f);
-            var rt = (RectTransform)go.transform;
+            var rt = (RectTransform)button.transform;
             rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
-            rt.sizeDelta = new Vector2(240f, 46f);
-            Text t = Label(go.transform, "Label", label, 20, Color.white, 0f, FontStyle.Bold);
-            t.rectTransform.sizeDelta = new Vector2(240f, 46f);
-            return go.GetComponent<Button>();
+            rt.sizeDelta = new Vector2(340f, 66f);
+            rt.anchoredPosition = pos;
         }
     }
 }

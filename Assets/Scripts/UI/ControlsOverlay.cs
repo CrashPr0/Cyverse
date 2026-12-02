@@ -155,39 +155,38 @@ namespace Cyverse.UI
         {
             if (HudUI.Instance == null) return;
 
-            var card = new GameObject("ControlsOverlay", typeof(RectTransform), typeof(Image), typeof(CanvasGroup));
-            card.transform.SetParent(HudUI.Instance.Canvas.transform, false);
+            var card = UiKit.Panel(HudUI.Instance.Canvas.transform, "ControlsOverlay").gameObject;
             var rt = card.GetComponent<RectTransform>();
             rt.anchorMin = new Vector2(0.5f, 0.5f);
             rt.anchorMax = new Vector2(0.5f, 0.5f);
             rt.pivot = new Vector2(0.5f, 0.5f);
             rt.anchoredPosition = new Vector2(0, 60);
-            rt.sizeDelta = new Vector2(560, 600);
-            HudUI.StylePanel(card, new Color(0.02f, 0.04f, 0.07f, 0.92f), HudUI.Accent);
-            group = card.GetComponent<CanvasGroup>();
+            rt.sizeDelta = new Vector2(600, 620);
+            group = card.AddComponent<CanvasGroup>();
             open = true;
 
             // Header
-            var header = MakeText(card.transform, "Header", "CONTROLS", 34, FontStyle.Bold,
-                HudUI.Accent, TextAnchor.UpperCenter);
+            var header = MakeText(card.transform, "Header", "CONTROLS", UiTheme.TextRole.H2,
+                TextAnchor.UpperCenter);
             var hrt = header.rectTransform;
             hrt.anchorMin = new Vector2(0, 1); hrt.anchorMax = new Vector2(1, 1); hrt.pivot = new Vector2(0.5f, 1);
             hrt.sizeDelta = new Vector2(0, 50); hrt.anchoredPosition = new Vector2(0, -22);
 
-            float y = 165f;
-            AddRow(card.transform, y, "WASD", "Move"); y -= 45f;
-            AddRow(card.transform, y, "Shift", "Sprint"); y -= 45f;
-            AddRow(card.transform, y, "Mouse", "Look around"); y -= 45f;
-            AddRow(card.transform, y, "E", "Interact"); y -= 45f;
-            AddRow(card.transform, y, "Space", "Advance dialogue"); y -= 45f;
-            AddRow(card.transform, y, "G", "Glossary"); y -= 45f;
-            AddRow(card.transform, y, "R", "Hear a line again"); y -= 45f;
-            AddRow(card.transform, y, "Tab", "Close a screen"); y -= 45f;
-            AddRow(card.transform, y, "Esc", "Settings"); y -= 45f;
+            float y = 170f;
+            AddRow(card.transform, y, "WASD", "Move"); y -= 46f;
+            AddRow(card.transform, y, "Shift", "Sprint"); y -= 46f;
+            AddRow(card.transform, y, "Mouse", "Look around"); y -= 46f;
+            AddRow(card.transform, y, "E", "Interact"); y -= 46f;
+            AddRow(card.transform, y, "Space", "Advance dialogue"); y -= 46f;
+            AddRow(card.transform, y, "G", "Glossary"); y -= 46f;
+            AddRow(card.transform, y, "R", "Hear a line again"); y -= 46f;
+            AddRow(card.transform, y, "Tab", "Close a screen"); y -= 46f;
+            AddRow(card.transform, y, "Esc", "Settings"); y -= 46f;
             AddRow(card.transform, y, "H", "This help");
 
-            dismissHint = MakeText(card.transform, "Footer", "Press a movement key to begin", 20,
-                FontStyle.Normal, new Color(0.6f, 0.85f, 1f, 0.9f), TextAnchor.LowerCenter);
+            dismissHint = MakeText(card.transform, "Footer", "Press a movement key to begin",
+                UiTheme.TextRole.Small, TextAnchor.LowerCenter);
+            dismissHint.color = UiTheme.TextSecondary;
             var frt = dismissHint.rectTransform;
             frt.anchorMin = new Vector2(0, 0); frt.anchorMax = new Vector2(1, 0); frt.pivot = new Vector2(0.5f, 0);
             frt.sizeDelta = new Vector2(0, 36); frt.anchoredPosition = new Vector2(0, 14);
@@ -202,47 +201,23 @@ namespace Cyverse.UI
 
         private void AddRow(Transform parent, float y, string key, string label)
         {
-            var badge = new GameObject("Key_" + key, typeof(RectTransform), typeof(Image));
-            badge.transform.SetParent(parent, false);
-            var brt = badge.GetComponent<RectTransform>();
-            brt.anchorMin = new Vector2(0.5f, 0.5f);
-            brt.anchorMax = new Vector2(0.5f, 0.5f);
-            brt.pivot = new Vector2(0f, 0.5f);
-            float w = 34f + key.Length * 16f;
-            brt.sizeDelta = new Vector2(w, 38);
-            brt.anchoredPosition = new Vector2(-230, y);
-            badge.GetComponent<Image>().color = HudUI.Accent;
+            // Keycaps share one left edge; the action text starts to their right.
+            RectTransform cap = UiKit.Keycap(parent, key);
+            cap.anchorMin = cap.anchorMax = new Vector2(0.5f, 0.5f);
+            cap.pivot = new Vector2(0f, 0.5f);
+            cap.anchoredPosition = new Vector2(-250, y);
 
-            var letter = MakeText(badge.transform, "k", key, 22, FontStyle.Bold,
-                new Color(0.02f, 0.05f, 0.08f), TextAnchor.MiddleCenter);
-            var krt = letter.rectTransform;
-            krt.anchorMin = Vector2.zero; krt.anchorMax = Vector2.one;
-            krt.offsetMin = Vector2.zero; krt.offsetMax = Vector2.zero;
-
-            var lbl = MakeText(parent, "lbl_" + key, label, 24, FontStyle.Normal,
-                Color.white, TextAnchor.MiddleLeft);
+            var lbl = MakeText(parent, "lbl_" + key, label, UiTheme.TextRole.Body, TextAnchor.MiddleLeft);
             var lrt = lbl.rectTransform;
             lrt.anchorMin = new Vector2(0.5f, 0.5f);
             lrt.anchorMax = new Vector2(0.5f, 0.5f);
             lrt.pivot = new Vector2(0f, 0.5f);
-            lrt.anchoredPosition = new Vector2(-80, y);
-            lrt.sizeDelta = new Vector2(320, 38);
+            lrt.anchoredPosition = new Vector2(-90, y);
+            lrt.sizeDelta = new Vector2(360, 40);
         }
 
-        private static Text MakeText(Transform parent, string name, string text, int size,
-            FontStyle style, Color color, TextAnchor anchor)
-        {
-            var go = new GameObject(name, typeof(RectTransform));
-            go.transform.SetParent(parent, false);
-            var t = go.AddComponent<Text>();
-            t.font = HudUI.UIFont;
-            t.fontSize = size;
-            t.fontStyle = style;
-            t.color = color;
-            t.alignment = anchor;
-            t.supportRichText = true;
-            t.text = text;
-            return t;
-        }
+        private static Text MakeText(Transform parent, string name, string text,
+            UiTheme.TextRole role, TextAnchor anchor) =>
+            UiKit.Label(parent, name, text, role, anchor);
     }
 }

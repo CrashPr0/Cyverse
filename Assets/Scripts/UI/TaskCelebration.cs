@@ -99,7 +99,7 @@ namespace Cyverse.UI
                 var cam = Camera.main;
                 if (cam != null)
                     BurstFX.Spawn(cam.transform.position + cam.transform.forward * 1.6f,
-                        new Color(0.30f, 0.88f, 0.53f), 18, 1.6f, 0.7f);
+                        UiTheme.Correct, 18, 1.6f, 0.7f);
             }
 
             group.gameObject.SetActive(true);
@@ -134,26 +134,27 @@ namespace Cyverse.UI
         {
             if (HudUI.Instance == null) return;
 
-            var panel = new GameObject("TaskCompleteBanner",
-                typeof(RectTransform), typeof(Image), typeof(CanvasGroup));
-            panel.transform.SetParent(HudUI.Instance.Canvas.transform, false);
+            var panelImage = UiKit.Panel(HudUI.Instance.Canvas.transform, "TaskCompleteBanner");
+            var panel = panelImage.gameObject;
+            UiKit.Border(panel, UiTheme.Correct); // the one coloured border: success
             rect = panel.GetComponent<RectTransform>();
             rect.anchorMin = new Vector2(0.5f, 1f);
             rect.anchorMax = new Vector2(0.5f, 1f);
             rect.pivot = new Vector2(0.5f, 1f);
             rect.anchoredPosition = new Vector2(0f, RestY);
-            rect.sizeDelta = new Vector2(520f, BannerHeight);
-            HudUI.StylePanel(panel, new Color(0.02f, 0.06f, 0.05f, 0.85f), new Color(0.30f, 0.88f, 0.53f));
-            panel.GetComponent<Image>().raycastTarget = false;
-            group = panel.GetComponent<CanvasGroup>();
+            rect.sizeDelta = new Vector2(560f, BannerHeight);
+            panelImage.raycastTarget = false;
+            group = panel.AddComponent<CanvasGroup>();
             group.interactable = false;
             group.blocksRaycasts = false;
 
-            var title = MakeText("Title", panel.transform, 24, new Vector2(0f, -8f), 30f);
+            var title = MakeText("Title", panel.transform, UiTheme.Size(UiTheme.TextRole.Label),
+                new Vector2(0f, -8f), 26f);
             title.text = "<b>TASK COMPLETE</b>";
-            title.color = new Color(0.30f, 0.88f, 0.53f);
-            nameText = MakeText("Name", panel.transform, 20, new Vector2(0f, -38f), 28f);
-            nameText.color = Color.white;
+            title.color = UiTheme.Correct;
+            nameText = MakeText("Name", panel.transform, UiTheme.Size(UiTheme.TextRole.Small),
+                new Vector2(0f, -36f), 32f);
+            nameText.color = UiTheme.Text;
             nameText.overflowMode = TextOverflowModes.Ellipsis;
 
             panel.SetActive(false);

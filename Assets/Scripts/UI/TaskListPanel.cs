@@ -30,6 +30,8 @@ namespace Cyverse.UI
             { this.label = label; this.done = done; this.current = current; }
         }
 
+        private const float PanelWidth = 420f;
+
         private GameObject panel;
         private TMP_Text bodyText;
         private string header = "TASKS";
@@ -59,15 +61,15 @@ namespace Cyverse.UI
             DetectCompletions(tasks);
 
             var sb = new System.Text.StringBuilder();
-            sb.Append($"<color=#5BC8FF><b>{header}</b></color>\n");
+            sb.Append($"<color=#{Hex(UiTheme.Info)}><b>{header}</b></color>\n");
             foreach (var t in tasks)
             {
                 if (t.done)
-                    sb.Append($"<color=#4CE087>  [x]  {t.label}</color>\n");
+                    sb.Append($"<color=#{Hex(UiTheme.Correct)}>  [x]  {t.label}</color>\n");
                 else if (t.current)
-                    sb.Append($"<color=#E5A823>  >  <b>{t.label}</b></color>\n");
+                    sb.Append($"<color=#{Hex(UiTheme.Action)}>  >  <b>{t.label}</b></color>\n");
                 else
-                    sb.Append($"<color=#B4C3D1>  [ ]  {t.label}</color>\n");
+                    sb.Append($"<color=#{Hex(UiTheme.TextSecondary)}>  [ ]  {t.label}</color>\n");
             }
             bodyText.text = sb.ToString();
             FitToContent(tasks.Count);
@@ -88,6 +90,8 @@ namespace Cyverse.UI
             foreach (var t in tasks) lastDone.Add(t.done);
         }
 
+        private static string Hex(Color c) => ColorUtility.ToHtmlStringRGB(c);
+
         public void HidePanel()
         {
             if (panel != null) panel.SetActive(false);
@@ -99,6 +103,19 @@ namespace Cyverse.UI
             if (panel == null) return;
             bool shouldShow = !GameState.AnyMenuOpen && !string.IsNullOrEmpty(bodyText.text);
             if (panel.activeSelf != shouldShow) panel.SetActive(shouldShow);
+            if (shouldShow) PlaceBelowObjective();
+        }
+
+        /// <summary>Top-left inside the safe margin, under the objective card
+        /// when that is showing, so the two never overlap.</summary>
+        private void PlaceBelowObjective()
+        {
+            float top = UiTheme.SafeMargin;
+            Transform objective = HudUI.Instance != null
+                ? HudUI.Instance.Canvas.transform.Find("NextTaskPanel") : null;
+            if (objective != null && objective.gameObject.activeSelf)
+                top += ((RectTransform)objective).sizeDelta.y + UiTheme.Unit;
+            ((RectTransform)panel.transform).anchoredPosition = new Vector2(UiTheme.SafeMargin, -top);
         }
 
         private void Build()
@@ -111,18 +128,18 @@ namespace Cyverse.UI
             rt.anchorMin = new Vector2(0f, 1f);
             rt.anchorMax = new Vector2(0f, 1f);
             rt.pivot = new Vector2(0f, 1f);
-            rt.anchoredPosition = new Vector2(24f, -150f); // below the progress ring
-            rt.sizeDelta = new Vector2(390f, 220f);
-            HudUI.StylePanel(panel, new Color(0.02f, 0.04f, 0.07f, 0.86f), HudUI.Accent);
+            rt.anchoredPosition = new Vector2(UiTheme.SafeMargin, -UiTheme.SafeMargin);
+            rt.sizeDelta = new Vector2(PanelWidth, 220f);
+            HudUI.StylePanel(panel, Color.clear, HudUI.Accent); // Surface, hairline border
             panel.AddComponent<RectMask2D>();
 
             var textGo = new GameObject("Body", typeof(RectTransform));
             textGo.transform.SetParent(panel.transform, false);
             bodyText = textGo.AddComponent<TextMeshProUGUI>();
             bodyText.font = TMP_Settings.defaultFontAsset;
-            bodyText.fontSize = 18;
+            bodyText.fontSize = UiTheme.Size(UiTheme.TextRole.Small);
             bodyText.alignment = TextAlignmentOptions.TopLeft;
-            bodyText.color = Color.white;
+            bodyText.color = UiTheme.Text;
             bodyText.richText = true;
             bodyText.enableWordWrapping = true;
             bodyText.overflowMode = TextOverflowModes.Ellipsis;
@@ -146,12 +163,11 @@ namespace Cyverse.UI
             // Long Level 4 task labels used to overflow the fixed 190 px
             // legacy-Text card. TMP gives us a preferred height, while the
             // mask provides a final safety net at narrow WebGL resolutions.
-            bodyText.fontSize = taskCount >= 6 ? 17f : 18f;
             RectTransform panelRect = panel.GetComponent<RectTransform>();
             float contentWidth = Mathf.Max(120f, panelRect.sizeDelta.x - 28f);
             float preferred = bodyText.GetPreferredValues(bodyText.text, contentWidth, 0f).y;
-            float height = Mathf.Clamp(preferred + 24f, 190f, 330f);
-            panelRect.sizeDelta = new Vector2(390f, height);
+            float height = Mathf.Clamp(preferred + 24f, 190f, 480f);
+            panelRect.sizeDelta = new Vector2(PanelWidth, height);
         }
     }
 }
