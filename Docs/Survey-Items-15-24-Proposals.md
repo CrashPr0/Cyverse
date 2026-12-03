@@ -1,6 +1,6 @@
 # Survey items 15–24: proposals and checks
 
-This covers survey review items 15 to 24 from the beta and alpha surveys. The items that were a reasonable size were built in the same pull request: background music (16), a score ranking (17), real-world attack examples (19), harder exams (20) and the photosensitivity fixes (21). This document covers the rest:
+This covers survey review items 15 to 24 from the beta and alpha surveys. The items that were a reasonable size were built in the same pull request: a score ranking (17), real-world attack examples (19), harder exams (20) and the photosensitivity fixes (21). Background music (16) was built too, but it is in a separate pull request (branch `claude/background-music`) so it can be listened to before it ships. This document covers the rest:
 
 * proposals for the big or unclear items (15, 18, 23 and 24)
 * the photosensitivity check (21)
