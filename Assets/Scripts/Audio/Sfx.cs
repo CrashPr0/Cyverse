@@ -15,7 +15,7 @@ namespace Cyverse.Audio
         private AudioSource src;
         private AudioSource stepSrc;  // separate source so pitch jitter never bends UI sounds
         private AudioSource comboSrc; // separate source so streak pitch-ramp never bends confirm/click
-        private AudioClip click, confirm, deny, taskComplete;
+        private AudioClip click, confirm, deny, taskComplete, arcadeShot, arcadePop;
         private AudioClip[] footsteps;
         private int lastSynthStep = -1;
         private AudioClip[] stepClips;
@@ -55,6 +55,8 @@ namespace Cyverse.Audio
             confirm = ProceduralAudio.Confirm();
             deny = ProceduralAudio.Deny();
             taskComplete = ProceduralAudio.TaskComplete();
+            arcadeShot = ProceduralAudio.ArcadeShot();
+            arcadePop = ProceduralAudio.ArcadePop();
         }
 
         private float Vol => AccessibilitySettings.Instance != null
@@ -102,6 +104,9 @@ namespace Cyverse.Audio
         public void PlayConfirm() { if (src != null) src.PlayOneShot(confirm, Vol * ConfirmGain); }
         public void PlayTaskComplete() { if (src != null) src.PlayOneShot(taskComplete, Vol * TaskGain); }
         public void PlayDeny() { if (src != null) src.PlayOneShot(deny, Vol * DenyGain); }
+        /// <summary>Arcade rounds: a soft shot and a warm target pop.</summary>
+        public void PlayArcadeShot() { if (src != null) src.PlayOneShot(arcadeShot, Vol * ClickGain); }
+        public void PlayArcadePop() { if (src != null) src.PlayOneShot(arcadePop, Vol * ConfirmGain); }
 
         // Streak steps climb a major scale (semitones 0, 2, 4, 5, 7), so a
         // long streak tops out a fifth up rather than squealing.

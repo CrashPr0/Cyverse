@@ -314,7 +314,8 @@ namespace Cyverse.Tests
         }
 
         [UnityTest]
-        public IEnumerator MailRun_SendUnderTestMailbox_Lands_AndFiveHitsPlayThePhone()
+        [Timeout(90000)]
+        public IEnumerator MailRun_ShootingEveryGreenInbox_ClearsThreeWaves_AndPlaysThePhone()
         {
             yield return LoadAndReach("BypassMfa");
             Component station = StationOf("BypassMfa");
@@ -323,22 +324,29 @@ namespace Cyverse.Tests
             PlayerChooseCorrect(station);
             Component round = ActiveRound();
             Type type = round.GetType();
+            int hitsToWin = (int)type.GetField("HitsToWin").GetValue(null);
+            Assert.That(hitsToWin, Is.GreaterThanOrEqualTo(9), "Three waves should hold plenty of targets.");
             type.GetMethod("StartForTest").Invoke(round, null);
+            Assert.That((int)type.GetProperty("WaveNumber").GetValue(round), Is.EqualTo(1));
             type.GetMethod("LineUpForTest").Invoke(round, null);
 
-            for (int shot = 1; shot <= 5; shot++)
+            int topWave = 1;
+            float waited = 0f;
+            while (waited < 40f && (int)type.GetProperty("Hits").GetValue(round) < hitsToWin)
             {
-                Assert.That((bool)type.GetMethod("SendForTest").Invoke(round, null), Is.True);
-                float waited = 0f;
-                while (waited < 3f && (int)type.GetProperty("Hits").GetValue(round) < shot)
-                {
-                    waited += Time.unscaledDeltaTime;
-                    yield return null;
-                }
-                Assert.That((int)type.GetProperty("Hits").GetValue(round), Is.EqualTo(shot),
-                    "An email sent straight under the test mailbox should land.");
+                // Fire again whenever the round can take a shot (it can't
+                // while a wave is flying off).
+                type.GetMethod("SendForTest").Invoke(round, null);
+                topWave = Mathf.Max(topWave, (int)type.GetProperty("WaveNumber").GetValue(round));
+                waited += Time.unscaledDeltaTime;
+                yield return null;
             }
-            Assert.That((int)type.GetProperty("Strikes").GetValue(round), Is.EqualTo(0));
+            Assert.That((int)type.GetProperty("Hits").GetValue(round), Is.EqualTo(hitsToWin),
+                "A lure fired under an unblocked green inbox should land.");
+            Assert.That(topWave, Is.EqualTo(3), "Clearing a wave's green inboxes should bring the next wave.");
+            Assert.That((int)type.GetProperty("Strikes").GetValue(round), Is.EqualTo(0),
+                "Aimed shots should never hit a reporting user.");
+            Assert.That((int)type.GetProperty("Lives").GetValue(round), Is.EqualTo(3));
             Assert.That((bool)type.GetProperty("ShowingPhone").GetValue(round), Is.True);
 
             float wait = 0f;
@@ -385,15 +393,13 @@ namespace Cyverse.Tests
             Capture(camera, Path.Combine(output, "Level4_CyberAttack__arcade-mail-play.png"));
 
             type.GetMethod("LineUpForTest").Invoke(round, null);
-            for (int shot = 1; shot <= 5; shot++)
+            int target = (int)type.GetField("HitsToWin").GetValue(null);
+            float fired = 0f;
+            while (fired < 40f && (int)type.GetProperty("Hits").GetValue(round) < target)
             {
                 type.GetMethod("SendForTest").Invoke(round, null);
-                float waited = 0f;
-                while (waited < 3f && (int)type.GetProperty("Hits").GetValue(round) < shot)
-                {
-                    waited += Time.unscaledDeltaTime;
-                    yield return null;
-                }
+                fired += Time.unscaledDeltaTime;
+                yield return null;
             }
             string[] shots = { "arcade-mail-phone-prompt", "arcade-mail-phone-approved", "arcade-mail-phone-blocked" };
             float[] at = { 0.8f, 2.4f, 4.2f };
