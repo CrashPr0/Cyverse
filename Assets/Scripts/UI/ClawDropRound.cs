@@ -416,7 +416,7 @@ namespace Cyverse.UI
             RefreshStatus();
             if (best == null || bestDist > LooseGrip)
             {
-                Flash("<color=#FF8A6A><b>Missed.</b></color> The claw came up empty.");
+                Flash(UiTheme.OutcomeText("<b>Missed.</b>", false) + " The claw came up empty.");
                 if (Sfx.Instance != null) Sfx.Instance.PlayDeny();
                 return;
             }
@@ -450,7 +450,7 @@ namespace Cyverse.UI
                 slipY = held.rt.anchoredPosition.y;
                 fallVel = 0f;
                 prongAngle = OpenAngle * 0.6f;
-                Flash("<color=#FF8A6A><b>It slipped!</b></color> Grab it nearer the middle of the card.");
+                Flash(UiTheme.OutcomeText("<b>It slipped!</b>", false) + " Grab it nearer the middle of the card.");
                 if (Sfx.Instance != null) Sfx.Instance.PlayDeny();
             }
             if (slipping && held != null)
@@ -534,7 +534,8 @@ namespace Cyverse.UI
                     revealStep++;
                     if (revealStep == held.rooms.Length)
                     {
-                        mapCaption.text = "<color=#FFC838><b>The backup account has access to every area</b></color>, right down to the finance vault.";
+                        mapCaption.text = UiTheme.OutcomeText("<b>The backup account has access to every area</b>", true) +
+                            ", right down to the finance vault.";
                         UiMotion.FadeIn(mapCaption, UiMotion.Base);
                     }
                 }
@@ -545,7 +546,8 @@ namespace Cyverse.UI
             if (revealStep == 0)
             {
                 foreach (int room in held.rooms) LightRoom(room, new Color(0.30f, 0.70f, 0.95f));
-                mapCaption.text = $"<b>{held.name}</b> opens {RoomList(held.rooms)}. <color=#FF8A6A>Dead end.</color>";
+                mapCaption.text = $"<b>{held.name}</b> opens {RoomList(held.rooms)}. " +
+                    UiTheme.OutcomeText("Dead end.", false);
                 UiMotion.FadeIn(mapCaption, UiMotion.Base);
                 revealStep = 1;
             }

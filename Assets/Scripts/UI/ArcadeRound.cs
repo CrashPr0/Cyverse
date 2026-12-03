@@ -57,8 +57,6 @@ namespace Cyverse.UI
 
         protected static readonly Color Ink = new Color(0.86f, 0.93f, 1f);
         protected static readonly Color Dim = new Color(0.45f, 0.54f, 0.64f);
-        protected static readonly Color Good = new Color(0.30f, 0.88f, 0.53f);
-        protected static readonly Color Bad = new Color(1f, 0.42f, 0.36f);
         protected static readonly Color Gold = new Color(1f, 0.78f, 0.22f);
 
         private Action<ArcadeRound> onDone;
@@ -195,9 +193,8 @@ namespace Cyverse.UI
                 if (won) Sfx.Instance.PlayTaskComplete();
                 else Sfx.Instance.PlayDeny();
             }
-            string color = won ? "#4CE087" : "#FF8A6A";
             ShowOverlay(
-                $"<size=46><b><color={color}>{headline}</color></b></size>\n\n" +
+                $"<size=46><b>{UiTheme.OutcomeText(headline, won)}</b></size>\n\n" +
                 $"<size=21>{detail}</size>\n\n" +
                 (Practice
                     ? $"<size=26><color=#9FB4C4><b>PRACTICE ROUND · {Tickets} TICKETS (NOT SCORED)</b></color></size>\n\n"

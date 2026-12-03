@@ -26,6 +26,12 @@ namespace Cyverse.UI
         public static readonly Color Correct = Hex(0x45D48F);
         public static readonly Color Wrong = Hex(0xFF8A7A);
 
+        private static readonly string CorrectHex = "#" + ColorUtility.ToHtmlStringRGB(Correct);
+        private static readonly string WrongHex = "#" + ColorUtility.ToHtmlStringRGB(Wrong);
+
+        public static string OutcomeText(string text, bool correct) =>
+            $"<color={(correct ? CorrectHex : WrongHex)}>{text}</color>";
+
         private static readonly Color[] LevelTags =
         {
             Hex(0x9CC5FF), Hex(0xFFB4A1), Hex(0x8BE8B9), Hex(0xFFC58F),

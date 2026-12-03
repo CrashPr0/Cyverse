@@ -409,22 +409,26 @@ namespace Cyverse.UI
             packet.gameObject.SetActive(false);
             step = Step.Reveal;
             stepTime = 0f;
-            nodeFaces[hit].color = new Color(0.36f, 0.09f, 0.07f, 1f);
-            nodeEdges[hit].effectColor = new Color(1f, 0.35f, 0.28f, 1f);
-            nodeEdges[hit].effectDistance = new Vector2(4f, 4f);
+            HighlightAnswerNode(hit, UiTheme.Correct);
+            if (!right) HighlightAnswerNode(picked, UiTheme.Wrong);
             UiMotion.Pulse(nodes[hit], 0.08f);
             if (Sfx.Instance != null)
             {
                 if (right) Sfx.Instance.PlayConfirm();
                 else Sfx.Instance.PlayDeny();
             }
-            string lead = right
-                ? "<color=#4CE087><b>RIGHT!</b></color>  "
-                : "<color=#FF8A6A><b>NOT QUITE.</b></color>  ";
+            string lead = UiTheme.OutcomeText(right ? "<b>RIGHT!</b>" : "<b>NOT QUITE.</b>", right) + "  ";
             explainText.text = lead + "<b>" + a.name + "</b> lands on the <b>" + TargetNames[hit] + "</b>.\n" +
                 "<color=#FFC838>Defense:</color> " + a.defense;
             Flash("<color=#9FB4C4>SPACE NEXT</color>", 60f);
             RefreshStatus();
+        }
+
+        private void HighlightAnswerNode(int node, Color color)
+        {
+            nodeFaces[node].color = Color.Lerp(UiTheme.Ground, color, 0.2f);
+            nodeEdges[node].effectColor = color;
+            nodeEdges[node].effectDistance = new Vector2(4f, 4f);
         }
 
         private void Next()
@@ -479,7 +483,7 @@ namespace Cyverse.UI
             int answered = index + (step == Step.Reveal ? 1 : 0);
             for (int i = 0; i < Attacks.Length; i++)
                 dots.Append(i >= answered ? "<color=#3A4654>●</color> "
-                    : results[i] ? "<color=#4CE087>●</color> " : "<color=#FF6A60>●</color> ");
+                    : UiTheme.OutcomeText("●", results[i]) + " ");
             SetStatus($"ATTACK {index + 1} OF {Attacks.Length}   ·   {dots}  ·   RIGHT  {correct}");
         }
 
