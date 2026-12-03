@@ -67,7 +67,7 @@ namespace Cyverse.Forensics
         private System.Func<InvestigationCase> nextCaseSource;
 
         private const string TagLabel = "<b>TAG AS EVIDENCE</b>   <size=16><color=#9FD8B4>ENTER</color></size>";
-        private const string NextCaseLabel = "<b>NEXT CASE  \u25B8</b>   <size=16><color=#9FD8B4>ENTER</color></size>";
+        private const string NextCaseLabel = "<b>NEXT CASE  ></b>   <size=16><color=#9FD8B4>ENTER</color></size>";
 
         private ArtifactCategory category = ArtifactCategory.Messages;
         private string filter = "";

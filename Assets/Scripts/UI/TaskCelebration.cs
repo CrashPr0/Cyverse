@@ -4,6 +4,7 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 using Cyverse.Audio;
+using Cyverse.Core;
 using Cyverse.Level;
 using Cyverse.Settings;
 
@@ -14,7 +15,8 @@ namespace Cyverse.UI
     /// a small particle burst, played when TaskListPanel sees a task flip to
     /// done. Banners queue so two quick completions each get their moment.
     /// Under Reduce Motion the banner just appears and fades, with no slide
-    /// and no particles; the sound stays.
+    /// and no particles; the sound stays. A banner waits while a work screen
+    /// is open, so it never covers that screen's title.
     /// </summary>
     public class TaskCelebration : MonoBehaviour
     {
@@ -81,6 +83,11 @@ namespace Cyverse.UI
             playing = true;
             while (pending.Count > 0)
             {
+                // Hold the banner while a work screen (Evidence Explorer,
+                // custody form, quiz, SOC console) is up: it draws on the HUD
+                // canvas and would sit across that screen's title line. It
+                // plays as soon as the screen closes.
+                while (GameState.QuizActive || GameState.SocInvestigationOpen) yield return null;
                 if (group == null) Build();
                 if (group == null) break; // HUD went away
                 yield return Play(pending.Dequeue());

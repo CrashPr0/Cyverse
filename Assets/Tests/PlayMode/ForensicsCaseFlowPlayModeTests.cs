@@ -84,6 +84,32 @@ namespace Cyverse.Tests
             Assert.That((bool)explorerType.GetProperty("IsOpen").GetValue(explorer), Is.False);
         }
 
+        [UnityTest]
+        [Timeout(60000)]
+        public IEnumerator TaskCompleteBanner_WaitsUntilTheWorkScreenCloses()
+        {
+            SceneManager.LoadScene("Level3_Forensics", LoadSceneMode.Single);
+            for (int i = 0; i < 6; i++) yield return null;
+
+            Type state = FindType("Cyverse.Core.GameState");
+            FieldInfo quiz = state.GetField("QuizActive");
+            Type banner = FindType("Cyverse.UI.TaskCelebration");
+            PropertyInfo reserved = banner.GetProperty("ReservedHeight");
+            quiz.SetValue(null, true);
+            try
+            {
+                banner.GetMethod("Notify").Invoke(null, new object[] { "Work both cases" });
+                for (int i = 0; i < 25; i++) yield return null;
+                Assert.That((float)reserved.GetValue(null), Is.EqualTo(0f),
+                    "No TASK COMPLETE banner over an open Evidence Explorer.");
+            }
+            finally { quiz.SetValue(null, false); }
+            for (int i = 0; i < 25; i++) yield return null;
+            Assert.That((float)reserved.GetValue(null), Is.GreaterThan(0f),
+                "The banner plays once the screen closes.");
+            banner.GetMethod("Dismiss").Invoke(null, null);
+        }
+
         private static void TagWholeCase(object explorer, Type explorerType, object phone, Type phoneType,
             object investigation, Type caseType)
         {
