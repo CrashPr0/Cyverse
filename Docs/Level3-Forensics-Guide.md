@@ -134,7 +134,8 @@ A wrong tag tells you which category holds the proof (or that you are already
 in the right list). A second wrong tag on the same question shows its hint for
 free.
 
-When Case 1 closes, press **Tab**, then **E** at the desk again to open Case 2.
+When Case 1 closes, the tag button turns into **NEXT CASE**: press **Enter** (or
+click it) and Case 2 opens on the same screen, no need to step away from the desk.
 The phone stays processed; Case 2 opens straight into Examine.
 
 ### Step 7 — Submit the forensic report (03)
@@ -298,7 +299,7 @@ flag?
 | "Hands are full" at the locker | Put the carried item down with Q, then take the device. |
 | The desk says "Complete the chain-of-custody form first" | Intake isn't accepted yet; go back to 01 and fix the red [X] blanks. |
 | Pressing E at the desk didn't open the Explorer | The first E docks the phone. Press E again (this also skips the imaging). |
-| The case closed but there are more questions on the task list | Case 2 is a new file: press Tab, then E at the desk again. |
+| The case closed but there are more questions on the task list | Case 2 is a new file: press Enter (NEXT CASE) to open it. If you already stepped away, press E at the desk. |
 | The report desk says "locked" | Both cases (11 findings) and intake must be done first; check the task list. |
 | Number keys don't answer the knowledge check | Wait for "Press 1, 2 or 3 to answer" under the question (a short read delay), and click the game first so it has keyboard focus. |
 | The witness phone won't scroll | Select a contact first, then use the wheel, drag, or Page Up/Page Down. Short conversations fit without scrolling. |

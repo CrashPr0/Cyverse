@@ -277,7 +277,11 @@ namespace Cyverse.Testing
             while (!console.AllComplete && caseGuard++ < 8)
             {
                 InvestigationCase investigation = console.ActiveCase;
-                if (investigation == null ||
+                if (investigation == null) yield break;
+                // A closed case rolls on to the next one inside the explorer,
+                // so only walk up to the desk when the explorer is shut.
+                EvidenceExplorer open = EvidenceExplorer.Instance;
+                if ((open == null || !open.IsOpen) &&
                     !GameplayActions.TryApply(console, GameplayAction.Interact(), actor))
                     yield break;
                 yield return null;
@@ -290,7 +294,7 @@ namespace Cyverse.Testing
         /// <summary>Work an Evidence Explorer case the way a player does: process
         /// the phone if it hasn't been yet, open
         /// the proving artifact's category, clear the filter, select the row,
-        /// tag it. Then step away.</summary>
+        /// tag it. Then go on to the next case, or step away after the last.</summary>
         private static bool TagCaseEvidence(ForensicsConsole console,
             InvestigationCase investigation, GameObject actor)
         {
@@ -326,6 +330,11 @@ namespace Cyverse.Testing
                     !GameplayActions.TryApply(explorer, GameplayAction.Submit(), actor))
                     return false;
             }
+            // Straight on to the next case file when there is one, the way a
+            // player presses Enter; step away only after the last case.
+            if (explorer.PendingNextCase != null)
+                return GameplayActions.TryApply(explorer, GameplayAction.Submit(), actor) &&
+                    explorer.ActiveCase == console.ActiveCase;
             return GameplayActions.TryApply(explorer, GameplayAction.Cancel(), actor);
         }
 
