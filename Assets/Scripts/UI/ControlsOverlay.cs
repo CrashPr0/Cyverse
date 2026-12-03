@@ -182,7 +182,7 @@ namespace Cyverse.UI
             AddRow(card.transform, y, "Space", "Advance dialogue"); y -= 45f;
             AddRow(card.transform, y, "G", "Glossary"); y -= 45f;
             AddRow(card.transform, y, "R", "Hear a line again"); y -= 45f;
-            AddRow(card.transform, y, "Tab", "Close a screen"); y -= 45f;
+            AddRow(card.transform, y, "Tab", "Close a screen or skip"); y -= 45f;
             AddRow(card.transform, y, "Esc", "Settings"); y -= 45f;
             AddRow(card.transform, y, "H", "This help");
 
