@@ -56,8 +56,8 @@ namespace Cyverse.UI
             onCancel = cancel;
             titleText.text = title;
             bodyText.text = body;
-            confirmLabel.text = $"{confirmText}   <size=18><color=#BFE9FF>[E]</color></size>";
-            cancelLabel.text = $"{cancelText}   <size=18><color=#BFE9FF>[{GameInput.CancelLabel}]</color></size>";
+            confirmLabel.text = confirmText;
+            cancelLabel.text = cancelText;
             card.transform.SetAsLastSibling();
             card.SetActive(true);
             UiMotion.PanelIn(card, card.transform.Find("Card"), 0.96f);
@@ -96,28 +96,25 @@ namespace Cyverse.UI
             rt.anchorMax = Vector2.one;
             rt.offsetMin = Vector2.zero;
             rt.offsetMax = Vector2.zero;
-            card.GetComponent<Image>().color = new Color(0f, 0.01f, 0.02f, 0.7f);
+            Color dim = UiTheme.Ground;
+            dim.a = UiTheme.DimAlpha;
+            card.GetComponent<Image>().color = dim;
 
-            var panel = new GameObject("Card", typeof(RectTransform), typeof(Image));
-            panel.transform.SetParent(card.transform, false);
+            var panel = UiKit.Panel(card.transform, "Card", 1f).gameObject;
             var prt = panel.GetComponent<RectTransform>();
             prt.anchorMin = prt.anchorMax = prt.pivot = new Vector2(0.5f, 0.5f);
-            prt.sizeDelta = new Vector2(720f, 300f);
-            HudUI.StylePanel(panel, new Color(0.02f, 0.04f, 0.07f, 0.97f), HudUI.Accent);
+            prt.sizeDelta = new Vector2(780f, 380f);
 
-            titleText = MakeText(panel.transform, "Title", 32, TextAnchor.UpperCenter);
-            titleText.fontStyle = FontStyle.Bold;
-            titleText.color = HudUI.Accent;
-            Place(titleText.rectTransform, new Vector2(0f, -28f), new Vector2(-60f, 44f));
+            titleText = MakeText(panel.transform, "Title", UiTheme.TextRole.H2, TextAnchor.UpperCenter);
+            Place(titleText.rectTransform, new Vector2(0f, -28f), new Vector2(-60f, 50f));
 
-            bodyText = MakeText(panel.transform, "Body", 22, TextAnchor.UpperCenter);
-            bodyText.color = new Color(0.82f, 0.90f, 0.95f);
-            Place(bodyText.rectTransform, new Vector2(0f, -84f), new Vector2(-80f, 90f));
+            bodyText = MakeText(panel.transform, "Body", UiTheme.TextRole.Body, TextAnchor.UpperCenter);
+            bodyText.color = UiTheme.TextSecondary;
+            Place(bodyText.rectTransform, new Vector2(0f, -92f), new Vector2(-80f, 130f));
 
-            confirmLabel = MakeButton(panel.transform, "Confirm", new Vector2(-170f, 44f),
-                new Color(0.12f, 0.42f, 0.25f), () => Close(true));
-            cancelLabel = MakeButton(panel.transform, "Cancel", new Vector2(170f, 44f),
-                new Color(0.13f, 0.17f, 0.20f), () => Close(false));
+            confirmLabel = MakeButton(panel.transform, "Confirm", "E", true, -186f, () => Close(true));
+            cancelLabel = MakeButton(panel.transform, "Cancel", GameInput.CancelLabel, false, 186f,
+                () => Close(false));
             card.SetActive(false);
         }
 
@@ -130,37 +127,25 @@ namespace Cyverse.UI
             rt.sizeDelta = size;
         }
 
-        private static Text MakeButton(Transform parent, string name, Vector2 bottomCentre, Color background, Action click)
+        private static Text MakeButton(Transform parent, string name, string key, bool primary,
+            float x, Action click)
         {
-            var go = new GameObject(name, typeof(RectTransform), typeof(Image), typeof(Button));
-            go.transform.SetParent(parent, false);
-            var rt = go.GetComponent<RectTransform>();
+            Button button = UiKit.MakeButton(parent, name, key, primary);
+            var go = button.gameObject;
+            go.name = name;
+            var rt = (RectTransform)go.transform;
             rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0f);
             rt.pivot = new Vector2(0.5f, 0f);
-            rt.anchoredPosition = new Vector2(bottomCentre.x, 36f);
-            rt.sizeDelta = new Vector2(300f, 58f);
-            go.GetComponent<Image>().color = background;
-            go.GetComponent<Button>().onClick.AddListener(() => click());
-            UiMotion.AddPress(go.GetComponent<Button>());
-            Text label = MakeText(go.transform, "Label", 22, TextAnchor.MiddleCenter);
-            label.fontStyle = FontStyle.Bold;
-            label.rectTransform.anchorMin = Vector2.zero;
-            label.rectTransform.anchorMax = Vector2.one;
-            label.rectTransform.offsetMin = Vector2.zero;
-            label.rectTransform.offsetMax = Vector2.zero;
-            return label;
+            rt.anchoredPosition = new Vector2(x, 36f);
+            rt.sizeDelta = new Vector2(340f, 66f);
+            button.onClick.AddListener(() => click());
+            UiMotion.AddPress(button);
+            return go.transform.Find("Label").GetComponent<Text>();
         }
 
-        private static Text MakeText(Transform parent, string name, int size, TextAnchor anchor)
+        private static Text MakeText(Transform parent, string name, UiTheme.TextRole role, TextAnchor anchor)
         {
-            var go = new GameObject(name, typeof(RectTransform));
-            go.transform.SetParent(parent, false);
-            var t = go.AddComponent<Text>();
-            t.font = HudUI.UIFont;
-            t.fontSize = size;
-            t.alignment = anchor;
-            t.color = Color.white;
-            t.supportRichText = true;
+            Text t = UiKit.Label(parent, name, string.Empty, role, anchor);
             t.raycastTarget = false;
             t.horizontalOverflow = HorizontalWrapMode.Wrap;
             t.verticalOverflow = VerticalWrapMode.Overflow;

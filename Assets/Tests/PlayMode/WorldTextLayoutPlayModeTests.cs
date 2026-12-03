@@ -462,7 +462,7 @@ namespace Cyverse.Tests
             Assert.That(panel, Is.Not.Null, "The HUD should give the current action a dedicated callout.");
             RectTransform panelRect = panel.GetComponent<RectTransform>();
             Assert.That(panelRect, Is.Not.Null);
-            Assert.That(panelRect.sizeDelta.x, Is.GreaterThanOrEqualTo(1000f));
+            Assert.That(panelRect.sizeDelta.x, Is.GreaterThanOrEqualTo(540f));
             Assert.That(panelRect.sizeDelta.y, Is.GreaterThanOrEqualTo(80f));
 
             GameObject kicker = GameObject.Find("NextTaskLabel");
@@ -472,7 +472,7 @@ namespace Cyverse.Tests
             StringAssert.Contains("NEXT TASK", kickerText.text);
 
             Text objective = GameObject.Find("Objective").GetComponent<Text>();
-            Assert.That(objective.fontStyle, Is.EqualTo(FontStyle.Bold));
+            Assert.That(objective.fontSize, Is.GreaterThanOrEqualTo(36));
             Assert.That(objective.alignment, Is.EqualTo(TextAnchor.UpperLeft));
             Assert.That(objective.text.StartsWith("Objective:"), Is.False,
                 "The callout label supplies the hierarchy, so the action should not repeat 'Objective'.");

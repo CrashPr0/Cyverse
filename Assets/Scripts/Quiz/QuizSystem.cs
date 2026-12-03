@@ -1,10 +1,13 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
+using System.Text.RegularExpressions;
 using UnityEngine;
 using UnityEngine.UI;
 using Cyverse.Audio;
 using Cyverse.Core;
 using Cyverse.Interaction;
+using Cyverse.UI;
 
 namespace Cyverse.Quiz
 {
@@ -73,6 +76,24 @@ namespace Cyverse.Quiz
         private Text bodyText;
         private Text feedbackText;
         private Text headerText;
+        private GameObject dimmer;
+        private Text explanationText;
+        private Text progressText;
+        private GameObject progressBar;
+        private GameObject explanationBox;
+        private Button nextButton;
+        private Button continueButton;
+        private readonly List<AnswerRow> rows = new List<AnswerRow>();
+        private bool questionMode;
+        private bool hasProgress;
+
+        private sealed class AnswerRow
+        {
+            public GameObject go;
+            public Image fill;
+            public Text option;
+            public Text tag;
+        }
 
         private QuizQuestion current;
         private Action<bool> onAnswered;
@@ -120,12 +141,11 @@ namespace Cyverse.Quiz
             current = q;
             onAnswered = answered;
 
-            headerText.text = header ?? "KNOWLEDGE CHECK";
-            bodyText.text = BodyFor(q, chosen: -1);
+            ShowQuestion(q, header ?? "KNOWLEDGE CHECK");
             acceptInputAt = Time.unscaledTime + readDelay;
             feedbackText.text = ReadDelayOver ? PromptText : ReadingText;
             FitLayout();
-            card.SetActive(true);
+            SetCardActive(true);
             awaitingInput = true;
         }
 
@@ -148,8 +168,8 @@ namespace Cyverse.Quiz
             answered?.Invoke(false);
         }
 
-        private const string PromptText = "<color=#8FB8CC>Press 1, 2 or 3 to answer</color>";
-        private const string ReadingText = "<color=#8FB8CC>Read the question carefully...</color>";
+        private const string PromptText = "Press 1, 2 or 3 to answer";
+        private const string ReadingText = "Read the question carefully...";
 
         /// <summary>Show a titled text card (e.g. exam results) until the player confirms.</summary>
         public void ShowMessage(string header, string body, Action done)
@@ -162,12 +182,16 @@ namespace Cyverse.Quiz
             }
             modal.AllowSettingsOverlay();
 
+            questionMode = false;
+            HideQuestionParts();
             headerText.text = header;
             bodyText.text = body;
-            feedbackText.text = "<color=#8FB8CC>Press 1 or Enter to continue</color>";
+            feedbackText.text = "Press 1 or Enter to continue";
+            nextButton.gameObject.SetActive(false);
+            continueButton.gameObject.SetActive(true);
             FitLayout();
             onMessageDone = done;
-            card.SetActive(true);
+            SetCardActive(true);
             messageOpen = true;
         }
 
@@ -237,7 +261,7 @@ namespace Cyverse.Quiz
         private void CloseMessage()
         {
             messageOpen = false;
-            card.SetActive(false);
+            SetCardActive(false);
             modal?.Close();
             modal = null;
             var cb = onMessageDone;
@@ -261,31 +285,24 @@ namespace Cyverse.Quiz
                 int awarded = Mathf.RoundToInt(correctPoints * mult);
                 ScoreSystem.Add(awarded);
 
-                string comboTag = mult > 1f ? $"  <color=#E5A823><b>COMBO x{mult:0.#}!</b></color>" : "";
-                string why = string.IsNullOrEmpty(current.explanation) ? "" : $"  <color=#CFE8D8>{current.explanation}</color>";
-                feedbackText.text = $"<color=#4CE087><b>Correct!</b>  +{awarded} points</color>{comboTag}{why}";
+                string comboTag = mult > 1f ? $"  <color=#{Hex(UiTheme.Action)}><b>COMBO x{mult:0.#}!</b></color>" : "";
+                feedbackText.text = $"<color=#{Hex(UiTheme.Correct)}><b>Correct!</b>  +{awarded} points</color>{comboTag}";
 
                 if (Sfx.Instance != null) Sfx.Instance.PlayStreak(ScoreSystem.Streak);
                 if (mult > 1f && UI.HudUI.Instance != null)
-                    UI.HudUI.Instance.ShowToast($"COMBO x{mult:0.#}!", new Color(0.90f, 0.66f, 0.14f));
+                    UI.HudUI.Instance.ShowToast($"COMBO x{mult:0.#}!", UiTheme.Action);
             }
             else
             {
                 ScoreSystem.Streak = 0;
                 ScoreSystem.Add(wrongPoints);
-                // Say what was picked and what the answer is, then why, so a
-                // wrong answer is understood and not just marked.
-                string picked = choice >= 0 && choice < current.options.Length ? current.options[choice] : "";
-                string answer = current.options[current.correctIndex];
-                string pickedLine = picked.Length > 0 ? $"You chose: {picked}\n" : "";
-                feedbackText.text =
-                    $"<color=#FFB347><b>Not quite.</b>  +{wrongPoints} points</color>\n" +
-                    $"<color=#FFB347>{pickedLine}</color><color=#4CE087>Answer: {answer}</color>\n" +
-                    $"<color=#CFE8D8>Why: {current.explanation}</color>";
+                // The rows say which option was picked and which is right; the
+                // explanation box says why.
+                feedbackText.text = $"<color=#{Hex(UiTheme.Wrong)}><b>Not quite.</b>  +{wrongPoints} points</color>";
                 if (Sfx.Instance != null) Sfx.Instance.PlayDeny();
             }
 
-            bodyText.text = BodyFor(current, choice);
+            ShowAnswered(choice);
             lastAnswerCorrect = correct;
             if (AutoAdvance)
             {
@@ -293,8 +310,6 @@ namespace Cyverse.Quiz
                 StartCoroutine(CloseAfterFeedback());
                 return;
             }
-            // Under the explanation, so the eye reads the why before the key.
-            feedbackText.text += "\n<size=20><color=#8FB8CC>Press Enter or Space to continue</color></size>";
             FitLayout();
             continueAt = Time.unscaledTime + ContinueGuardSeconds;
             awaitingContinue = true;
@@ -310,7 +325,7 @@ namespace Cyverse.Quiz
         {
             bool correct = lastAnswerCorrect;
             awaitingContinue = false;
-            card.SetActive(false);
+            SetCardActive(false);
             modal?.Close();
             modal = null;
             var cb = onAnswered;
@@ -323,84 +338,270 @@ namespace Cyverse.Quiz
             modal?.Close();
         }
 
-        private string BodyFor(QuizQuestion q, int chosen)
+        // ---- Question card ------------------------------------------------------
+
+        private static readonly Color CorrectTint = new Color32(0x0F, 0x2A, 0x20, 255);
+        private static readonly Color WrongTint = new Color32(0x2A, 0x14, 0x14, 255);
+        // "KNOWLEDGE CHECK  2 / 5" -> kicker "KNOWLEDGE CHECK", "Question 2 of 5".
+        private static readonly Regex CountSuffix = new Regex(@"^(.*?)[\s\-:]*(\d+)\s*/\s*(\d+)\s*$");
+
+        private static string Hex(Color c) => ColorUtility.ToHtmlStringRGB(c);
+
+        private void SetCardActive(bool active)
         {
-            var sb = new System.Text.StringBuilder();
-            sb.AppendLine(q.question);
-            sb.AppendLine();
-            for (int i = 0; i < q.options.Length; i++)
+            if (dimmer != null) dimmer.SetActive(active);
+            card.SetActive(active);
+        }
+
+        private void ShowQuestion(QuizQuestion q, string header)
+        {
+            questionMode = true;
+            hasProgress = false;
+
+            if (progressBar != null)
             {
-                string marker = "   ";
-                if (chosen >= 0)
-                {
-                    if (i == q.correctIndex) marker = "<color=#4CE087>> </color>";
-                    else if (i == chosen) marker = "<color=#FFB347>> </color>";
-                }
-                sb.AppendLine($"{marker}<color=#5BC8FF><b>[{i + 1}]</b></color>  {q.options[i]}");
-                sb.AppendLine();
+                progressBar.SetActive(false);
+                Destroy(progressBar);
+                progressBar = null;
             }
-            return sb.ToString();
+            Match m = CountSuffix.Match(header);
+            if (m.Success && int.TryParse(m.Groups[2].Value, out int n)
+                && int.TryParse(m.Groups[3].Value, out int total) && total > 0 && n >= 1 && n <= total)
+            {
+                hasProgress = true;
+                header = m.Groups[1].Value.Trim();
+                progressText.text = $"Question {n} of {total}";
+                progressBar = UiKit.Segments(card.transform, n - 1, n - 1, total).gameObject;
+            }
+            progressText.gameObject.SetActive(hasProgress);
+
+            headerText.text = header;
+            bodyText.text = q.question;
+
+            int count = q.options.Length;
+            for (int i = 0; i < rows.Count || i < count; i++)
+            {
+                while (rows.Count <= i) rows.Add(BuildRow(rows.Count));
+                if (i < count) ResetRow(rows[i], q.options[i]);
+                else rows[i].go.SetActive(false);
+            }
+
+            explanationText.text = q.explanation ?? "";
+            explanationBox.SetActive(false);
+            nextButton.gameObject.SetActive(false);
+            continueButton.gameObject.SetActive(false);
+        }
+
+        private void HideQuestionParts()
+        {
+            progressText.gameObject.SetActive(false);
+            if (progressBar != null) progressBar.SetActive(false);
+            foreach (AnswerRow row in rows) row.go.SetActive(false);
+            explanationBox.SetActive(false);
+        }
+
+        private void ResetRow(AnswerRow row, string option)
+        {
+            row.go.SetActive(true);
+            row.fill.color = UiTheme.Surface;
+            UiKit.Border(row.go, UiTheme.Hairline, RowBorder);
+            row.option.text = option;
+            row.option.color = UiTheme.Text;
+            row.tag.gameObject.SetActive(false);
+        }
+
+        /// <summary>Colours the rows once an option is picked: the right one Correct,
+        /// a wrong pick Wrong, the rest muted. The explanation and Next button appear.</summary>
+        private void ShowAnswered(int choice)
+        {
+            for (int i = 0; i < current.options.Length && i < rows.Count; i++)
+            {
+                AnswerRow row = rows[i];
+                bool right = i == current.correctIndex;
+                bool pickedWrong = i == choice && !right;
+                if (right || pickedWrong)
+                {
+                    Color accent = right ? UiTheme.Correct : UiTheme.Wrong;
+                    row.fill.color = right ? CorrectTint : WrongTint;
+                    UiKit.Border(row.go, accent, RowAnsweredBorder);
+                    row.tag.text = right ? "Correct answer" : "Your answer";
+                    row.tag.color = accent;
+                    row.tag.gameObject.SetActive(true);
+                }
+                else
+                {
+                    row.option.color = UiTheme.TextTertiary;
+                }
+            }
+            explanationBox.SetActive(!string.IsNullOrEmpty(explanationText.text));
+            nextButton.gameObject.SetActive(true);
+        }
+
+        private AnswerRow BuildRow(int index)
+        {
+            Image fill = UiKit.Panel(card.transform, "AnswerRow_" + (index + 1), 1f);
+            fill.raycastTarget = false;
+            var rt = (RectTransform)fill.transform;
+
+            RectTransform cap = UiKit.Keycap(rt, (index + 1).ToString());
+            cap.anchorMin = cap.anchorMax = new Vector2(0f, 0.5f);
+            cap.pivot = new Vector2(0f, 0.5f);
+            cap.anchoredPosition = new Vector2(RowPad, 0f);
+
+            Text option = MakeLabel(rt, "Option", "", UiTheme.TextRole.Body, TextAnchor.MiddleLeft);
+            var ort = option.rectTransform;
+            ort.anchorMin = Vector2.zero; ort.anchorMax = Vector2.one;
+            ort.offsetMin = new Vector2(RowTextLeft, 0f);
+            ort.offsetMax = new Vector2(-(RowTagWidth + 2f * RowPad), 0f);
+
+            Text tag = MakeLabel(rt, "Tag", "", UiTheme.TextRole.BodyStrong, TextAnchor.MiddleRight);
+            var trt = tag.rectTransform;
+            trt.anchorMin = trt.anchorMax = new Vector2(1f, 0.5f);
+            trt.pivot = new Vector2(1f, 0.5f);
+            trt.sizeDelta = new Vector2(RowTagWidth, 40f);
+            trt.anchoredPosition = new Vector2(-RowPad, 0f);
+            tag.gameObject.SetActive(false);
+
+            return new AnswerRow { go = fill.gameObject, fill = fill, option = option, tag = tag };
         }
 
         private void Build()
         {
             var canvas = UI.HudUI.Instance != null ? UI.HudUI.Instance.Canvas.transform : null;
-            card = new GameObject("QuizCard", typeof(RectTransform), typeof(Image));
-            card.transform.SetParent(canvas, false);
-            var rt = card.GetComponent<RectTransform>();
+
+            // Ground dimmer behind the card.
+            dimmer = new GameObject("QuizDimmer", typeof(RectTransform), typeof(Image));
+            dimmer.transform.SetParent(canvas, false);
+            var dimRect = (RectTransform)dimmer.transform;
+            dimRect.anchorMin = Vector2.zero; dimRect.anchorMax = Vector2.one;
+            dimRect.offsetMin = dimRect.offsetMax = Vector2.zero;
+            var dimImage = dimmer.GetComponent<Image>();
+            Color dim = UiTheme.Ground;
+            dim.a = UiTheme.DimAlpha;
+            dimImage.color = dim;
+            dimImage.raycastTarget = false;
+
+            Image panel = UiKit.Panel(canvas, "QuizCard", 1f);
+            card = panel.gameObject;
+            var rt = (RectTransform)card.transform;
             rt.anchorMin = new Vector2(0.5f, 0.5f);
             rt.anchorMax = new Vector2(0.5f, 0.5f);
             rt.pivot = new Vector2(0.5f, 0.5f);
             rt.anchoredPosition = new Vector2(0, RestingOffsetY);
             rt.sizeDelta = new Vector2(CardWidth, MinCardHeight);
-            UI.HudUI.StylePanel(card, new Color(0.02f, 0.04f, 0.07f, 0.95f), UI.HudUI.Accent);
 
-            var header = MakeText(card.transform, "Header", 32, TextAnchor.UpperCenter);
-            headerText = header;
-            header.fontStyle = FontStyle.Bold;
-            header.color = UI.HudUI.Accent;
-            header.text = "KNOWLEDGE CHECK";
-            var hrt = header.rectTransform;
-            hrt.anchorMin = new Vector2(0, 1); hrt.anchorMax = new Vector2(1, 1); hrt.pivot = new Vector2(0.5f, 1);
-            hrt.sizeDelta = new Vector2(0, 50); hrt.anchoredPosition = new Vector2(0, -22);
+            headerText = MakeLabel(card.transform, "Header", "KNOWLEDGE CHECK",
+                UiTheme.TextRole.Label, TextAnchor.MiddleLeft, UiTheme.Info);
 
-            bodyText = MakeText(card.transform, "Body", BodyFontSize, TextAnchor.UpperLeft);
-            var brt = bodyText.rectTransform;
-            brt.anchorMin = new Vector2(0, 0); brt.anchorMax = new Vector2(1, 1);
-            brt.offsetMin = new Vector2(BodyInset, FeedbackBottom + FeedbackMinHeight + 4f);
-            brt.offsetMax = new Vector2(-BodyInset, -HeaderSpace);
+            progressText = MakeLabel(card.transform, "Progress", "", UiTheme.TextRole.Small,
+                TextAnchor.MiddleLeft, UiTheme.TextSecondary);
 
-            feedbackText = MakeText(card.transform, "Feedback", FeedbackFontSize, TextAnchor.MiddleCenter);
+            bodyText = MakeLabel(card.transform, "Body", "", UiTheme.TextRole.H1, TextAnchor.UpperLeft);
+
+            // Explanation box: Raised, an Info "i" and the explanation.
+            Image box = UiKit.Panel(card.transform, "Explanation", 1f);
+            box.color = UiTheme.Raised;
+            box.raycastTarget = false;
+            explanationBox = box.gameObject;
+            var iconGo = new GameObject("Icon", typeof(RectTransform), typeof(Image));
+            iconGo.transform.SetParent(explanationBox.transform, false);
+            iconGo.GetComponent<Image>().color = Color.clear;
+            iconGo.GetComponent<Image>().raycastTarget = false;
+            var irt = (RectTransform)iconGo.transform;
+            irt.anchorMin = irt.anchorMax = new Vector2(0f, 1f);
+            irt.pivot = new Vector2(0f, 1f);
+            irt.sizeDelta = new Vector2(ExplanationIcon, ExplanationIcon);
+            irt.anchoredPosition = new Vector2(RowPad, -ExplanationPad);
+            UiKit.Border(iconGo, UiTheme.Info, 2f);
+            Text glyph = MakeLabel(iconGo.transform, "Glyph", "i", UiTheme.TextRole.BodyStrong,
+                TextAnchor.MiddleCenter, UiTheme.Info);
+            var grt = glyph.rectTransform;
+            grt.anchorMin = Vector2.zero; grt.anchorMax = Vector2.one;
+            grt.offsetMin = grt.offsetMax = Vector2.zero;
+            explanationText = MakeLabel(explanationBox.transform, "ExplanationText", "",
+                UiTheme.TextRole.Body, TextAnchor.UpperLeft);
+            var ert = explanationText.rectTransform;
+            ert.anchorMin = Vector2.zero; ert.anchorMax = Vector2.one;
+            ert.offsetMin = new Vector2(ExplanationTextLeft, ExplanationPad);
+            ert.offsetMax = new Vector2(-RowPad, -ExplanationPad);
+
+            // Footer: Small score line on the left, the Continue button on the right.
+            feedbackText = MakeLabel(card.transform, "Feedback", "", UiTheme.TextRole.Small,
+                TextAnchor.MiddleLeft, UiTheme.TextSecondary);
             var frt = feedbackText.rectTransform;
-            frt.anchorMin = new Vector2(0, 0); frt.anchorMax = new Vector2(1, 0); frt.pivot = new Vector2(0.5f, 0);
-            frt.sizeDelta = new Vector2(-2f * FeedbackInset, FeedbackMinHeight);
-            frt.anchoredPosition = new Vector2(0, FeedbackBottom);
+            frt.anchorMin = new Vector2(0, 0); frt.anchorMax = new Vector2(1, 0);
+            frt.pivot = new Vector2(0.5f, 0);
+            frt.offsetMin = new Vector2(Inset, Pad);
+            frt.offsetMax = new Vector2(-(Inset + ButtonWidth + 2f * UiTheme.Unit), Pad + FooterHeight);
 
-            card.SetActive(false);
+            nextButton = MakeFooterButton("Continue", "Space");
+            continueButton = MakeFooterButton("Continue", "Enter");
+            // Clicks take the same guarded paths as Space / Enter in Update().
+            nextButton.onClick.AddListener(() =>
+            {
+                if (awaitingContinue && Time.unscaledTime >= continueAt) FinishQuestion();
+            });
+            continueButton.onClick.AddListener(() =>
+            {
+                if (messageOpen) CloseMessage();
+            });
+            ModalSession.EnsureEventSystem();
+
+            SetCardActive(false);
+        }
+
+        private Button MakeFooterButton(string label, string key)
+        {
+            Button b = UiKit.MakeButton(card.transform, label, key, true);
+            var brt = (RectTransform)b.transform;
+            brt.anchorMin = brt.anchorMax = new Vector2(1f, 0f);
+            brt.pivot = new Vector2(1f, 0f);
+            brt.sizeDelta = new Vector2(ButtonWidth, FooterHeight);
+            brt.anchoredPosition = new Vector2(-Inset, Pad);
+            b.gameObject.SetActive(false);
+            return b;
+        }
+
+        private static Text MakeLabel(Transform parent, string name, string text,
+            UiTheme.TextRole role, TextAnchor anchor, Color? color = null)
+        {
+            Text t = UiKit.Label(parent, name, text, role, anchor);
+            if (color.HasValue) t.color = color.Value;
+            t.horizontalOverflow = HorizontalWrapMode.Wrap;
+            t.verticalOverflow = VerticalWrapMode.Overflow;
+            t.raycastTarget = false;
+            return t;
         }
 
         // ---- Layout ------------------------------------------------------------
-        // The card used to be a fixed 920 x 520 box with text set to overflow,
-        // so a long exam review (several missed questions, each with its
-        // explanation) or a long wrong-answer explanation ran out of the panel
-        // and over the "Press Enter" prompt. FitLayout sizes the feedback strip
-        // to its text, stacks the body above it, grows the card to fit (up to
-        // what the screen allows below the objective bar), and only then steps
-        // the body text down a few sizes.
+        // A 1200 wide modal, laid out top to bottom: kicker, progress, question,
+        // answer rows, explanation, footer. The card grows to fit (up to what the
+        // screen allows below the objective bar). A question that needs more than
+        // two lines drops from H1 to H2; if the card still cannot fit, the
+        // explanation and option text step down towards 18 (the smallest allowed).
+        // Message mode (exam review) is a kicker, one body block and the footer.
 
-        private const float CardWidth = 920f;
+        private const float CardWidth = 1200f;
         private const float MinCardHeight = 520f;
         private const float RestingOffsetY = 40f;
-        private const float HeaderSpace = 84f;     // header band above the body
-        private const float BodyInset = 50f;
-        private const float FeedbackInset = 30f;
-        private const float FeedbackBottom = 8f;
-        private const float FeedbackMinHeight = 96f;
+        private const float Pad = UiTheme.Unit * 3f;       // 36, card edge to content
+        private const float Inset = UiTheme.Unit * 4f;     // 48, card edge to text
+        private const float Gap = UiTheme.Unit * 2f;
+        private const float KickerHeight = 28f;
+        private const float FooterHeight = 66f;
+        private const float ButtonWidth = 360f;
+        private const float RowMinHeight = 72f;
+        private const float RowGap = UiTheme.Unit;
+        private const float RowPad = UiTheme.Unit * 1.5f;
+        private const float RowTextLeft = RowPad + 42f + RowPad;
+        private const float RowTagWidth = 240f;
+        private const float RowBorder = 1.5f;
+        private const float RowAnsweredBorder = 3f;
+        private const float ExplanationIcon = 40f;
+        private const float ExplanationPad = 16f;
+        private const float ExplanationTextLeft = RowPad + ExplanationIcon + RowPad;
         private const float ScreenMargin = 100f;   // kept clear above (objective bar) and below
-        private const int BodyFontSize = 26;
-        private const int MinBodyFontSize = 18;
-        private const int FeedbackFontSize = 24;
-        private const int MinFeedbackFontSize = 18;
+        private const int MinTextSize = 18;
 
         /// <summary>The tallest card the screen allows, in canvas units.</summary>
         private float MaxCardHeight()
@@ -411,68 +612,125 @@ namespace Cyverse.Quiz
             return Mathf.Max(MinCardHeight, screen - 2f * ScreenMargin);
         }
 
-        private static float PreferredHeight(Text text, float width)
+        private static float Measure(Text text, string content, float width)
         {
             TextGenerationSettings settings = text.GetGenerationSettings(new Vector2(width, 0f));
-            return text.cachedTextGeneratorForLayout.GetPreferredHeight(text.text, settings) / text.pixelsPerUnit;
+            return text.cachedTextGeneratorForLayout.GetPreferredHeight(content, settings) / text.pixelsPerUnit;
         }
 
-        /// <summary>Sizes the card and its text blocks so everything stays
-        /// inside the panel and the body never runs into the prompt.</summary>
+        private static float PreferredHeight(Text text, float width) => Measure(text, text.text, width);
+
+        /// <summary>Pins a rect across the card between the side insets, y units below the top.</summary>
+        private static void PlaceTop(RectTransform rt, float y, float height)
+        {
+            rt.anchorMin = new Vector2(0f, 1f);
+            rt.anchorMax = new Vector2(1f, 1f);
+            rt.pivot = new Vector2(0.5f, 1f);
+            rt.offsetMin = new Vector2(Inset, -(y + height));
+            rt.offsetMax = new Vector2(-Inset, -y);
+        }
+
+        /// <summary>Sizes the card and its parts so everything stays inside the
+        /// panel and nothing runs into the footer.</summary>
         private void FitLayout()
         {
             if (card == null) return;
             var cardRect = (RectTransform)card.transform;
             float maxHeight = MaxCardHeight();
-            float feedbackWidth = CardWidth - 2f * FeedbackInset;
-            float bodyWidth = CardWidth - 2f * BodyInset;
+            float innerW = CardWidth - 2f * Inset;
+            int bodySize = UiTheme.Size(UiTheme.TextRole.Body);
 
-            // Feedback strip: as tall as its text, at most a third of the card.
-            int feedbackSize = FeedbackFontSize;
-            feedbackText.fontSize = feedbackSize;
-            float feedbackNeed = PreferredHeight(feedbackText, feedbackWidth);
-            while (feedbackNeed + 12f > maxHeight / 3f && feedbackSize > MinFeedbackFontSize)
+            PlaceTop(headerText.rectTransform, Pad, KickerHeight);
+            float y = Pad + KickerHeight + UiTheme.Unit;
+            float height;
+
+            if (questionMode)
             {
-                feedbackText.fontSize = feedbackSize -= 2;
-                feedbackNeed = PreferredHeight(feedbackText, feedbackWidth);
+                if (hasProgress)
+                {
+                    PlaceTop(progressText.rectTransform, y, 30f);
+                    y += 30f + UiTheme.Unit * 0.5f;
+                    PlaceTop((RectTransform)progressBar.transform, y, 6f);
+                    y += 6f + Gap;
+                }
+                else y += UiTheme.Unit;
+
+                UiTheme.Style(bodyText, UiTheme.TextRole.H1);
+                float questionH = PreferredHeight(bodyText, innerW);
+                if (questionH > 2f * Measure(bodyText, "Ag", innerW) + 1f)
+                {
+                    bodyText.fontSize = UiTheme.Size(UiTheme.TextRole.H2);
+                    questionH = PreferredHeight(bodyText, innerW);
+                }
+                float questionTop = y;
+                y += questionH + Gap;
+
+                int count = Mathf.Min(current.options.Length, rows.Count);
+                float optionW = innerW - RowTextLeft - (RowTagWidth + 2f * RowPad);
+                float explanationW = innerW - ExplanationTextLeft - RowPad;
+                bool hasExplanation = !string.IsNullOrEmpty(explanationText.text);
+                var rowH = new float[count];
+                float explanationH;
+                float total;
+                int optionSize = bodySize, explanationSize = bodySize;
+                while (true)
+                {
+                    float rowsSum = RowGap * Mathf.Max(0, count - 1);
+                    for (int i = 0; i < count; i++)
+                    {
+                        rows[i].option.fontSize = optionSize;
+                        rowH[i] = Mathf.Max(RowMinHeight, PreferredHeight(rows[i].option, optionW) + 2f * RowGap);
+                        rowsSum += rowH[i];
+                    }
+                    explanationH = 0f;
+                    if (hasExplanation)
+                    {
+                        explanationText.fontSize = explanationSize;
+                        explanationH = Mathf.Max(RowMinHeight, PreferredHeight(explanationText, explanationW) + 2f * ExplanationPad);
+                    }
+                    total = y + rowsSum + Gap + (hasExplanation ? explanationH + Gap : 0f) + FooterHeight + Pad;
+                    if (total <= maxHeight || (optionSize <= MinTextSize && explanationSize <= MinTextSize)) break;
+                    if (explanationSize > MinTextSize) explanationSize -= 2; else optionSize -= 2;
+                }
+                height = Mathf.Clamp(total, MinCardHeight, maxHeight);
+
+                var brt = bodyText.rectTransform;
+                brt.anchorMin = Vector2.zero; brt.anchorMax = Vector2.one;
+                brt.offsetMin = new Vector2(Inset, height - (questionTop + questionH));
+                brt.offsetMax = new Vector2(-Inset, -questionTop);
+
+                float rowY = y;
+                for (int i = 0; i < count; i++)
+                {
+                    PlaceTop((RectTransform)rows[i].go.transform, rowY, rowH[i]);
+                    rowY += rowH[i] + RowGap;
+                }
+                if (hasExplanation) PlaceTop((RectTransform)explanationBox.transform, rowY - RowGap + Gap, explanationH);
             }
-            float feedbackHeight = Mathf.Max(FeedbackMinHeight, feedbackNeed + 12f);
-            feedbackText.rectTransform.sizeDelta = new Vector2(-2f * FeedbackInset, feedbackHeight);
-
-            float bodyBottom = FeedbackBottom + feedbackHeight + 4f;
-            bodyText.rectTransform.offsetMin = new Vector2(BodyInset, bodyBottom);
-            bodyText.rectTransform.offsetMax = new Vector2(-BodyInset, -HeaderSpace);
-
-            // Body: grow the card first, then shrink the text if it still won't fit.
-            int bodySize = BodyFontSize;
-            bodyText.fontSize = bodySize;
-            float bodyNeed = PreferredHeight(bodyText, bodyWidth);
-            while (HeaderSpace + bodyNeed + bodyBottom > maxHeight && bodySize > MinBodyFontSize)
+            else
             {
-                bodyText.fontSize = bodySize -= 2;
-                bodyNeed = PreferredHeight(bodyText, bodyWidth);
+                UiTheme.Style(bodyText, UiTheme.TextRole.Body);
+                int size = bodySize;
+                bodyText.fontSize = size;
+                float need = PreferredHeight(bodyText, innerW);
+                float chrome = y + Gap + FooterHeight + Pad;
+                while (chrome + need > maxHeight && size > MinTextSize)
+                {
+                    bodyText.fontSize = size -= 2;
+                    need = PreferredHeight(bodyText, innerW);
+                }
+                height = Mathf.Clamp(chrome + need, MinCardHeight, maxHeight);
+
+                var brt = bodyText.rectTransform;
+                brt.anchorMin = Vector2.zero; brt.anchorMax = Vector2.one;
+                brt.offsetMin = new Vector2(Inset, Pad + FooterHeight + Gap);
+                brt.offsetMax = new Vector2(-Inset, -y);
             }
 
-            float height = Mathf.Clamp(HeaderSpace + bodyNeed + bodyBottom, MinCardHeight, maxHeight);
             cardRect.sizeDelta = new Vector2(CardWidth, height);
             // A taller card is centred so it stays clear of the objective bar.
             float extra = height - MinCardHeight;
             cardRect.anchoredPosition = new Vector2(0f, Mathf.Max(0f, RestingOffsetY - extra * 0.5f));
-        }
-
-        private static Text MakeText(Transform parent, string name, int size, TextAnchor anchor)
-        {
-            var go = new GameObject(name, typeof(RectTransform));
-            go.transform.SetParent(parent, false);
-            var t = go.AddComponent<Text>();
-            t.font = UI.HudUI.UIFont;
-            t.fontSize = size;
-            t.alignment = anchor;
-            t.color = Color.white;
-            t.supportRichText = true;
-            t.horizontalOverflow = HorizontalWrapMode.Wrap;
-            t.verticalOverflow = VerticalWrapMode.Overflow;
-            return t;
         }
     }
 }

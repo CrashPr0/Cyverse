@@ -78,17 +78,12 @@ namespace Cyverse.Settings
             public Action<float> SetFraction; // Level: a click along the bar
             public Action Activate;           // Choice: Enter or a click off the arrows (instead of Step)
 
-            public RectTransform Rect, Bar, LeftArrow, RightArrow;
-            public Image Back, Marker, Pill;
-            public Text LabelText, ValueText, PillText;
-            public Image[] Segments;
+            public RectTransform Rect, Bar, LeftArrow, RightArrow, Fill, Thumb;
+            public Image Back;
+            public Text LabelText, ValueText, HelpText;
+            public GameObject[] Edges;        // the focus border
+            public float Expanded;            // height of the row while focused (label + help)
         }
-
-        private const int Segments = 10;
-        private static readonly Color Ink = new Color(0.86f, 0.93f, 1f);
-        private static readonly Color Muted = new Color(0.58f, 0.68f, 0.78f);
-        private static readonly Color Dim = new Color(0.15f, 0.21f, 0.29f);
-        private static readonly Color Warn = new Color(1f, 0.70f, 0.38f);
 
         private readonly List<Row> rows = new List<Row>();
         private int selected;
@@ -110,13 +105,12 @@ namespace Cyverse.Settings
             "The CyberVerse Project team at San José State University\n" +
             "Full team credits are being collected and will appear here.\n\n" +
             "<color=#8FB8CC>BUILT WITH</color>\n" +
-            "Unity  ·  Liberation Sans (SIL Open Font License)\n" +
+            "Unity  ·  Liberation Sans, Inter, Space Grotesk and JetBrains Mono (SIL Open Font License)\n" +
             "Models by Brick Project Studio, Akduman, JustPlay and HQP Studios";
         private Vector3 lastMouse;
 
         private GameObject panel;
         private RectTransform card;
-        private Text helpText;
         private Camera cam;
         private ModalSession.Lease modal;
 
@@ -447,11 +441,32 @@ namespace Cyverse.Settings
             bool click = Input.GetMouseButtonDown(0);
             if (!moved && !click) return;
 
+            // Resume button: the same path as pressing Esc.
+            if (click && resumeButton != null &&
+                RectTransformUtility.RectangleContainsScreenPoint((RectTransform)resumeButton.transform, mouse, null))
+            {
+                SetMenuOpen(false);
+                return;
+            }
+
             for (int i = 0; i < rows.Count; i++)
             {
                 Row row = rows[i];
+                if (!row.Rect.gameObject.activeSelf) continue; // scrolled out of view
                 if (!RectTransformUtility.RectangleContainsScreenPoint(row.Rect, mouse, null)) continue;
-                if (i != selected) Select(i, sound: false);
+                if (i != selected)
+                {
+                    // Keep the hovered row's top edge under the cursor while
+                    // the focus change expands/collapses the rows around it.
+                    int item = items.FindIndex(it => it.Row == row);
+                    if (item >= 0 && layoutTops != null && item < layoutTops.Length)
+                    {
+                        pinItem = item;
+                        pinScreenTop = layoutTops[item] - scroll;
+                    }
+                    Select(i, sound: false);
+                    pinItem = -1;
+                }
                 if (!click) return;
 
                 if (row.Kind == Kind.Level &&
@@ -567,30 +582,26 @@ namespace Cyverse.Settings
         private void BuildCredits()
         {
             if (panel == null) return;
-            Color accent = HudUI.Accent;
-            const float width = 920f, height = 600f;
-            creditsCard = NewImage("CreditsCard", panel.transform, new Color(0.012f, 0.03f, 0.05f, 0.97f));
+            const float width = 920f, height = 640f;
+            creditsCard = UiKit.Panel(panel.transform, "CreditsCard", 1f).gameObject;
             var rt = creditsCard.GetComponent<RectTransform>();
             rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
             rt.pivot = new Vector2(0.5f, 0.5f);
             rt.sizeDelta = new Vector2(width, height);
             rt.anchoredPosition = new Vector2(0f, -28f);
-            HudUI.StylePanel(creditsCard, new Color(0.012f, 0.03f, 0.05f, 0.97f), accent);
 
-            Text title = NewText("Title", rt, "CREDITS", 34, accent, TextAnchor.MiddleLeft, FontStyle.Bold);
-            Place(title.rectTransform, 48f, -24f, 400f, 44f);
-            var rule = NewImage("Rule", rt, new Color(accent.r, accent.g, accent.b, 0.25f));
-            Place(rule.GetComponent<RectTransform>(), 48f, -74f, width - 96f, 1f);
+            Text title = UiKit.Label(rt, "Title", "CREDITS", UiTheme.TextRole.H2, TextAnchor.MiddleLeft);
+            Place(title.rectTransform, 48f, -24f, 400f, 50f);
+            var rule = NewImage("Rule", rt, UiTheme.Hairline);
+            Place(rule.GetComponent<RectTransform>(), 48f, -80f, width - 96f, 1f);
 
-            Text body = NewText("Body", rt, CreditsText, 22, new Color(0.90f, 0.94f, 0.98f),
-                TextAnchor.UpperCenter, FontStyle.Normal);
-            body.supportRichText = true;
+            Text body = UiKit.Label(rt, "Body", CreditsText, UiTheme.TextRole.Small, TextAnchor.UpperCenter);
             body.horizontalOverflow = HorizontalWrapMode.Wrap;
             body.verticalOverflow = VerticalWrapMode.Overflow;
-            Place(body.rectTransform, 48f, -100f, width - 96f, height - 180f);
+            Place(body.rectTransform, 48f, -104f, width - 96f, height - 190f);
 
-            Text hint = NewText("Hint", rt, "Enter or click to go back   ·   Esc or Tab to resume the game", 18, Muted,
-                TextAnchor.MiddleCenter, FontStyle.Normal);
+            Text hint = UiKit.Label(rt, "Hint", "Enter or click to go back   ·   Esc or Tab to resume the game",
+                UiTheme.TextRole.Label, TextAnchor.MiddleCenter);
             Place(hint.rectTransform, 48f, -(height - 58f), width - 96f, 36f);
         }
 
@@ -681,200 +692,283 @@ namespace Cyverse.Settings
 
         // ---- Drawing ------------------------------------------------------------
 
+        // The Signal modal: 1440 wide, 900 tall. The title bar and footer stay put;
+        // the rows between them scroll to keep the focused row in view.
+        private const float CardWidth = 1440f, CardHeight = 900f;
+        private const float TitleBarHeight = 96f, FooterHeight = 72f;
+        private const float ViewHeight = CardHeight - TitleBarHeight - FooterHeight;
+        private const float Pad = 48f, RowsWidth = CardWidth - Pad * 2f;
+        private const float RowBand = 60f, RowPitch = 64f, SectionHeight = 52f, DividerHeight = 36f;
+        private const float ControlWidth = 520f, ArrowBox = 48f;
+
+        private sealed class Item
+        {
+            public RectTransform Rt;
+            public Row Row;      // null for a section header or divider
+            public float Height;
+        }
+
+        private readonly List<Item> items = new List<Item>();
+        private float scroll;
+        private float[] layoutTops;
+        private int pinItem = -1;
+        private float pinScreenTop;
+        private Button resumeButton;
+        private RectTransform scrollTrack, scrollThumb;
+
         private void Refresh()
         {
             if (card == null) return;
-            Color accent = HudUI.Accent;
             for (int i = 0; i < rows.Count; i++)
             {
                 Row row = rows[i];
                 bool sel = i == selected;
-                row.Back.color = sel ? new Color(accent.r, accent.g, accent.b, 0.13f) : new Color(1f, 1f, 1f, 0.025f);
-                row.Marker.enabled = sel;
-                row.LabelText.color = sel ? accent : Ink;
+                row.Back.color = sel ? UiTheme.Raised : Color.clear;
+                foreach (GameObject edge in row.Edges) edge.SetActive(sel);
+                row.LabelText.color = UiTheme.Text;
+                row.HelpText.gameObject.SetActive(sel);
 
                 switch (row.Kind)
                 {
                     case Kind.Level:
-                        int lit = Mathf.RoundToInt(row.Fraction() * Segments);
-                        for (int s = 0; s < Segments; s++)
-                            row.Segments[s].color = s < lit ? (sel ? accent : new Color(0.55f, 0.75f, 0.9f)) : Dim;
+                        float f = Mathf.Clamp01(row.Fraction());
                         row.ValueText.text = row.Value();
+                        row.Fill.sizeDelta = new Vector2(f * BarWidth, 6f);
+                        row.Thumb.anchoredPosition = new Vector2(f * BarWidth, 0f);
                         break;
                     case Kind.Switch:
-                        bool on = row.On();
-                        row.Pill.color = on ? accent : Dim;
-                        row.PillText.text = on ? "ON" : "OFF";
-                        row.PillText.color = on ? new Color(0.02f, 0.05f, 0.08f) : Muted;
-                        row.PillText.alignment = on ? TextAnchor.MiddleLeft : TextAnchor.MiddleRight;
-                        break;
                     case Kind.Choice:
                         row.ValueText.text = row.Value();
-                        row.ValueText.color = sel ? Color.white : Ink;
+                        row.ValueText.color = sel ? UiTheme.Text : UiTheme.TextSecondary;
                         break;
                     case Kind.Action:
                         row.ValueText.text = row.Value();
-                        row.ValueText.color = Warn;
-                        row.LabelText.color = row.On != null && row.On() ? Warn : sel ? accent : Muted;
+                        row.ValueText.color = UiTheme.Action;
+                        row.LabelText.color = row.On != null && row.On() ? UiTheme.Action : UiTheme.Text;
                         break;
                 }
+
+                row.Expanded = RowPitch;
+                if (sel)
+                {
+                    row.HelpText.text = HelpFor(row);
+                    float helpHeight = row.HelpText.preferredHeight;
+                    row.HelpText.rectTransform.sizeDelta = new Vector2(RowsWidth - 48f, helpHeight);
+                    row.Expanded = Mathf.Max(RowPitch, 54f + helpHeight + 14f);
+                }
             }
-            helpText.text = HelpFor(rows[selected]);
+            Layout();
+        }
+
+        /// <summary>Stacks the headers and rows under the title bar, scrolls so the
+        /// focused row (and its section header) is whole, and hides whatever
+        /// would spill over the title bar or footer.</summary>
+        private void Layout()
+        {
+            int n = items.Count;
+            var tops = new float[n];
+            var heights = new float[n];
+            float y = 0f, selTop = 0f, selBottom = 0f;
+            for (int i = 0; i < n; i++)
+            {
+                Item it = items[i];
+                bool sel = it.Row != null && it.Row == rows[selected];
+                heights[i] = sel ? it.Row.Expanded : it.Height;
+                tops[i] = y;
+                if (sel)
+                {
+                    selTop = i > 0 && items[i - 1].Row == null ? tops[i - 1] : y;
+                    selBottom = y + heights[i];
+                }
+                y += heights[i];
+            }
+            layoutTops = tops;
+            float maxScroll = Mathf.Max(0f, y - ViewHeight);
+            if (pinItem >= 0 && pinItem < n)
+                scroll = Mathf.Clamp(tops[pinItem] - pinScreenTop, 0f, maxScroll);
+            if (selTop < scroll) scroll = selTop;
+            if (selBottom > scroll + ViewHeight) scroll = selBottom - ViewHeight;
+            scroll = Mathf.Clamp(scroll, 0f, maxScroll);
+
+            for (int i = 0; i < n; i++)
+            {
+                Item it = items[i];
+                bool visible = tops[i] - scroll >= -0.5f && tops[i] + heights[i] - scroll <= ViewHeight + 0.5f;
+                it.Rt.gameObject.SetActive(visible);
+                if (!visible) continue;
+                float h = it.Row != null ? heights[i] - (RowPitch - RowBand) : heights[i];
+                Place(it.Rt, Pad, -(TitleBarHeight + tops[i] - scroll), RowsWidth, h);
+            }
+
+            scrollTrack.gameObject.SetActive(maxScroll > 0f);
+            if (maxScroll > 0f)
+            {
+                float trackHeight = ViewHeight - 16f;
+                float thumbHeight = Mathf.Max(48f, trackHeight * ViewHeight / y);
+                Place(scrollThumb, 0f, -(trackHeight - thumbHeight) * (scroll / maxScroll), 6f, thumbHeight);
+            }
         }
 
         private void BuildMenu()
         {
             if (HudUI.Instance == null) return;
-            Color accent = HudUI.Accent;
 
             // Dimmed backdrop behind the card.
-            panel = NewImage("SettingsBackdrop", HudUI.Instance.Canvas.transform, new Color(0f, 0.01f, 0.02f, 0.72f));
+            Color dim = UiTheme.Ground;
+            dim.a = UiTheme.DimAlpha;
+            panel = NewImage("SettingsBackdrop", HudUI.Instance.Canvas.transform, dim);
             Stretch(panel.GetComponent<RectTransform>());
 
-            // Rows are 27 px and the header 86 px so the Music row still fits
-            // the card's 900 px limit (1080 minus the objective bar).
-            const float width = 920f, rowHeight = 27f, rowGap = 1f, sectionHeight = 24f, sectionGap = 2f;
-            const float top = 86f, helpHeight = 48f, footer = 64f;
-            int sections = 0;
-            string last = null;
-            foreach (Row r in rows) if (r.Section != last) { last = r.Section; sections++; }
-            float listHeight = rows.Count * (rowHeight + rowGap) + sections * (sectionHeight + sectionGap);
-            float height = top + listHeight + 12f + helpHeight + footer;
-
-            var cardGo = NewImage("SettingsCard", panel.transform, new Color(0.012f, 0.03f, 0.05f, 0.97f));
-            card = cardGo.GetComponent<RectTransform>();
+            Image cardImage = UiKit.Panel(panel.transform, "SettingsCard", 1f);
+            cardImage.raycastTarget = false;
+            card = cardImage.rectTransform;
             card.anchorMin = card.anchorMax = new Vector2(0.5f, 0.5f);
             card.pivot = new Vector2(0.5f, 0.5f);
-            card.sizeDelta = new Vector2(width, height);
+            card.sizeDelta = new Vector2(CardWidth, CardHeight);
             card.anchoredPosition = new Vector2(0f, -28f); // clear of the objective bar
-            HudUI.StylePanel(cardGo, new Color(0.012f, 0.03f, 0.05f, 0.97f), accent);
 
-            Text title = NewText("Title", card, "SETTINGS", 34, accent, TextAnchor.MiddleLeft, FontStyle.Bold);
-            Place(title.rectTransform, 48f, -24f, 400f, 44f);
-            Text paused = NewText("Paused", card, "GAME PAUSED", 17, Muted, TextAnchor.MiddleRight, FontStyle.Bold);
-            PlaceRight(paused.rectTransform, 48f, -28f, 300f, 36f);
-            var rule = NewImage("Rule", card, new Color(accent.r, accent.g, accent.b, 0.25f));
-            Place(rule.GetComponent<RectTransform>(), 48f, -74f, width - 96f, 1f);
+            // Title bar.
+            Text title = Txt(card, "Title", "Settings", UiTheme.TextRole.H1, TextAnchor.MiddleLeft);
+            Place(title.rectTransform, Pad, -18f, title.preferredWidth + 8f, 60f);
+            Text paused = Txt(card, "Paused", "Game paused", UiTheme.TextRole.Small, TextAnchor.MiddleLeft,
+                UiTheme.TextSecondary);
+            Place(paused.rectTransform, Pad + title.preferredWidth + 32f, -18f, 300f, 60f);
+            resumeButton = UiKit.MakeButton(card, "Resume", "Esc", true);
+            PlaceRight((RectTransform)resumeButton.transform, Pad - 12f, -15f, 270f, 66f);
+            var titleRule = NewImage("TitleRule", card, UiTheme.Hairline);
+            Place(titleRule.GetComponent<RectTransform>(), 0f, -TitleBarHeight, CardWidth, 1.5f);
 
-            float y = -top;
-            last = null;
+            // Sections and rows.
+            items.Clear();
+            string last = null;
             foreach (Row row in rows)
             {
                 if (row.Section != last)
                 {
                     last = row.Section;
-                    y -= sectionGap;
-                    if (row.Section != null)
-                    {
-                        Text head = NewText("Section_" + row.Section, card, row.Section.ToUpperInvariant(), 14, Muted,
-                            TextAnchor.LowerLeft, FontStyle.Bold);
-                        Place(head.rectTransform, 50f, y, 400f, sectionHeight - 6f);
-                    }
-                    else
-                    {
-                        var divider = NewImage("Divider", card, new Color(1f, 1f, 1f, 0.08f));
-                        Place(divider.GetComponent<RectTransform>(), 48f, y - sectionHeight * 0.5f, width - 96f, 1f);
-                    }
-                    y -= sectionHeight;
+                    items.Add(BuildSectionHeader(row.Section));
                 }
-                BuildRow(row, y, width - 96f, rowHeight);
-                y -= rowHeight + rowGap;
+                items.Add(new Item { Row = row, Rt = BuildRow(row), Height = RowPitch });
             }
 
-            helpText = NewText("Help", card, "", 19, new Color(0.78f, 0.86f, 0.94f), TextAnchor.MiddleLeft, FontStyle.Normal);
-            helpText.horizontalOverflow = HorizontalWrapMode.Wrap;
-            var hrt = helpText.rectTransform;
-            hrt.anchorMin = new Vector2(0f, 0f);
-            hrt.anchorMax = new Vector2(1f, 0f);
-            hrt.pivot = new Vector2(0.5f, 0f);
-            hrt.offsetMin = new Vector2(56f, footer);
-            hrt.offsetMax = new Vector2(-56f, footer + helpHeight);
-            var helpRule = NewImage("HelpRule", card, new Color(accent.r, accent.g, accent.b, 0.18f));
-            var hr = helpRule.GetComponent<RectTransform>();
-            hr.anchorMin = new Vector2(0f, 0f);
-            hr.anchorMax = new Vector2(1f, 0f);
-            hr.pivot = new Vector2(0.5f, 0f);
-            hr.offsetMin = new Vector2(48f, footer + helpHeight + 6f);
-            hr.offsetMax = new Vector2(-48f, footer + helpHeight + 7f);
+            // Scroll position marker, shown only when the list is longer than the view.
+            var track = NewImage("ScrollTrack", card, UiTheme.Hairline);
+            scrollTrack = track.GetComponent<RectTransform>();
+            Place(scrollTrack, CardWidth - 24f, -(TitleBarHeight + 8f), 6f, ViewHeight - 16f);
+            scrollThumb = NewImage("Thumb", scrollTrack, UiTheme.KeyBorder).GetComponent<RectTransform>();
 
-            BuildKeys(accent);
+            var footRule = NewImage("FooterRule", card, UiTheme.Hairline);
+            Place(footRule.GetComponent<RectTransform>(), 0f, -(CardHeight - FooterHeight), CardWidth, 1.5f);
+            BuildKeys();
         }
 
-        private void BuildRow(Row row, float y, float width, float height)
+        private Item BuildSectionHeader(string section)
         {
-            Color accent = HudUI.Accent;
+            bool named = section != null;
+            var go = new GameObject(named ? "Section_" + section : "Divider", typeof(RectTransform));
+            go.transform.SetParent(card, false);
+            var rt = (RectTransform)go.transform;
+            if (named)
+            {
+                Text head = Txt(rt, "Label", section.ToUpperInvariant(), UiTheme.TextRole.Label,
+                    TextAnchor.MiddleLeft);
+                Place(head.rectTransform, 24f, -14f, 600f, 24f);
+            }
+            var rule = NewImage("Rule", rt, UiTheme.Hairline);
+            Place(rule.GetComponent<RectTransform>(), 0f, named ? -(SectionHeight - 4f) : -(DividerHeight * 0.5f),
+                RowsWidth, 1.5f);
+            return new Item { Rt = rt, Height = named ? SectionHeight : DividerHeight };
+        }
+
+        private const float BarWidth = 340f;
+
+        private RectTransform BuildRow(Row row)
+        {
             var go = NewImage("Row_" + row.Label.Replace(' ', '_'), card, Color.clear);
             row.Rect = go.GetComponent<RectTransform>();
-            Place(row.Rect, 48f, y, width, height);
             row.Back = go.GetComponent<Image>();
 
-            var marker = NewImage("Marker", row.Rect, accent);
-            var mrt = marker.GetComponent<RectTransform>();
-            mrt.anchorMin = new Vector2(0f, 0f);
-            mrt.anchorMax = new Vector2(0f, 1f);
-            mrt.pivot = new Vector2(0f, 0.5f);
-            mrt.sizeDelta = new Vector2(4f, 0f);
-            row.Marker = marker.GetComponent<Image>();
+            // The focus outline: a 3-unit Action border, shown on the focused row only.
+            UiKit.Border(go, UiTheme.Action, 3f);
+            row.Edges = new[]
+            {
+                go.transform.Find("Border_T").gameObject, go.transform.Find("Border_B").gameObject,
+                go.transform.Find("Border_L").gameObject, go.transform.Find("Border_R").gameObject,
+            };
 
-            row.LabelText = NewText("Label", row.Rect, row.Label, 22, Ink, TextAnchor.MiddleLeft, FontStyle.Normal);
-            Place(row.LabelText.rectTransform, 22f, 0f, 360f, height);
+            row.LabelText = Txt(row.Rect, "Label", row.Label, UiTheme.TextRole.Body, TextAnchor.MiddleLeft);
+            Place(row.LabelText.rectTransform, 24f, 0f, 700f, RowBand);
 
-            const float controlWidth = 380f;
+            row.HelpText = Txt(row.Rect, "Help", "", UiTheme.TextRole.Small, TextAnchor.UpperLeft,
+                UiTheme.TextSecondary);
+            row.HelpText.horizontalOverflow = HorizontalWrapMode.Wrap;
+            Place(row.HelpText.rectTransform, 24f, -54f, RowsWidth - 48f, 30f);
+
             switch (row.Kind)
             {
                 case Kind.Level:
                 {
+                    const float valueWidth = 110f;
+                    row.ValueText = Txt(row.Rect, "Value", "", UiTheme.TextRole.Mono, TextAnchor.MiddleRight);
+                    PlaceRight(row.ValueText.rectTransform, 24f, 0f, valueWidth, RowBand);
+
+                    // The Bar is the click target; the 6-tall track, fill and thumb sit inside it.
                     var bar = new GameObject("Bar", typeof(RectTransform)).GetComponent<RectTransform>();
                     bar.SetParent(row.Rect, false);
-                    PlaceRight(bar, 104f, -(height - 14f) * 0.5f, controlWidth - 104f, 14f);
+                    PlaceRight(bar, 24f + valueWidth + 16f, -10f, BarWidth, 40f);
                     row.Bar = bar;
-                    row.Segments = new Image[Segments];
-                    float segment = (controlWidth - 104f) / Segments;
-                    for (int s = 0; s < Segments; s++)
-                    {
-                        var seg = NewImage("Seg" + s, bar, Dim);
-                        Place(seg.GetComponent<RectTransform>(), s * segment, 0f, segment - 4f, 14f);
-                        row.Segments[s] = seg.GetComponent<Image>();
-                    }
-                    row.ValueText = NewText("Value", row.Rect, "", 22, Ink, TextAnchor.MiddleRight, FontStyle.Bold);
-                    PlaceRight(row.ValueText.rectTransform, 18f, 0f, 80f, height);
+                    SliderPart("Track", bar, UiTheme.KeyBorder, new Vector2(0f, 6f), true);
+                    row.Fill = SliderPart("Fill", bar, UiTheme.Info, new Vector2(0f, 6f), false);
+                    row.Thumb = SliderPart("Thumb", bar, UiTheme.Info, new Vector2(20f, 28f), false);
+                    row.Thumb.pivot = new Vector2(0.5f, 0.5f);
                     break;
                 }
                 case Kind.Switch:
-                {
-                    var pill = NewImage("Switch", row.Rect, Dim);
-                    PlaceRight(pill.GetComponent<RectTransform>(), 18f, -(height - 26f) * 0.5f, 92f, 26f);
-                    row.Pill = pill.GetComponent<Image>();
-                    row.PillText = NewText("State", pill.transform, "OFF", 16, Muted, TextAnchor.MiddleRight, FontStyle.Bold);
-                    var srt = row.PillText.rectTransform;
-                    Stretch(srt);
-                    srt.offsetMin = new Vector2(12f, 0f);
-                    srt.offsetMax = new Vector2(-12f, 0f);
-                    break;
-                }
                 case Kind.Choice:
                 {
-                    Text left = NewText("Prev", row.Rect, "‹", 30, Muted, TextAnchor.MiddleCenter, FontStyle.Bold);
-                    PlaceRight(left.rectTransform, 18f + controlWidth - 40f, 0f, 40f, height);
-                    row.LeftArrow = left.rectTransform;
-                    Text right = NewText("Next", row.Rect, "›", 30, Muted, TextAnchor.MiddleCenter, FontStyle.Bold);
-                    PlaceRight(right.rectTransform, 18f, 0f, 40f, height);
-                    row.RightArrow = right.rectTransform;
-                    row.ValueText = NewText("Value", row.Rect, "", 22, Ink, TextAnchor.MiddleCenter, FontStyle.Bold);
-                    PlaceRight(row.ValueText.rectTransform, 58f, 0f, controlWidth - 80f, height);
+                    row.LeftArrow = ArrowButton(row.Rect, "Prev", "‹", ControlWidth - ArrowBox);
+                    row.RightArrow = ArrowButton(row.Rect, "Next", "›", 0f);
+                    row.ValueText = Txt(row.Rect, "Value", "", UiTheme.TextRole.BodyStrong, TextAnchor.MiddleCenter);
+                    PlaceRight(row.ValueText.rectTransform, 24f + ArrowBox + 8f, 0f,
+                        ControlWidth - (ArrowBox + 8f) * 2f, RowBand);
                     break;
                 }
                 case Kind.Action:
                 {
-                    row.ValueText = NewText("Confirm", row.Rect, "", 20, Warn, TextAnchor.MiddleRight, FontStyle.Bold);
-                    PlaceRight(row.ValueText.rectTransform, 18f, 0f, controlWidth, height);
+                    row.ValueText = Txt(row.Rect, "Confirm", "", UiTheme.TextRole.Body, TextAnchor.MiddleRight);
+                    PlaceRight(row.ValueText.rectTransform, 24f, 0f, ControlWidth, RowBand);
                     break;
                 }
             }
+            return row.Rect;
         }
 
-        /// <summary>Key caps along the bottom of the card.</summary>
-        private void BuildKeys(Color accent)
+        /// <summary>A square box holding a ‹ or › that the row's click handling targets.</summary>
+        private static RectTransform ArrowButton(RectTransform row, string name, string glyph, float fromRight)
+        {
+            var box = NewImage(name, row, UiTheme.Raised);
+            UiKit.Border(box, UiTheme.KeyBorder);
+            var rt = box.GetComponent<RectTransform>();
+            PlaceRight(rt, 24f + fromRight, -(RowBand - ArrowBox) * 0.5f, ArrowBox, ArrowBox);
+            Text t = Txt(rt, "Glyph", glyph, UiTheme.TextRole.BodyStrong, TextAnchor.MiddleCenter);
+            Stretch(t.rectTransform);
+            return rt;
+        }
+
+        private static RectTransform SliderPart(string name, RectTransform bar, Color color, Vector2 size, bool full)
+        {
+            var go = NewImage(name, bar, color);
+            var rt = go.GetComponent<RectTransform>();
+            rt.anchorMin = new Vector2(0f, 0.5f);
+            rt.anchorMax = new Vector2(full ? 1f : 0f, 0.5f);
+            rt.pivot = new Vector2(0f, 0.5f);
+            rt.anchoredPosition = Vector2.zero;
+            rt.sizeDelta = size;
+            return rt;
+        }
+
+        /// <summary>Key hints along the bottom of the card.</summary>
+        private void BuildKeys()
         {
             var bar = new GameObject("Keys", typeof(RectTransform), typeof(HorizontalLayoutGroup));
             bar.transform.SetParent(card, false);
@@ -882,50 +976,53 @@ namespace Cyverse.Settings
             brt.anchorMin = new Vector2(0f, 0f);
             brt.anchorMax = new Vector2(1f, 0f);
             brt.pivot = new Vector2(0.5f, 0f);
-            brt.anchoredPosition = new Vector2(0f, 16f);
-            brt.sizeDelta = new Vector2(-96f, 36f);
+            brt.anchoredPosition = new Vector2(0f, (FooterHeight - 42f) * 0.5f);
+            brt.sizeDelta = new Vector2(-Pad * 2f, 42f);
             var layout = bar.GetComponent<HorizontalLayoutGroup>();
-            layout.childAlignment = TextAnchor.MiddleCenter;
-            layout.spacing = 10f;
-            layout.childControlWidth = layout.childControlHeight = true;
+            layout.childAlignment = TextAnchor.MiddleLeft;
+            layout.spacing = 12f;
+            layout.childControlWidth = layout.childControlHeight = false;
             layout.childForceExpandWidth = layout.childForceExpandHeight = false;
 
-            Key(bar.transform, "↑ ↓", accent); Word(bar.transform, "Select", 70f);
-            Spacer(bar.transform, 24f);
-            Key(bar.transform, "← →", accent); Word(bar.transform, "Change", 76f);
-            Spacer(bar.transform, 24f);
-            Key(bar.transform, "ESC", accent); Word(bar.transform, "Resume", 76f);
-            Spacer(bar.transform, 24f);
-            Word(bar.transform, "or click a setting", 170f, Muted);
+            Hint(bar.transform, "↑ ↓", "Choose");
+            Gap(bar.transform);
+            Hint(bar.transform, "← →", "Change");
+            Gap(bar.transform);
+            Hint(bar.transform, "Esc", "Resume");
+            Gap(bar.transform);
+            Word(bar.transform, "or click any setting");
         }
 
-        private static void Key(Transform parent, string label, Color accent)
+        private static void Hint(Transform parent, string key, string word)
         {
-            var cap = NewImage("Key_" + label, parent, new Color(0.10f, 0.16f, 0.22f, 1f));
-            var outline = cap.AddComponent<Outline>();
-            outline.effectColor = new Color(accent.r, accent.g, accent.b, 0.8f);
-            outline.effectDistance = new Vector2(1.5f, -1.5f);
-            Text t = NewText("Label", cap.transform, label, 18, Ink, TextAnchor.MiddleCenter, FontStyle.Bold);
-            Stretch(t.rectTransform);
-            var le = cap.AddComponent<LayoutElement>();
-            le.preferredWidth = Mathf.Max(40f, t.preferredWidth + 22f);
-            le.preferredHeight = 30f;
+            UiKit.Keycap(parent, key);
+            Word(parent, word);
         }
 
-        private static void Word(Transform parent, string word, float width, Color? color = null)
+        private static void Word(Transform parent, string word)
         {
-            Text t = NewText("Word_" + word, parent, word, 18, color ?? Ink, TextAnchor.MiddleLeft,
-                color.HasValue ? FontStyle.Normal : FontStyle.Bold);
-            var le = t.gameObject.AddComponent<LayoutElement>();
-            le.preferredWidth = Mathf.Max(width, t.preferredWidth + 6f);
-            le.preferredHeight = 34f;
+            Text t = Txt(parent, "Word_" + word, word, UiTheme.TextRole.Small, TextAnchor.MiddleLeft,
+                UiTheme.TextSecondary);
+            t.rectTransform.sizeDelta = new Vector2(t.preferredWidth + 4f, 42f);
         }
 
-        private static void Spacer(Transform parent, float width)
+        private static void Gap(Transform parent)
         {
-            var go = new GameObject("Spacer", typeof(RectTransform), typeof(LayoutElement));
+            var go = new GameObject("Gap", typeof(RectTransform));
             go.transform.SetParent(parent, false);
-            go.GetComponent<LayoutElement>().preferredWidth = width;
+            ((RectTransform)go.transform).sizeDelta = new Vector2(24f, 42f);
+        }
+
+        /// <summary>A Signal-styled Text that never takes clicks or clips.</summary>
+        private static Text Txt(Transform parent, string name, string text, UiTheme.TextRole role,
+            TextAnchor anchor, Color? color = null)
+        {
+            Text t = UiKit.Label(parent, name, text, role, anchor);
+            if (color.HasValue) t.color = color.Value;
+            t.raycastTarget = false;
+            t.horizontalOverflow = HorizontalWrapMode.Overflow;
+            t.verticalOverflow = VerticalWrapMode.Overflow;
+            return t;
         }
 
         // ---- UI helpers ------------------------------------------------------------

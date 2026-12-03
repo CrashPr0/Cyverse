@@ -395,12 +395,12 @@ namespace Cyverse.UI
             scamButton.gameObject.SetActive(false);
             legitButton.gameObject.SetActive(false);
 
-            string kind = m.scam ? "<color=#FF8A6A>SCAM</color>" : "<color=#4CE087>LEGIT</color>";
-            columnHeading.text = (lastRight ? "<color=#4CE087><b>RIGHT!</b></color>" : "<color=#FF8A6A><b>NOT QUITE</b></color>") +
+            string kind = m.scam ? "SCAM" : "LEGIT";
+            columnHeading.text = UiTheme.OutcomeText(lastRight ? "<b>RIGHT!</b>" : "<b>NOT QUITE</b>", lastRight) +
                 "\n<size=17>It's " + kind + ".</size>";
 
             var list = new System.Text.StringBuilder();
-            list.Append(m.scam ? "<color=#FF8A6A><b>RED FLAGS</b></color>\n" : "<color=#4CE087><b>WHY IT'S REAL</b></color>\n");
+            list.Append(m.scam ? "<b>RED FLAGS</b>\n" : "<b>WHY IT'S REAL</b>\n");
             foreach (string clue in m.clues) list.Append("•  ").Append(clue).Append('\n');
             columnText.text = list.ToString();
             columnText.rectTransform.anchoredPosition = new Vector2(0f, -30f);
@@ -421,7 +421,7 @@ namespace Cyverse.UI
             int answered = index + (revealing ? 1 : 0);
             for (int i = 0; i < Messages.Length; i++)
                 dots.Append(i >= answered ? "<color=#3A4654>●</color> "
-                    : results[i] ? "<color=#4CE087>●</color> " : "<color=#FF6A60>●</color> ");
+                    : UiTheme.OutcomeText("●", results[i]) + " ");
             SetStatus($"MESSAGE {index + 1} OF {Messages.Length}   ·   {dots}  ·   RIGHT  {correct}");
             if (columnText != null && !revealing)
             {

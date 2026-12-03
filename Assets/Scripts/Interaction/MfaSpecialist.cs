@@ -240,7 +240,7 @@ namespace Cyverse.Interaction
             bool first = !Briefed;
             Briefed = true;
             EnsureSubscribed();
-            DialogueManager.Instance.Play(lines, OnBriefingFinished);
+            DialogueManager.Instance.Play(lines, OnBriefingFinished, allowLook: true);
             if (first) BriefingStarted?.Invoke();
         }
 

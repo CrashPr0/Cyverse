@@ -50,9 +50,9 @@ namespace Cyverse.UI
             }
 
             if (panel == null) Build();
-            body.text = "<color=#5BD9FF><b>EVIDENCE INVENTORY</b></color>\n" +
-                        "<color=#E5A823>■</color>  " + evidence.inventoryItem + "\n" +
-                        $"<size=18><color=#AFC4D4>{evidence.computer} · collected {evidence.collectedAtUtc}</color></size>";
+            body.text = $"<color=#{Hex(UiTheme.Info)}><b>EVIDENCE INVENTORY</b></color>\n" +
+                        $"<color=#{Hex(UiTheme.Action)}>■</color>  " + evidence.inventoryItem + "\n" +
+                        $"<size=18><color=#{Hex(UiTheme.TextSecondary)}>{evidence.computer} · collected {evidence.collectedAtUtc}</color></size>";
             panel.SetActive(!GameState.AnyMenuOpen);
         }
 
@@ -75,6 +75,8 @@ namespace Cyverse.UI
             if (Instance == this) Instance = null;
         }
 
+        private static string Hex(Color c) => ColorUtility.ToHtmlStringRGB(c);
+
         private static bool IsEvidenceLevel()
         {
             string sceneName = SceneManager.GetActiveScene().name;
@@ -90,15 +92,15 @@ namespace Cyverse.UI
             var rt = panel.GetComponent<RectTransform>();
             rt.anchorMin = rt.anchorMax = new Vector2(1f, 0f);
             rt.pivot = new Vector2(1f, 0f);
-            rt.anchoredPosition = new Vector2(-24f, 24f);
-            rt.sizeDelta = new Vector2(510f, 120f);
-            HudUI.StylePanel(panel, new Color(0.02f, 0.04f, 0.07f, 0.90f), HudUI.Accent);
+            rt.anchoredPosition = new Vector2(-UiTheme.SafeMargin, UiTheme.SafeMargin);
+            rt.sizeDelta = new Vector2(560f, 140f);
+            HudUI.StylePanel(panel, Color.clear, HudUI.Accent); // Surface, hairline border
 
             var textGo = new GameObject("Body", typeof(RectTransform), typeof(TextMeshProUGUI));
             textGo.transform.SetParent(panel.transform, false);
             body = textGo.GetComponent<TextMeshProUGUI>();
-            body.fontSize = 22f;
-            body.color = Color.white;
+            body.fontSize = UiTheme.Size(UiTheme.TextRole.Small);
+            body.color = UiTheme.Text;
             body.alignment = TextAlignmentOptions.TopLeft;
             body.enableWordWrapping = true;
             var trt = body.rectTransform;
