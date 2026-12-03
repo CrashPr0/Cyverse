@@ -194,7 +194,11 @@ namespace Cyverse.Interaction
             if (controlsText != null)
             {
                 controlsText.transform.localPosition = new Vector3(0f, 0.55f, -0.30f);
-                ConfigureTextBand(controlsText, new Vector2(3.8f, 0.34f), 26f, 18f);
+                ConfigureTextBand(controlsText, new Vector2(3.8f, 0.34f), 26f, 14f);
+                // One line only: with wrapping on, the footer broke onto a
+                // second line that the band then cut off ("TAB ski"). Without
+                // it, auto-size shrinks the line until all of it fits.
+                controlsText.enableWordWrapping = false;
                 controlsText.color = new Color(0.95f, 0.98f, 1f);
                 controlsText.richText = true;
                 // The footer hangs below the frame, where the bright floor
@@ -482,7 +486,7 @@ namespace Cyverse.Interaction
                 string controls = SlideMode
                     ? (AtEnd ? "BRIEFING COMPLETE  ·  <color=#E5A823><b>E</b></color> to replay"
                         : $"SLIDE {SlideIndexAt(time) + 1} OF {slides.Length}  ·  <color=#E5A823><b>E</b></color> " +
-                          (SlideIndexAt(time) >= slides.Length - 1 ? "to finish" : "for the next slide") +
+                          (SlideIndexAt(time) >= slides.Length - 1 ? "to finish" : "next slide") +
                           $"  ·  <color=#E5A823><b>{Core.GameInput.CancelLabel}</b></color> skip")
                     : $"E play/pause  ·  {Core.GameInput.ScrubLabel} scrub  ·  {Core.GameInput.CancelLabel} skip";
                 if (showControls && controlsText.text != controls) controlsText.text = controls;

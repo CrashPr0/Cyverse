@@ -538,6 +538,26 @@ namespace Cyverse.Tests
 
         // ---- NETWORK ATTACK -----------------------------------------------------------
 
+        /// <summary>The whole map card, title and close line included, must sit
+        /// inside the screen (it used to run off short windows).</summary>
+        private static void AssertMapOnScreen()
+        {
+            GameObject map = GameObject.Find("NetworkMap");
+            Assert.That(map, Is.Not.Null, "The network map should be showing.");
+            Canvas canvas = map.GetComponentInParent<Canvas>().rootCanvas;
+            Rect screen = ((RectTransform)canvas.transform).rect;
+            var corners = new Vector3[4];
+            ((RectTransform)map.transform).GetWorldCorners(corners);
+            foreach (Vector3 corner in corners)
+            {
+                Vector3 p = canvas.transform.InverseTransformPoint(corner);
+                Assert.That(p.x, Is.InRange(screen.xMin - 0.5f, screen.xMax + 0.5f),
+                    "The network map runs off the side of a " + screen.size + " canvas.");
+                Assert.That(p.y, Is.InRange(screen.yMin - 0.5f, screen.yMax + 0.5f),
+                    "The network map runs off the top or bottom of a " + screen.size + " canvas.");
+            }
+        }
+
         [UnityTest]
         public IEnumerator NetworkAttack_IsLast_AndPlacingEveryAttackWins()
         {
@@ -563,6 +583,7 @@ namespace Cyverse.Tests
             // Play starts on the full network map (also on the pinball backglass).
             Assert.That((bool)type.GetProperty("MapOpen").GetValue(round), Is.True,
                 "The network map should open when the round starts.");
+            AssertMapOnScreen();
             type.GetMethod("ShowMapForTest").Invoke(round, new object[] { false });
             Assert.That((bool)type.GetProperty("MapOpen").GetValue(round), Is.False);
             type.GetMethod("ShowMapForTest").Invoke(round, new object[] { true });

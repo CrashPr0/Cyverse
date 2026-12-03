@@ -309,7 +309,12 @@ namespace Cyverse.UI
                     UiTheme.TextRole.Mono, TextAnchor.UpperLeft);
                 num.color = UiTheme.Info;
                 num.raycastTarget = false;
-                num.gameObject.AddComponent<LayoutElement>().preferredWidth = 40f;
+                // The body's preferred width is its whole unwrapped line, so the
+                // row squeezes both children toward their minimum widths. Give
+                // the number a real minimum and never wrap it ("0" / "1").
+                num.horizontalOverflow = HorizontalWrapMode.Overflow;
+                var numLayout = num.gameObject.AddComponent<LayoutElement>();
+                numLayout.minWidth = numLayout.preferredWidth = 44f;
                 Text body = UiKit.Label(row.transform, "Text", points[i], UiTheme.TextRole.Small,
                     TextAnchor.UpperLeft);
                 body.color = UiTheme.TextSecondary;
