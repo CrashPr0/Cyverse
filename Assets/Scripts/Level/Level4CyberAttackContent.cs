@@ -166,6 +166,31 @@ namespace Cyverse.Level
             }
         }
 
+        /// <summary>A real attack that worked the same way, shown on each
+        /// machine's lesson card (survey: players asked for a real-world
+        /// example). Companies are described, not named, as with all game
+        /// text; the facts are from public reporting.</summary>
+        public static string RealWorldCase(StationKind kind)
+        {
+            switch (kind)
+            {
+                case StationKind.SpotThePhish:
+                    return "In 2022, attackers posed as recruiters and sent an engineer at a video-game company a fake job offer through a professional networking site. " +
+                           "Opening the \"offer\" document let them into the company's systems, and they stole over $600 million in cryptocurrency.";
+                case StationKind.BypassMfa:
+                    return "In 2022, an attacker had a contractor's stolen password for a large ride-sharing company. They sent MFA approval requests over and over, " +
+                           "then messaged the contractor pretending to be IT. The contractor tapped Approve, and the attacker got into internal systems.";
+                case StationKind.EscalatePrivileges:
+                    return "In 2013, attackers stole the login of a heating-and-cooling contractor that worked for a major US retailer. That account could reach more " +
+                           "of the network than its job needed, and the attackers moved on to the checkout systems and took about 40 million card numbers.";
+                case StationKind.NetworkAttack:
+                    return "In 2016, malware took over hundreds of thousands of home routers and cameras still using their factory passwords. Together they flooded " +
+                           "a company that runs internet address lookups (DNS), and many popular websites were unreachable for hours.";
+                default:
+                    return null;
+            }
+        }
+
         /// <summary>What a machine's screen shows until the briefing ends.</summary>
         public const string OutOfOrderLabel = "OUT OF ORDER";
 

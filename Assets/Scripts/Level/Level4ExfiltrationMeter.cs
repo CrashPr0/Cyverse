@@ -82,6 +82,10 @@ namespace Cyverse.Level
 
         private void Update()
         {
+            // The results card and certificate replace the run's HUD; the
+            // scorecard has nothing left to report there.
+            var results = Cyverse.UI.ResultsScreen.Instance;
+            SetVisible(results == null || !results.IsShown);
             SyncWithManager();
             float step = 1f - Mathf.Exp(-10f * Time.unscaledDeltaTime);
             shownData = Mathf.Lerp(shownData, targetData, step);
@@ -173,7 +177,10 @@ namespace Cyverse.Level
                 typeof(Canvas), typeof(CanvasScaler));
             canvas = canvasObject.GetComponent<Canvas>();
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-            canvas.sortingOrder = 25;
+            // Below the HUD canvas (order 0), so the HUD's full-screen cards
+            // (arcade rounds, the network map, results, the certificate) draw
+            // over the scorecard instead of under it.
+            canvas.sortingOrder = -10;
 
             CanvasScaler scaler = canvasObject.GetComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;

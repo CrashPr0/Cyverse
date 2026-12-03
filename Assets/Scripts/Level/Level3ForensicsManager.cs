@@ -87,7 +87,7 @@ namespace Cyverse.Level
                     // Don't complete while the terminal modal is open (results
                     // would stack over it) — flag when the LAST case closes and
                     // finish once the screen is free. Case 1 closing instead
-                    // celebrates and points at the new case file.
+                    // celebrates; the explorer itself offers the next case.
                     c.CaseCompleted += OnCaseCompleted;
                 }
             }
@@ -179,8 +179,12 @@ namespace Cyverse.Level
             }
             else
             {
-                Announce("CASE CLOSED — a new case file hit your desk",
-                    new Color(0.90f, 0.66f, 0.14f));
+                // The open explorer already offers the next case on the same
+                // bench; a held toast would only pop up stale on close.
+                bool explorerOpen = EvidenceExplorer.Instance != null && EvidenceExplorer.Instance.IsOpen;
+                if (!explorerOpen)
+                    Announce("CASE CLOSED — a new case file hit your desk",
+                        new Color(0.90f, 0.66f, 0.14f));
                 if (console != null)
                     BurstFX.SpawnAbove(console.transform, new Color(0.90f, 0.66f, 0.14f),
                         40, minimumHeight: 2.2f);

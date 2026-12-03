@@ -119,6 +119,10 @@ namespace Cyverse.UI
         public Target CurrentTarget => Attacks[Mathf.Clamp(index, 0, Attacks.Length - 1)].target;
         public bool MapOpen => map != null && map.activeSelf;
 
+        private static readonly Vector2 MapSize = new Vector2(1780f, 960f);
+        private const float MapMargin = 24f;
+        private RectTransform mapFit;
+
         // ---- Build ------------------------------------------------------------------
 
         protected override void BuildPlayfield(RectTransform field)
@@ -199,11 +203,19 @@ namespace Cyverse.UI
         /// labels can be read. Hidden until opened.</summary>
         private void BuildMap(Transform panel)
         {
+            // The map is drawn at a fixed design size; this holder scales it
+            // down to fit short windows (PanelIn animates the map's own scale).
+            mapFit = new GameObject("NetworkMapFit", typeof(RectTransform)).GetComponent<RectTransform>();
+            mapFit.SetParent(panel, false);
+            mapFit.anchorMin = mapFit.anchorMax = mapFit.pivot = new Vector2(0.5f, 0.5f);
+            mapFit.sizeDelta = MapSize;
+            mapFit.anchoredPosition = Vector2.zero;
+
             map = new GameObject("NetworkMap", typeof(RectTransform), typeof(Image), typeof(Button));
-            map.transform.SetParent(panel, false);
+            map.transform.SetParent(mapFit, false);
             var rt = map.GetComponent<RectTransform>();
             rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0.5f, 0.5f);
-            rt.sizeDelta = new Vector2(1780f, 960f);
+            rt.sizeDelta = MapSize;
             rt.anchoredPosition = Vector2.zero;
             HudUI.StylePanel(map, new Color(0.035f, 0.025f, 0.05f, 0.99f), Accent);
             map.GetComponent<Image>().raycastTarget = true;
@@ -245,9 +257,31 @@ namespace Cyverse.UI
             if (map == null || map.activeSelf == show) return;
             if (show && Phase != State.Playing) return;
             map.SetActive(show);
-            map.transform.SetAsLastSibling();
+            if (mapFit != null) mapFit.SetAsLastSibling();
+            if (show) FitMap();
             if (show) UiMotion.PanelIn(map, null, 0.98f);
             if (Sfx.Instance != null) Sfx.Instance.PlayClick();
+        }
+
+        /// <summary>Scales the map so all of it, title and close line included,
+        /// stays on screen: the round panel is already scaled up to read well,
+        /// which pushed the map past the top and bottom of short windows.</summary>
+        private void FitMap()
+        {
+            if (mapFit == null) return;
+            Canvas canvas = mapFit.GetComponentInParent<Canvas>();
+            if (canvas == null) return;
+            canvas = canvas.rootCanvas;
+            var canvasRect = (RectTransform)canvas.transform;
+            float canvasScale = Mathf.Max(1e-4f, canvas.transform.lossyScale.x);
+            float parentScale = mapFit.parent != null ? mapFit.parent.lossyScale.x / canvasScale : 1f;
+            Vector2 room = canvasRect.rect.size - new Vector2(MapMargin, MapMargin) * 2f;
+            float fit = Mathf.Min(1f,
+                room.x / Mathf.Max(1f, MapSize.x * parentScale),
+                room.y / Mathf.Max(1f, MapSize.y * parentScale));
+            fit = Mathf.Max(0.1f, fit);
+            if (!Mathf.Approximately(mapFit.localScale.x, fit))
+                mapFit.localScale = new Vector3(fit, fit, 1f);
         }
 
         protected override bool HandleCancel()
@@ -352,6 +386,8 @@ namespace Cyverse.UI
             dt = Mathf.Min(dt, 0.05f);
             if (MapOpen)
             {
+                FitMap(); // the window can be resized while the map is up
+
                 if (Input.GetKeyDown(KeyCode.M) || Input.GetKeyDown(KeyCode.Space) ||
                     Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter))
                     ShowMap(false);

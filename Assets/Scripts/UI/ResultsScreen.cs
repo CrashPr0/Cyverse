@@ -144,6 +144,15 @@ namespace Cyverse.UI
                 meta.Append($"     Best for this level  <b>{best}</b>");
                 if (newBest) meta.Append("  <b>NEW BEST</b>");
             }
+            // Score ranking on this computer (RunBoard), with the fastest time.
+            string board = (canReload ? scene.name : "level") + (Core.HardMode.Active ? "_hard" : string.Empty);
+            RunBoard.Placing placing = RunBoard.Record(board, score, seconds);
+            LastPlacing = placing;
+            meta.Append("\n" + RunBoard.Describe(placing));
+            if (placing.Runs > 1)
+                meta.Append(placing.FastestIsThisRun
+                    ? "     <b>Fastest here!</b>"
+                    : $"     Fastest here  <b>{RunBoard.Clock(placing.FastestSeconds)}</b>");
             metaText.text = meta.ToString();
 
             scoreValue.text = score.ToString();
@@ -300,7 +309,12 @@ namespace Cyverse.UI
                     UiTheme.TextRole.Mono, TextAnchor.UpperLeft);
                 num.color = UiTheme.Info;
                 num.raycastTarget = false;
-                num.gameObject.AddComponent<LayoutElement>().preferredWidth = 40f;
+                // The body's preferred width is its whole unwrapped line, so the
+                // row squeezes both children toward their minimum widths. Give
+                // the number a real minimum and never wrap it ("0" / "1").
+                num.horizontalOverflow = HorizontalWrapMode.Overflow;
+                var numLayout = num.gameObject.AddComponent<LayoutElement>();
+                numLayout.minWidth = numLayout.preferredWidth = 44f;
                 Text body = UiKit.Label(row.transform, "Text", points[i], UiTheme.TextRole.Small,
                     TextAnchor.UpperLeft);
                 body.color = UiTheme.TextSecondary;
@@ -397,6 +411,9 @@ namespace Cyverse.UI
             button.GetComponent<LayoutElement>().preferredWidth =
                 UiTheme.Unit * 6f + label.preferredWidth + cap;
         }
+
+        /// <summary>Where the last shown run placed on this computer (tests).</summary>
+        public static RunBoard.Placing LastPlacing { get; private set; }
 
         /// <summary>Best-score keys: this prefix plus the scene name, plus
         /// "_hard" for a Hard copy.</summary>

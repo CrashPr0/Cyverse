@@ -515,7 +515,7 @@ namespace Cyverse.Level
                 grantedLine = "I/AM Training Certified",
                 nextMissionText = "Level 2 — Cyber Defense is now unlocked in the Hub.",
                 replaySuffix = "Level 1",
-                parScore = 1100,
+                parScore = 1300, // exam grew from 4 to 6 questions (+200)
             });
         }
     }

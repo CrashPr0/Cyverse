@@ -82,7 +82,9 @@ Shader "Cyverse/Hologram"
                 float barPos = frac(_Time.y * _BarSpeed * _CyMotion);
                 float bar = smoothstep(_BarSize, 0.0, abs(i.uv.y - barPos)) * _BarStrength;
 
-                float flicker = 0.92 + 0.08 * sin(_Time.y * 40.0 * _CyMotion);
+                // A slow, shallow shimmer: 40 rad/s (about 6 pulses a second) was over
+                // the 3-a-second photosensitivity limit, so it is now under 2 a second.
+                float flicker = 0.95 + 0.05 * sin(_Time.y * 12.0 * _CyMotion);
 
                 float intensity = (0.18 + rim * 1.4 + grid * 0.5 + scan * 0.18 + bar * 0.9) * flicker;
                 fixed4 col = _Color * intensity;

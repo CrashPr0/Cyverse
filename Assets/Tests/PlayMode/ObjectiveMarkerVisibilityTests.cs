@@ -41,6 +41,9 @@ namespace Cyverse.Tests
         {
             Component beacon = PointBeaconAtTarget(new Color(0.94f, 0.33f, 0.15f));
             yield return null;
+            // A level an earlier test left loaded can re-aim the beacon at its
+            // own objective (and colour) during that frame; aim again first.
+            AimBeacon();
 
             Type beaconType = beacon.GetType();
             var ghost = beaconType.GetProperty("GhostRenderer").GetValue(beacon) as Renderer;
