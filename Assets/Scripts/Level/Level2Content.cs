@@ -234,33 +234,47 @@ namespace Cyverse.Level
 
         // ---- Certification exam ------------------------------------------------
 
+        // Survey testers found the exam too easy: the wrong options were
+        // jokes ("assign blame", "PDFs can't be emailed"). Six questions now,
+        // with wrong answers a new analyst could believe, at the same 80% pass
+        // mark (5 of 6).
         public static QuizQuestion[] ExamQuestions() => new[]
         {
             new QuizQuestion(
-                "Most SIEM alerts on a normal day are:",
-                new[] { "Confirmed attacks", "Benign noise that still needs triage", "Hardware failures" },
+                "Most alerts a SIEM (Security Information and Event Management) shows on a normal day turn out to be:",
+                new[] { "Real attacks that were stopped automatically", "Harmless activity that still has to be checked", "Signs the SIEM is set up wrong" },
                 1,
-                "The volume is mostly noise — triage is the skill, and alert fatigue is the risk."),
+                "Most alerts are noise. The skill is checking them quickly and spotting the real one, without tuning out (alert fatigue)."),
             new QuizQuestion(
-                "A file named invoice_2026.pdf.exe is suspicious because:",
-                new[] { "PDFs can't be emailed", "It's an executable disguised as a document", "It's too large" },
+                "A file named invoice_2026.pdf.exe arrives by email. Why is it suspicious?",
+                new[] { "Double extensions mean the file is damaged", "It is a program pretending to be a document", "Invoices should always be sent as spreadsheets" },
                 1,
-                "The real extension is .exe — the .pdf is bait for the eye."),
+                "Windows uses the last extension, so this runs as a program (.exe). The .pdf is there to fool the eye."),
             new QuizQuestion(
-                "Your EDR flags an active infection on one machine. What comes FIRST?",
-                new[] { "Contain — isolate the endpoint", "Eradicate the malware", "Write the incident report" },
+                "EDR (Endpoint Detection and Response) shows malware actively running on one laptop. What do you do first?",
+                new[] { "Isolate the laptop from the network", "Delete the malware file", "Restore the laptop from last night's backup" },
                 0,
-                "Containment stops the spread; cleaning before containing lets it move."),
+                "Contain first. Deleting or restoring while it is still connected lets it spread or come back."),
             new QuizQuestion(
-                "Why does Incident Response end with a Lessons Learned step?",
-                new[] { "To assign blame", "To improve defenses so it can't recur", "It's optional paperwork" },
+                "In Incident Response, which order is right?",
+                new[] { "Detection, Eradication, Containment, Recovery", "Detection, Containment, Eradication, Recovery", "Containment, Detection, Recovery, Eradication" },
                 1,
-                "Post-incident review feeds back into Preparation — that's what closes the loop."),
+                "Find it, stop it spreading, remove it, then bring systems back. Removing before containing lets it move."),
+            new QuizQuestion(
+                "Why does Incident Response end with Lessons Learned?",
+                new[] { "To find out which employee caused the incident", "To feed what happened back into better defenses", "To write the report required by law" },
+                1,
+                "The review is about fixing the gap, not blame, so the same attack can't work twice. It feeds back into Preparation."),
+            new QuizQuestion(
+                "You hand a seized laptop to the forensics team. What must the chain of custody record?",
+                new[] { "Who handed it over, who received it, and when", "Only the laptop's serial number", "The analyst's opinion of what happened" },
+                0,
+                "Every handoff is logged with names and times, so the evidence can be trusted later."),
         };
 
         /// <summary>Par score: SIEM 9x40=360, EDR 2x70+80=220, playbook
-        /// 6x50=300, exam 4x100=400. Grades the results screen on this
+        /// 6x50=300, exam 6x100=600. Grades the results screen on this
         /// level's own scale rather than Level 0's.</summary>
-        public const int ParScore = 1280;
+        public const int ParScore = 1480;
     }
 }
