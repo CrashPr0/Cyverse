@@ -926,7 +926,7 @@ namespace Cyverse.UI
 
         /// <summary>Test hook: freeze the formation, stop dives, alerts and
         /// the spam filter, and make each send aim at a green inbox with a
-        /// clear shot, so every send lands.</summary>
+        /// clear shot (one lure in flight at a time), so every send lands.</summary>
         public void LineUpForTest()
         {
             hazardsPaused = true;
@@ -948,6 +948,9 @@ namespace Cyverse.UI
             if (step != Step.Play) return false;
             if (aimForTest)
             {
+                // One lure at a time: a second lure aimed at the same inbox
+                // would fly on past it once it pops and could hit the one behind.
+                foreach (Shot lure in lures) if (lure.live) return false;
                 Inbox target = ClearGreen();
                 if (target == null) return false;
                 launcherX = target.pos.x;
@@ -995,8 +998,8 @@ namespace Cyverse.UI
             for (int i = 0; i < LivesAtStart; i++)
                 livesText.Append(i < lives ? "<color=#38D1FF>●</color> " : "<color=#3A4654>●</color> ");
             int seconds = Mathf.CeilToInt(Mathf.Max(0f, timeLeft));
-            SetStatus($"WAVE {wave + 1}/{Waves.Length}   ·   CLICKED {hits}/{HitsToWin}   ·   " +
-                $"REPORTED {strikesText}  ·   LIVES {livesText}  ·   {seconds / 60}:{seconds % 60:00}");
+            SetStatus($"WAVE {wave + 1}/{Waves.Length}  ·  CLICKED {hits}/{HitsToWin}  ·  " +
+                $"REPORTED {strikesText} ·  LIVES {livesText} ·  {seconds / 60}:{seconds % 60:00}");
         }
 
         private void RefreshPhone()
