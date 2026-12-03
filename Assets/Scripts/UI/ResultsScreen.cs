@@ -19,9 +19,14 @@ namespace Cyverse.UI
         public static ResultsScreen Instance { get; private set; }
 
         private GameObject card;
-        private Text bodyText;
+        private Text bodyText;           // the level title (the "granted" line)
+        private Text kickerText, unlockText, metaText, noticeText;
+        private Text scoreValue, scoreCaption, accuracyValue, timeValue;
         private GameObject recapPanel;
-        private Text recapText;
+        private RectTransform recapList;
+        private string recapString = string.Empty;
+        private GameObject replayButton, continueButton, hubButton;
+        private Text replayLabel, continueButtonLabel;
         private bool shown;
         private bool canReload;
         private bool canHub;
@@ -35,7 +40,7 @@ namespace Cyverse.UI
         public bool IsShown => shown;
         /// <summary>The "What you learned" recap shown beside the card, or
         /// empty when this level has none.</summary>
-        public string RecapText => recapPanel != null && recapPanel.activeSelf ? recapText.text : string.Empty;
+        public string RecapText => recapPanel != null && recapPanel.activeSelf ? recapString : string.Empty;
         /// <summary>Label of the [Enter] action on the card, or null if none.</summary>
         public string ContinueLabel { get; private set; }
         private readonly CertificateCard certificate = new CertificateCard();
@@ -123,49 +128,55 @@ namespace Cyverse.UI
             certGrade = grade;
             certRank = rank;
 
-            var sb = new System.Text.StringBuilder();
-            sb.AppendLine($"<color=#4CE087><b>{grantedLine}</b></color>");
-            sb.AppendLine($"Employee ID:  <b>{PlayerIdentity.Callsign}</b>");
-            sb.AppendLine();
-            sb.AppendLine($"Security Clearance Rating:  <color=#E5A823><b>{grade}</b></color>   Rank:  <color=#E5A823><b>{rank}</b></color>");
-            sb.AppendLine();
-            sb.AppendLine($"Final Score:  <b><color=#5BC8FF>{score}</color></b>  <size=20><color=#8FB8CC>/ {parScore} par</color></size>");
+            // Signal card: the same facts, laid out as kicker, title, tiles and buttons.
+            kickerText.text = headerText.Length > 0
+                ? headerText.Substring(0, 1) + headerText.Substring(1).ToLowerInvariant() : headerText;
+            bodyText.text = grantedLine;
+            unlockText.text = nextMissionText ?? string.Empty;
+            unlockText.gameObject.SetActive(!string.IsNullOrEmpty(nextMissionText));
+
+            var meta = new System.Text.StringBuilder();
+            meta.Append($"Employee ID  <b>{PlayerIdentity.Callsign}</b>");
+            meta.Append($"     Clearance  <b>{grade}</b>     Rank  <b>{rank}</b>");
+            meta.Append($"\nBest streak  <b>{ScoreSystem.BestStreak}</b> correct in a row");
             if (previousBest > 0)
-                sb.AppendLine($"Best for this level:  {best}" + (newBest ? "  <color=#E5A823><b>NEW BEST!</b></color>" : ""));
-            sb.AppendLine($"Best Streak:  {ScoreSystem.BestStreak} correct in a row");
-            sb.AppendLine();
-            sb.AppendLine($"Knowledge Check:  {quizCorrect} / {quizTotal} correct");
+            {
+                meta.Append($"     Best for this level  <b>{best}</b>");
+                if (newBest) meta.Append("  <b>NEW BEST</b>");
+            }
             // Score ranking on this computer (RunBoard), with the fastest time.
             string board = (canReload ? scene.name : "level") + (Core.HardMode.Active ? "_hard" : string.Empty);
             RunBoard.Placing placing = RunBoard.Record(board, score, seconds);
             LastPlacing = placing;
-            string fastest = placing.Runs <= 1 ? string.Empty
-                : placing.FastestIsThisRun ? "   <color=#E5A823><b>FASTEST HERE!</b></color>"
-                : $"   <size=20><color=#8FB8CC>fastest here {RunBoard.Clock(placing.FastestSeconds)}</color></size>";
-            sb.AppendLine($"Time:  {m}:{s:00}{fastest}");
-            sb.AppendLine(RunBoard.Describe(placing));
-            if (!string.IsNullOrEmpty(nextMissionText))
+            meta.Append("\n" + RunBoard.Describe(placing));
+            if (placing.Runs > 1)
+                meta.Append(placing.FastestIsThisRun
+                    ? "     <b>Fastest here!</b>"
+                    : $"     Fastest here  <b>{RunBoard.Clock(placing.FastestSeconds)}</b>");
+            metaText.text = meta.ToString();
+
+            scoreValue.text = score.ToString();
+            scoreCaption.text = $"of {parScore} par";
+            accuracyValue.text = $"{quizCorrect} / {quizTotal}";
+            timeValue.text = $"{m}:{s:00}";
+
+            noticeText.text = "ALL MISSIONS COMPLETE — your certificate is ready.";
+            noticeText.gameObject.SetActive(certAvailable);
+
+            // Buttons mirror the keys Update() already handles.
+            continueButton.SetActive(ContinueLabel != null);
+            if (ContinueLabel != null)
             {
-                sb.AppendLine();
-                sb.AppendLine($"<size=20><color=#5BC8FF>NEXT MISSION:</color> <color=#8FB8CC>{nextMissionText}</color></size>");
+                continueButtonLabel.text = continueAction != null ? ContinueLabel : "Back to the Hub";
+                SizeButton(continueButton);
             }
-            if (certAvailable)
+            replayButton.SetActive(canReload);
+            if (canReload)
             {
-                sb.AppendLine();
-                sb.AppendLine("<size=22><color=#E5A823><b>ALL MISSIONS COMPLETE — your certificate is ready.</b></color></size>");
+                replayLabel.text = $"Replay {replaySuffix}";
+                SizeButton(replayButton);
             }
-            var keys = new System.Collections.Generic.List<string>();
-            if (ContinueLabel != null) keys.Add($"<color=#FFFFFF><b>[Enter]  {ContinueLabel}</b></color>");
-            if (certAvailable) keys.Add("[C]  Certificate");
-            if (canReload) keys.Add($"[R]  Replay {replaySuffix}");
-            // [H] is only listed when Continue goes somewhere else.
-            if (canHub && continueAction != null) keys.Add("[H]  Hub");
-            if (keys.Count > 0)
-            {
-                sb.AppendLine();
-                sb.AppendLine($"<size=20><color=#8FB8CC>{string.Join("      ", keys)}</color></size>");
-            }
-            bodyText.text = sb.ToString();
+            hubButton.SetActive(canHub && continueAction != null);
 
             PlaytestMetrics.RecordResult(headerText, score, quizCorrect, quizTotal, seconds);
 
@@ -184,6 +195,30 @@ namespace Cyverse.UI
             if (!shown || ContinueLabel == null) return;
             if (continueAction != null) continueAction();
             else LoadHub();
+        }
+
+        // Mouse clicks take the same guarded paths as R / H / Enter.
+        private bool ClickBlocked =>
+            !shown || Core.GameState.MenuOpen || Core.ModalSession.IsTransitionFrame || certificate.IsOpen;
+
+        /// <summary>Button click for the primary action; same guard as Enter.</summary>
+        public void OnContinueClicked()
+        {
+            if (ClickBlocked) return;
+            if (Application.isBatchMode || Time.unscaledTime - shownAt >= ContinueGuardSeconds)
+                Continue();
+        }
+
+        private void OnReplayClicked()
+        {
+            if (ClickBlocked || !canReload) return;
+            SceneManager.LoadScene(SceneManager.GetActiveScene().name);
+        }
+
+        private void OnHubClicked()
+        {
+            if (ClickBlocked || !canHub) return;
+            LoadHub();
         }
 
         private static void LoadHub()
@@ -248,149 +283,264 @@ namespace Cyverse.UI
                 Continue();
         }
 
-        // Card and recap side by side: 780 + 24 + 500 = 1304 px, centred, inside
-        // the 1920-wide reference canvas (and a 4:3 window's ~1660).
-        private const float RecapWidth = 500f, RecapGap = 24f, CardWidth = 780f;
+        private const float PadX = 120f, PadY = 84f, RecapWidth = 680f, ButtonRow = 66f, ButtonGap = 24f;
 
-        /// <summary>Puts the level's recap beside the card, or centres the card
-        /// alone when the level has none.</summary>
+        /// <summary>Fills the "What you practiced" list, or hides the panel when
+        /// the level has no recap.</summary>
         private void ShowRecap(string headerText)
         {
             string[] points = LevelRecap.For(headerText);
             bool has = points != null && points.Length > 0;
-            float shift = has ? (RecapWidth + RecapGap) * 0.5f : 0f;
-            card.GetComponent<RectTransform>().anchoredPosition = new Vector2(-shift, 30f);
-            if (recapPanel == null) return;
-            recapText.text = has ? LevelRecap.Format(points) : string.Empty;
-            recapPanel.GetComponent<RectTransform>().anchoredPosition =
-                new Vector2((CardWidth + RecapGap) * 0.5f, 30f);
+            recapString = has ? LevelRecap.Format(points) : string.Empty;
             recapPanel.SetActive(has);
-            if (has) UiMotion.PanelIn(recapPanel, null, 0.96f);
+            for (int i = recapList.childCount - 1; i >= 0; i--)
+                Destroy(recapList.GetChild(i).gameObject);
+            if (!has) return;
+            for (int i = 0; i < points.Length; i++)
+            {
+                var row = new GameObject("Point_" + (i + 1), typeof(RectTransform), typeof(HorizontalLayoutGroup));
+                row.transform.SetParent(recapList, false);
+                var h = row.GetComponent<HorizontalLayoutGroup>();
+                h.spacing = UiTheme.Unit * 2f;
+                h.childAlignment = TextAnchor.UpperLeft;
+                h.childControlWidth = h.childControlHeight = true;
+                h.childForceExpandWidth = h.childForceExpandHeight = false;
+                Text num = UiKit.Label(row.transform, "Number", (i + 1).ToString("00"),
+                    UiTheme.TextRole.Mono, TextAnchor.UpperLeft);
+                num.color = UiTheme.Info;
+                num.raycastTarget = false;
+                num.gameObject.AddComponent<LayoutElement>().preferredWidth = 40f;
+                Text body = UiKit.Label(row.transform, "Text", points[i], UiTheme.TextRole.Small,
+                    TextAnchor.UpperLeft);
+                body.color = UiTheme.TextSecondary;
+                body.raycastTarget = false;
+                body.horizontalOverflow = HorizontalWrapMode.Wrap;
+                body.verticalOverflow = VerticalWrapMode.Overflow;
+                body.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
+            }
         }
 
-        private void BuildRecap(Transform canvas)
+        private static Sprite checkSprite;
+
+        /// <summary>A tiny procedural check mark (two strokes), white so the Image tints it.</summary>
+        private static Sprite CheckSprite()
         {
-            recapPanel = new GameObject("RecapCard", typeof(RectTransform), typeof(Image));
-            recapPanel.transform.SetParent(canvas, false);
-            var rt = recapPanel.GetComponent<RectTransform>();
-            rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0.5f, 0.5f);
-            rt.sizeDelta = new Vector2(RecapWidth, 740f);
-            HudUI.StylePanel(recapPanel, new Color(0.02f, 0.04f, 0.07f, 0.95f), HudUI.Accent);
-
-            var header = new GameObject("Header", typeof(RectTransform)).AddComponent<Text>();
-            header.transform.SetParent(recapPanel.transform, false);
-            header.font = HudUI.UIFont;
-            header.fontSize = 30;
-            header.fontStyle = FontStyle.Bold;
-            header.alignment = TextAnchor.UpperCenter;
-            header.color = HudUI.Accent;
-            header.text = LevelRecap.Title;
-            header.raycastTarget = false;
-            var hrt = header.rectTransform;
-            hrt.anchorMin = new Vector2(0, 1); hrt.anchorMax = new Vector2(1, 1); hrt.pivot = new Vector2(0.5f, 1);
-            hrt.sizeDelta = new Vector2(0, 48); hrt.anchoredPosition = new Vector2(0, -34);
-
-            recapText = new GameObject("Body", typeof(RectTransform)).AddComponent<Text>();
-            recapText.transform.SetParent(recapPanel.transform, false);
-            recapText.font = HudUI.UIFont;
-            recapText.fontSize = 22;
-            recapText.lineSpacing = 1.1f;
-            recapText.alignment = TextAnchor.UpperLeft;
-            recapText.color = new Color(0.92f, 0.96f, 1f);
-            recapText.supportRichText = true;
-            recapText.horizontalOverflow = HorizontalWrapMode.Wrap;
-            recapText.verticalOverflow = VerticalWrapMode.Truncate;
-            // Shrinks the text if a long recap would not fit the card.
-            recapText.resizeTextForBestFit = true;
-            recapText.resizeTextMinSize = 16;
-            recapText.resizeTextMaxSize = 22;
-            recapText.raycastTarget = false;
-            var brt = recapText.rectTransform;
-            brt.anchorMin = Vector2.zero; brt.anchorMax = Vector2.one;
-            brt.offsetMin = new Vector2(34, 40); brt.offsetMax = new Vector2(-34, -100);
-
-            recapPanel.SetActive(false);
+            if (checkSprite != null) return checkSprite;
+            const int n = 48;
+            var tex = new Texture2D(n, n, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear };
+            var px = new Color[n * n];
+            Vector2 a = new Vector2(8, 26), b = new Vector2(19, 14), c = new Vector2(40, 36);
+            for (int y = 0; y < n; y++)
+                for (int x = 0; x < n; x++)
+                {
+                    float d = Mathf.Min(SegDist(new Vector2(x, y), a, b), SegDist(new Vector2(x, y), b, c));
+                    px[y * n + x] = new Color(1f, 1f, 1f, Mathf.Clamp01(3.5f - d));
+                }
+            tex.SetPixels(px);
+            tex.Apply();
+            checkSprite = Sprite.Create(tex, new Rect(0, 0, n, n), new Vector2(0.5f, 0.5f));
+            return checkSprite;
         }
+
+        private static float SegDist(Vector2 p, Vector2 a, Vector2 b)
+        {
+            Vector2 ab = b - a;
+            float t = Mathf.Clamp01(Vector2.Dot(p - a, ab) / ab.sqrMagnitude);
+            return Vector2.Distance(p, a + ab * t);
+        }
+
+        private static Text Line(Transform parent, string name, UiTheme.TextRole role, Color color)
+        {
+            Text t = UiKit.Label(parent, name, string.Empty, role, TextAnchor.UpperLeft);
+            t.color = color;
+            t.raycastTarget = false;
+            t.horizontalOverflow = HorizontalWrapMode.Wrap;
+            t.verticalOverflow = VerticalWrapMode.Overflow;
+            return t;
+        }
+
+        private static void Stretch(RectTransform rt)
+        {
+            rt.anchorMin = Vector2.zero; rt.anchorMax = Vector2.one;
+            rt.offsetMin = rt.offsetMax = Vector2.zero;
+        }
+
+        /// <summary>One stat tile: small label above a large number and a caption.</summary>
+        private static Text Tile(Transform parent, string label, Color valueColor, out Text caption)
+        {
+            Image panel = UiKit.Panel(parent, "Tile_" + label);
+            var le = panel.gameObject.AddComponent<LayoutElement>();
+            le.flexibleWidth = 1f;
+            le.preferredHeight = 168f;
+            var v = panel.gameObject.AddComponent<VerticalLayoutGroup>();
+            v.padding = new RectOffset(24, 24, 18, 12);
+            v.spacing = 4f;
+            v.childControlWidth = v.childControlHeight = true;
+            v.childForceExpandWidth = true;
+            v.childForceExpandHeight = false;
+            Text l = Line(panel.transform, "Label", UiTheme.TextRole.Label, UiTheme.TextSecondary);
+            l.text = label.ToUpperInvariant();
+            Text value = Line(panel.transform, "Value", UiTheme.TextRole.H1, valueColor);
+            value.fontSize = 66;
+            value.horizontalOverflow = HorizontalWrapMode.Overflow;
+            caption = Line(panel.transform, "Caption", UiTheme.TextRole.Small, UiTheme.TextTertiary);
+            return value;
+        }
+
+        private static GameObject FooterButton(Transform row, string label, string key, bool primary,
+            out Text labelText)
+        {
+            Button b = UiKit.MakeButton(row, label, key, primary);
+            labelText = b.transform.Find("Label").GetComponent<Text>();
+            b.gameObject.AddComponent<LayoutElement>().preferredHeight = ButtonRow;
+            return b.gameObject;
+        }
+
+        /// <summary>Sizes a button to its label and keycap.</summary>
+        private static void SizeButton(GameObject button)
+        {
+            Text label = button.transform.Find("Label").GetComponent<Text>();
+            float cap = 0f;
+            foreach (Transform c in button.transform)
+                if (c.name.StartsWith("Keycap_")) cap = ((RectTransform)c).sizeDelta.x;
+            button.GetComponent<LayoutElement>().preferredWidth =
+                UiTheme.Unit * 6f + label.preferredWidth + cap;
+        }
+
+        /// <summary>Where the last shown run placed on this computer (tests).</summary>
+        public static RunBoard.Placing LastPlacing { get; private set; }
 
         /// <summary>Best-score keys: this prefix plus the scene name, plus
         /// "_hard" for a Hard copy.</summary>
         public const string BestKeyPrefix = "cv_best_";
-
-        /// <summary>Where the last shown run placed on this computer's board.</summary>
-        public static RunBoard.Placing LastPlacing { get; private set; }
 
         private void Build(string headerText)
         {
             var canvas = HudUI.Instance != null ? HudUI.Instance.Canvas.transform : null;
             card = new GameObject("ResultsCard", typeof(RectTransform), typeof(Image));
             card.transform.SetParent(canvas, false);
-            var rt = card.GetComponent<RectTransform>();
-            rt.anchorMin = new Vector2(0.5f, 0.5f);
-            rt.anchorMax = new Vector2(0.5f, 0.5f);
-            rt.pivot = new Vector2(0.5f, 0.5f);
-            rt.anchoredPosition = new Vector2(0, 30);
-            rt.sizeDelta = new Vector2(780, 740);
-            HudUI.StylePanel(card, new Color(0.02f, 0.04f, 0.07f, 0.95f), HudUI.Accent);
+            Stretch((RectTransform)card.transform);
+            card.GetComponent<Image>().color = UiTheme.Ground;
 
-            var header = new GameObject("Header", typeof(RectTransform));
-            header.transform.SetParent(card.transform, false);
-            var ht = header.AddComponent<Text>();
-            ht.font = HudUI.UIFont;
-            ht.fontSize = 40;
-            ht.fontStyle = FontStyle.Bold;
-            ht.alignment = TextAnchor.UpperCenter;
-            ht.color = HudUI.Accent;
-            ht.text = headerText;
-            var hrt = header.GetComponent<RectTransform>();
-            hrt.anchorMin = new Vector2(0, 1); hrt.anchorMax = new Vector2(1, 1); hrt.pivot = new Vector2(0.5f, 1);
-            hrt.sizeDelta = new Vector2(0, 60); hrt.anchoredPosition = new Vector2(0, -28);
+            // Left column: kicker, title, unlock line, details, tiles.
+            var left = new GameObject("Summary", typeof(RectTransform), typeof(VerticalLayoutGroup));
+            left.transform.SetParent(card.transform, false);
+            var lrt = (RectTransform)left.transform;
+            lrt.anchorMin = Vector2.zero; lrt.anchorMax = Vector2.one;
+            lrt.offsetMin = new Vector2(PadX, PadY + ButtonRow + ButtonGap);
+            lrt.offsetMax = new Vector2(-(PadX + RecapWidth + 72f), -PadY);
+            var col = left.GetComponent<VerticalLayoutGroup>();
+            col.spacing = UiTheme.Unit;
+            col.childAlignment = TextAnchor.UpperLeft;
+            col.childControlWidth = col.childControlHeight = true;
+            col.childForceExpandWidth = true;
+            col.childForceExpandHeight = false;
 
-            var body = new GameObject("Body", typeof(RectTransform));
-            body.transform.SetParent(card.transform, false);
-            bodyText = body.AddComponent<Text>();
-            bodyText.font = HudUI.UIFont;
-            bodyText.fontSize = 24;
-            bodyText.alignment = TextAnchor.MiddleCenter;
-            bodyText.color = Color.white;
-            bodyText.supportRichText = true;
-            bodyText.horizontalOverflow = HorizontalWrapMode.Wrap;
-            // The ranking line adds a row; shrink a little rather than spill
-            // past the card on the longest (certificate) version.
-            bodyText.verticalOverflow = VerticalWrapMode.Truncate;
+            var kickerRow = new GameObject("Kicker", typeof(RectTransform), typeof(HorizontalLayoutGroup));
+            kickerRow.transform.SetParent(left.transform, false);
+            var kh = kickerRow.GetComponent<HorizontalLayoutGroup>();
+            kh.spacing = UiTheme.Unit;
+            kh.childAlignment = TextAnchor.MiddleLeft;
+            kh.childControlWidth = kh.childControlHeight = true;
+            kh.childForceExpandWidth = kh.childForceExpandHeight = false;
+            var icon = new GameObject("CheckIcon", typeof(RectTransform), typeof(Image), typeof(LayoutElement));
+            icon.transform.SetParent(kickerRow.transform, false);
+            var iimg = icon.GetComponent<Image>();
+            iimg.sprite = CheckSprite();
+            iimg.color = UiTheme.Correct;
+            iimg.raycastTarget = false;
+            var ile = icon.GetComponent<LayoutElement>();
+            ile.preferredWidth = ile.preferredHeight = 30f;
+            kickerText = Line(kickerRow.transform, "KickerText", UiTheme.TextRole.Label, UiTheme.Correct);
+
+            bodyText = Line(left.transform, "Body", UiTheme.TextRole.H1, UiTheme.Text);
+            bodyText.fontSize = 72; // H1 x 1.5
             bodyText.resizeTextForBestFit = true;
-            bodyText.resizeTextMinSize = 17;
-            bodyText.resizeTextMaxSize = 24;
-            var brt = body.GetComponent<RectTransform>();
-            brt.anchorMin = Vector2.zero; brt.anchorMax = Vector2.one;
-            brt.offsetMin = new Vector2(40, 80); brt.offsetMax = new Vector2(-40, -90);
+            bodyText.resizeTextMinSize = 36;
+            bodyText.resizeTextMaxSize = 72;
+            bodyText.verticalOverflow = VerticalWrapMode.Truncate;
+            bodyText.gameObject.AddComponent<LayoutElement>().preferredHeight = 200f;
 
-            certButton = new GameObject("CertificateButton", typeof(RectTransform), typeof(Image), typeof(Button));
-            certButton.transform.SetParent(card.transform, false);
-            certButton.GetComponent<Image>().color = new Color(0.78f, 0.58f, 0.16f, 1f);
-            var cbt = certButton.GetComponent<RectTransform>();
-            cbt.anchorMin = cbt.anchorMax = new Vector2(0.5f, 0f);
-            cbt.pivot = new Vector2(0.5f, 0f);
-            cbt.sizeDelta = new Vector2(300f, 46f);
-            cbt.anchoredPosition = new Vector2(0f, 22f);
-            var cbl = new GameObject("Label", typeof(RectTransform)).AddComponent<Text>();
-            cbl.transform.SetParent(certButton.transform, false);
-            cbl.font = HudUI.UIFont;
-            cbl.fontSize = 20;
-            cbl.fontStyle = FontStyle.Bold;
-            cbl.alignment = TextAnchor.MiddleCenter;
-            cbl.color = new Color(0.05f, 0.06f, 0.08f);
-            cbl.text = "VIEW CERTIFICATE   [C]";
-            cbl.raycastTarget = false;
-            var cblr = cbl.rectTransform;
-            cblr.anchorMin = Vector2.zero; cblr.anchorMax = Vector2.one;
-            cblr.offsetMin = cblr.offsetMax = Vector2.zero;
+            unlockText = Line(left.transform, "Unlock", UiTheme.TextRole.Body, UiTheme.TextSecondary);
+            metaText = Line(left.transform, "Details", UiTheme.TextRole.Small, UiTheme.TextSecondary);
+
+            var spacer = new GameObject("Spacer", typeof(RectTransform), typeof(LayoutElement));
+            spacer.transform.SetParent(left.transform, false);
+            spacer.GetComponent<LayoutElement>().preferredHeight = UiTheme.Unit * 2f;
+
+            var tiles = new GameObject("Tiles", typeof(RectTransform), typeof(HorizontalLayoutGroup));
+            tiles.transform.SetParent(left.transform, false);
+            var th = tiles.GetComponent<HorizontalLayoutGroup>();
+            th.spacing = UiTheme.Unit * 2f;
+            th.childControlWidth = th.childControlHeight = true;
+            th.childForceExpandWidth = th.childForceExpandHeight = true;
+            tiles.AddComponent<LayoutElement>().preferredHeight = 168f;
+            scoreValue = Tile(tiles.transform, "Score", UiTheme.Action, out scoreCaption);
+            accuracyValue = Tile(tiles.transform, "Accuracy", UiTheme.Text, out Text accuracyCaption);
+            accuracyCaption.text = "knowledge check";
+            timeValue = Tile(tiles.transform, "Time", UiTheme.Text, out Text timeCaption);
+            timeCaption.text = "minutes : seconds";
+
+            noticeText = Line(left.transform, "Notice", UiTheme.TextRole.BodyStrong, UiTheme.Action);
+
+            // Right column: what the level practiced.
+            Image recap = UiKit.Panel(card.transform, "RecapCard", 1f);
+            recapPanel = recap.gameObject;
+            var rrt = (RectTransform)recapPanel.transform;
+            rrt.anchorMin = new Vector2(1, 0); rrt.anchorMax = new Vector2(1, 1);
+            rrt.pivot = new Vector2(1, 0.5f);
+            float bottom = PadY + ButtonRow + ButtonGap;
+            rrt.sizeDelta = new Vector2(RecapWidth, -(PadY + bottom));
+            rrt.anchoredPosition = new Vector2(-PadX, (bottom - PadY) * 0.5f);
+            var rv = recapPanel.AddComponent<VerticalLayoutGroup>();
+            rv.padding = new RectOffset(36, 36, 36, 36);
+            rv.spacing = UiTheme.Unit * 2f;
+            rv.childControlWidth = rv.childControlHeight = true;
+            rv.childForceExpandWidth = true;
+            rv.childForceExpandHeight = false;
+            Text title = Line(recapPanel.transform, "Header", UiTheme.TextRole.Label, UiTheme.Info);
+            title.text = "WHAT YOU PRACTICED";
+            var listGo = new GameObject("List", typeof(RectTransform), typeof(VerticalLayoutGroup));
+            listGo.transform.SetParent(recapPanel.transform, false);
+            recapList = (RectTransform)listGo.transform;
+            var lv = listGo.GetComponent<VerticalLayoutGroup>();
+            lv.spacing = UiTheme.Unit * 2f;
+            lv.childControlWidth = lv.childControlHeight = true;
+            lv.childForceExpandWidth = true;
+            lv.childForceExpandHeight = false;
+
+            // Bottom-right buttons. Only the certificate button takes mouse clicks
+            // and the keys R / Enter / H; Replay / Continue / Hub also take clicks.
+            var buttons = new GameObject("Buttons", typeof(RectTransform), typeof(HorizontalLayoutGroup));
+            buttons.transform.SetParent(card.transform, false);
+            var brt = (RectTransform)buttons.transform;
+            brt.anchorMin = brt.anchorMax = new Vector2(1, 0);
+            brt.pivot = new Vector2(1, 0);
+            brt.sizeDelta = new Vector2(1500f, ButtonRow);
+            brt.anchoredPosition = new Vector2(-PadX, PadY);
+            var bh = buttons.GetComponent<HorizontalLayoutGroup>();
+            bh.spacing = UiTheme.Unit * 2f;
+            bh.childAlignment = TextAnchor.MiddleRight;
+            bh.childControlWidth = bh.childControlHeight = true;
+            bh.childForceExpandWidth = bh.childForceExpandHeight = false;
+
+            certButton = FooterButton(buttons.transform, "View certificate", "C", false, out _);
+            certButton.name = "CertificateButton";
+            SizeButton(certButton);
             Button cb = certButton.GetComponent<Button>();
             cb.onClick.AddListener(ShowCertificate);
             UiMotion.AddPress(cb);
+            hubButton = FooterButton(buttons.transform, "Hub", "H", false, out _);
+            SizeButton(hubButton);
+            replayButton = FooterButton(buttons.transform, "Replay", "R", false, out replayLabel);
+            continueButton = FooterButton(buttons.transform, "Back to the Hub", "Enter", true,
+                out continueButtonLabel);
+            hubButton.GetComponent<Button>().onClick.AddListener(OnHubClicked);
+            replayButton.GetComponent<Button>().onClick.AddListener(OnReplayClicked);
+            continueButton.GetComponent<Button>().onClick.AddListener(OnContinueClicked);
             ModalSession.EnsureEventSystem();
 
             card.SetActive(false);
-            BuildRecap(canvas);
         }
     }
 }

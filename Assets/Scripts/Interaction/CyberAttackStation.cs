@@ -24,13 +24,16 @@ namespace Cyverse.Interaction
 
         private Level4CyberAttackManager manager;
         private GameObject panel;
-        private TMP_Text titleText;
-        private TMP_Text objectiveText;
-        private TMP_Text situationText;
-        private TMP_Text feedbackText;
-        private TMP_Text meterText;
-        private TMP_Text controlsText;
+        private RectTransform card;
+        private RectTransform feedbackBox;
+        private Text titleText, objectiveText, situationText, feedbackText, meterText, controlsText;
+        private Text progressText;
+        private Image currentSegment;
+        private Button continueButton;
         private Button[] optionButtons;
+        private Text[] optionLabels, optionTags;
+        private int wrongOption = -1;
+        private static readonly string[] BorderNames = { "Border_T", "Border_B", "Border_L", "Border_R" };
         private bool open;
         // The lesson card: the same panel with the choices swapped for what
         // the player did and which defense stops it. Shown after a correct
@@ -66,10 +69,6 @@ namespace Cyverse.Interaction
         private bool screenLive;
         private int openedFrame = -1;
         private ModalSession.Lease modal;
-
-        private static Color Accent => Palette.Accent("Level4");
-        private static readonly Color SafeGreen = new Color(0.30f, 1f, 0.55f);
-        private static readonly Color Gold = new Color(0.90f, 0.66f, 0.14f);
 
         public bool CanInteract => manager != null &&
             !GameState.AnyMenuOpen && !manager.IsLevelComplete;
@@ -124,23 +123,21 @@ namespace Cyverse.Interaction
             // The in-panel telemetry below is easier to read while choosing;
             // avoid layering the persistent scorecard over the same modal.
             Level4ExfiltrationMeter.Instance?.SetVisible(false);
-            titleText.text = scenario.title + "  //  CONTROLLED SIMULATION";
+            titleText.text = scenario.title;
+            progressText.text = $"Question {StationIndex + 1} of {manager.StationCount}";
             objectiveText.text = scenario.objective;
             situationText.text = scenario.situation;
             for (int i = 0; i < optionButtons.Length; i++)
             {
                 bool available = scenario.options != null && i < scenario.options.Length;
                 optionButtons[i].gameObject.SetActive(available);
-                if (available)
-                {
-                    TMP_Text label = optionButtons[i].GetComponentInChildren<TMP_Text>();
-                    if (label != null) label.text = $"[{i + 1}]  {scenario.options[i]}";
-                }
+                if (available) optionLabels[i].text = scenario.options[i];
             }
+            SetWrongOption(-1);
             feedbackText.text = scenario.hint;
-            feedbackText.color = new Color(0.72f, 0.86f, 0.92f);
+            feedbackText.color = UiTheme.Info;
             RefreshMeter();
-            UiMotion.PanelIn(panel, null, 0.985f);
+            UiMotion.PanelIn(panel, card, 0.985f);
             UiMotion.Stagger(optionButtons, 0.1f, UiMotion.Rise * 0.5f);
         }
 
@@ -156,8 +153,8 @@ namespace Cyverse.Interaction
                 bool go = Input.GetKeyDown(KeyCode.Return) ||
                     Input.GetKeyDown(KeyCode.KeypadEnter) || Input.GetKeyDown(KeyCode.Space);
                 // On a finished machine, Enter/Space plays the round again.
-                if (go && CanPlayAgain) PlayAgain();
-                else if (GameInput.CancelDown || go) Close();
+                if (GameInput.CancelDown) Close();
+                else if (go) ContinueLesson();
                 return;
             }
             if (GameInput.CancelDown)
@@ -215,8 +212,33 @@ namespace Cyverse.Interaction
             }
 
             feedbackText.text = manager.LastFeedback;
-            feedbackText.color = new Color(1f, 0.48f, 0.34f);
+            feedbackText.color = UiTheme.Wrong;
+            SetWrongOption(optionIndex);
             RefreshMeter();
+        }
+
+        private void SetWrongOption(int index)
+        {
+            if (wrongOption >= 0) StyleOption(wrongOption, false);
+            wrongOption = index;
+            if (wrongOption >= 0) StyleOption(wrongOption, true);
+        }
+
+        private void StyleOption(int index, bool wrong)
+        {
+            Button row = optionButtons[index];
+            row.image.color = wrong ? Color.Lerp(UiTheme.Raised, UiTheme.Wrong, 0.12f) : UiTheme.Raised;
+            foreach (string name in BorderNames)
+                row.transform.Find(name).GetComponent<Image>().color = wrong ? UiTheme.Wrong : UiTheme.KeyBorder;
+            optionLabels[index].rectTransform.offsetMax = new Vector2(wrong ? -174f : -20f, 0f);
+            optionTags[index].gameObject.SetActive(wrong);
+        }
+
+        private void ContinueLesson()
+        {
+            if (!lessonOpen || Time.frameCount == roundEndedFrame) return;
+            if (CanPlayAgain) PlayAgain();
+            else Close();
         }
 
         /// <summary>Plays a finished machine's round again from its review
@@ -276,8 +298,8 @@ namespace Cyverse.Interaction
             panel.SetActive(true);
             ShowLesson(review: wasReplay);
             if (!wasReplay && finished != null && !finished.Skipped && finished.Tickets > 0)
-                feedbackText.text += $"\n\n<color=#FFC838><b>+{finished.Tickets} PRIZE TICKETS</b></color>";
-            UiMotion.PanelIn(panel, null, 0.985f);
+                feedbackText.text += $"\n\n<color=#{ColorUtility.ToHtmlStringRGB(UiTheme.Action)}><b>+{finished.Tickets} PRIZE TICKETS</b></color>";
+            UiMotion.PanelIn(panel, card, 0.985f);
         }
 
         /// <summary>Reopens a finished machine on its lesson card.</summary>
@@ -294,7 +316,7 @@ namespace Cyverse.Interaction
             panel.SetActive(true);
             Level4ExfiltrationMeter.Instance?.SetVisible(false);
             ShowLesson(review);
-            UiMotion.PanelIn(panel, null, 0.985f);
+            UiMotion.PanelIn(panel, card, 0.985f);
         }
 
         private void ShowLesson(bool review)
@@ -305,20 +327,21 @@ namespace Cyverse.Interaction
             lessonOpen = true;
             reviewing = review;
             SetLessonLayout(true);
-            titleText.text = scenario.title + (review ? "  //  REVIEW" : "  //  STAGE COMPLETE");
+            titleText.text = scenario.title;
+            progressText.text = review ? "Review" : "Stage complete";
             objectiveText.text = scenario.objective;
             situationText.text = scenario.situation;
             string move = scenario.options != null && scenario.correctOption >= 0 &&
                 scenario.correctOption < scenario.options.Length
                 ? scenario.options[scenario.correctOption] : string.Empty;
-            feedbackText.color = Color.white;
+            feedbackText.color = UiTheme.Text;
             feedbackText.text =
-                "<color=#4CE087><b>WHAT WORKED</b></color>\n" + move + "\n\n" +
-                "<color=#4CE087>" + scenario.successMessage + "</color>\n\n" +
-                "<color=#E5A823><b>THE DEFENSE THAT STOPS IT</b></color>\n" + scenario.lesson;
+                UiTheme.OutcomeText("<b>Correct answer</b>", true) + "\n" + move + "\n\n" +
+                UiTheme.OutcomeText(scenario.successMessage, true) + "\n\n" +
+                $"<color=#{ColorUtility.ToHtmlStringRGB(UiTheme.Info)}><b>The defense that stops it</b></color>\n" + scenario.lesson;
             string realCase = Level4CyberAttackContent.RealWorldCase(scenario.kind);
             if (!string.IsNullOrEmpty(realCase))
-                feedbackText.text += "\n\n<color=#5BC8FF><b>IT REALLY HAPPENED</b></color>\n" + realCase;
+                feedbackText.text += $"\n\n<color=#{ColorUtility.ToHtmlStringRGB(UiTheme.Info)}><b>It really happened</b></color>\n" + realCase;
             RefreshMeter();
         }
 
@@ -333,30 +356,29 @@ namespace Cyverse.Interaction
             {
                 if (lesson)
                 {
-                    SetRect(feedbackText.rectTransform, new Vector2(0f, 0f), new Vector2(1f, 1f),
-                        new Vector2(42f, 95f), new Vector2(-42f, -254f));
-                    feedbackText.alignment = TextAlignmentOptions.TopLeft;
-                    // The real-world case makes the card longer: shrink to fit
+                    SetRect(feedbackBox, Vector2.zero, Vector2.one,
+                        new Vector2(36f, 108f), new Vector2(-36f, -342f));
+                    feedbackText.alignment = TextAnchor.UpperLeft;
+                    // The real-world case makes the card longer: shrink a
+                    // little (never under the 18-unit readability floor)
                     // rather than run off the panel.
-                    feedbackText.enableAutoSizing = true;
-                    feedbackText.fontSizeMax = 19f;
-                    feedbackText.fontSizeMin = 14f;
+                    feedbackText.resizeTextForBestFit = true;
+                    feedbackText.resizeTextMinSize = 18;
+                    feedbackText.resizeTextMaxSize = Mathf.Max(18, feedbackText.fontSize);
                 }
                 else
                 {
-                    SetRect(feedbackText.rectTransform, new Vector2(0f, 0f), new Vector2(1f, 0f),
-                        new Vector2(42f, 95f), new Vector2(-42f, 145f));
-                    feedbackText.alignment = TextAlignmentOptions.MidlineLeft;
-                    feedbackText.enableAutoSizing = false;
-                    feedbackText.fontSize = 19f;
+                    SetRect(feedbackBox, Vector2.zero, new Vector2(1f, 0f),
+                        new Vector2(36f, 108f), new Vector2(-36f, 238f));
+                    feedbackText.alignment = TextAnchor.MiddleLeft;
+                    feedbackText.resizeTextForBestFit = false;
                 }
             }
-            if (controlsText != null)
-                controlsText.text = lesson
-                    ? (reviewing && HasRound
-                        ? "ENTER / SPACE PLAY AGAIN (PRACTICE)     ·     " + GameInput.CancelLabel + " CLOSE     ·     SYNTHETIC DATA ONLY"
-                        : "PRESS ENTER OR SPACE TO CONTINUE     ·     SYNTHETIC DATA ONLY")
-                    : "CLICK A CHOICE OR PRESS 1 / 2 / 3     ·     TAB CLOSE     ·     SYNTHETIC DATA ONLY";
+            controlsText.text = lesson ? "Synthetic data only" : "Click a choice or press 1–3 · Synthetic data only";
+            currentSegment.color = lesson ? UiTheme.Correct : UiTheme.Action;
+            continueButton.gameObject.SetActive(lesson);
+            continueButton.transform.Find("Label").GetComponent<Text>().text =
+                reviewing && HasRound ? "Play again" : "Continue";
         }
 
         public void CloseForManager()
@@ -406,115 +428,102 @@ namespace Cyverse.Interaction
 
             panel = new GameObject("CyberAttackChoicePanel", typeof(RectTransform), typeof(Image));
             panel.transform.SetParent(HudUI.Instance.Canvas.transform, false);
-            RectTransform panelRect = panel.GetComponent<RectTransform>();
-            panelRect.anchorMin = new Vector2(0.10f, 0.08f);
-            panelRect.anchorMax = new Vector2(0.90f, 0.92f);
-            panelRect.offsetMin = Vector2.zero;
-            panelRect.offsetMax = Vector2.zero;
-            HudUI.StylePanel(panel, new Color(0.025f, 0.018f, 0.035f, 0.985f), Accent);
+            SetRect((RectTransform)panel.transform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+            Color dim = UiTheme.Ground;
+            dim.a = UiTheme.DimAlpha;
+            panel.GetComponent<Image>().color = dim;
 
-            titleText = MakeText("Title", 26f, TextAlignmentOptions.TopLeft);
-            SetRect(titleText.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f),
-                new Vector2(36f, -82f), new Vector2(-130f, -28f));
-            titleText.color = Accent;
-            titleText.fontStyle = FontStyles.Bold;
-            titleText.enableAutoSizing = true;
-            titleText.fontSizeMin = 18f;
-            titleText.fontSizeMax = 26f;
-            titleText.enableWordWrapping = false;
+            card = (RectTransform)UiKit.Panel(panel.transform, "Card", 1f).transform;
+            card.anchorMin = card.anchorMax = new Vector2(0.5f, 0.5f);
+            card.sizeDelta = new Vector2(1200f, 850f);
 
-            Button close = MakeButton("Close", "TAB", new Color(0.12f, 0.10f, 0.15f, 1f));
-            SetRect(close.GetComponent<RectTransform>(), new Vector2(1f, 1f), new Vector2(1f, 1f),
-                new Vector2(-124f, -68f), new Vector2(-32f, -27f));
-            TMP_Text closeLabel = close.GetComponentInChildren<TMP_Text>();
-            closeLabel.alignment = TextAlignmentOptions.Center;
-            closeLabel.fontSize = 15f;
-            closeLabel.enableWordWrapping = false;
-            close.onClick.AddListener(() =>
-                GameplayActions.TryApply(this, GameplayAction.Cancel()));
+            MakeTopLabel("Header", "KNOWLEDGE CHECK · CONTROLLED SIMULATION",
+                UiTheme.TextRole.Label, UiTheme.Info, 24f, 54f, 220f);
+            progressText = MakeTopLabel("Progress", "", UiTheme.TextRole.Small, UiTheme.TextSecondary, 57f, 87f);
+            RectTransform progress = UiKit.Segments(card, StationIndex, StationIndex, manager.StationCount);
+            currentSegment = progress.GetChild(StationIndex).GetComponent<Image>();
+            SetRect(progress, new Vector2(0f, 1f), new Vector2(0f, 1f),
+                new Vector2(250f, -80f), new Vector2(472f, -72f));
 
-            objectiveText = MakeText("Objective", 20f, TextAlignmentOptions.TopLeft);
-            SetRect(objectiveText.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f),
-                new Vector2(38f, -132f), new Vector2(-38f, -88f));
-            objectiveText.color = new Color(0.78f, 0.90f, 0.96f);
+            Button close = UiKit.MakeButton(card, "Close", "Tab", false);
+            SetRect((RectTransform)close.transform, Vector2.one, Vector2.one,
+                new Vector2(-252f, -87f), new Vector2(-36f, -23f));
+            close.onClick.AddListener(() => GameplayActions.TryApply(this, GameplayAction.Cancel()));
 
-            situationText = MakeText("Situation", 19f, TextAlignmentOptions.TopLeft);
-            SetRect(situationText.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f),
-                new Vector2(42f, -230f), new Vector2(-42f, -142f));
-            situationText.color = Color.white;
+            titleText = MakeTopLabel("Title", "", UiTheme.TextRole.H2, UiTheme.Text, 108f, 158f);
+            objectiveText = MakeTopLabel("Objective", "", UiTheme.TextRole.Small, UiTheme.TextSecondary, 160f, 198f);
+            situationText = MakeTopLabel("Situation", "", UiTheme.TextRole.Body, UiTheme.Text, 202f, 330f);
 
             optionButtons = new Button[3];
+            optionLabels = new Text[optionButtons.Length];
+            optionTags = new Text[optionButtons.Length];
             for (int i = 0; i < optionButtons.Length; i++)
             {
-                Button choice = MakeButton("Option_" + i, "", new Color(0.055f, 0.07f, 0.10f, 1f));
+                Button choice = UiKit.MakeButton(card, "Answer", null, false);
+                choice.name = "Option_" + i;
+                choice.GetComponent<Image>().color = UiTheme.Raised;
+                UiMotion.AddPress(choice, row: true);
                 optionButtons[i] = choice;
-                const float choiceHeight = 68f;
-                float top = -254f - i * 80f;
-                SetRect(choice.GetComponent<RectTransform>(), new Vector2(0f, 1f), new Vector2(1f, 1f),
-                    new Vector2(40f, top - choiceHeight), new Vector2(-40f, top));
+                float top = -342f - i * 84f;
+                SetRect((RectTransform)choice.transform, new Vector2(0f, 1f), Vector2.one,
+                    new Vector2(36f, top - 72f), new Vector2(-36f, top));
+
+                RectTransform cap = UiKit.Keycap(choice.transform, (i + 1).ToString());
+                cap.anchorMin = cap.anchorMax = new Vector2(0f, 0.5f);
+                cap.pivot = new Vector2(0f, 0.5f);
+                cap.anchoredPosition = new Vector2(12f, 0f);
+
+                Text label = choice.transform.Find("Label").GetComponent<Text>();
+                UiTheme.Style(label, UiTheme.TextRole.Body);
+                SetRect(label.rectTransform, Vector2.zero, Vector2.one, new Vector2(72f, 0f), new Vector2(-20f, 0f));
+                optionLabels[i] = label;
+
+                Text tag = UiKit.Label(choice.transform, "Tag", "Your answer", UiTheme.TextRole.Small, TextAnchor.MiddleRight);
+                tag.color = UiTheme.Wrong;
+                tag.raycastTarget = false;
+                SetRect(tag.rectTransform, new Vector2(1f, 0f), Vector2.one,
+                    new Vector2(-162f, 0f), new Vector2(-18f, 0f));
+                tag.gameObject.SetActive(false);
+                optionTags[i] = tag;
                 int captured = i;
                 choice.onClick.AddListener(() => PlayerChoose(captured));
             }
 
-            feedbackText = MakeText("Feedback", 19f, TextAlignmentOptions.MidlineLeft);
-            SetRect(feedbackText.rectTransform, new Vector2(0f, 0f), new Vector2(1f, 0f),
-                new Vector2(42f, 95f), new Vector2(-42f, 145f));
-            feedbackText.color = new Color(0.72f, 0.86f, 0.92f);
+            Image info = UiKit.Panel(card, "Explanation", 1f);
+            info.color = UiTheme.Raised;
+            feedbackBox = (RectTransform)info.transform;
+            Text icon = UiKit.Label(feedbackBox, "InfoIcon", "i", UiTheme.TextRole.BodyStrong, TextAnchor.MiddleCenter);
+            icon.color = UiTheme.Info;
+            SetRect(icon.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f),
+                new Vector2(14f, -56f), new Vector2(56f, -14f));
+            feedbackText = UiKit.Label(feedbackBox, "Feedback", "", UiTheme.TextRole.Small, TextAnchor.UpperLeft);
+            SetRect(feedbackText.rectTransform, Vector2.zero, Vector2.one,
+                new Vector2(68f, 16f), new Vector2(-24f, -16f));
 
-            meterText = MakeText("Meter", 18f, TextAlignmentOptions.MidlineRight);
-            SetRect(meterText.rectTransform, new Vector2(0f, 0f), new Vector2(1f, 0f),
-                new Vector2(42f, 48f), new Vector2(-42f, 92f));
-            meterText.color = Gold;
+            meterText = UiKit.Label(card, "Meter", "", UiTheme.TextRole.Small, TextAnchor.MiddleLeft);
+            meterText.color = UiTheme.TextSecondary;
+            SetRect(meterText.rectTransform, Vector2.zero, new Vector2(1f, 0f),
+                new Vector2(36f, 57f), new Vector2(-330f, 96f));
 
-            TMP_Text controls = MakeText("Controls", 16f, TextAlignmentOptions.Center);
-            SetRect(controls.rectTransform, new Vector2(0f, 0f), new Vector2(1f, 0f),
-                new Vector2(42f, 12f), new Vector2(-42f, 43f));
-            controls.text = "CLICK A CHOICE OR PRESS 1 / 2 / 3     ·     TAB CLOSE     ·     SYNTHETIC DATA ONLY";
-            controlsText = controls;
-            controls.color = new Color(0.60f, 0.74f, 0.82f);
+            controlsText = UiKit.Label(card, "Controls", "", UiTheme.TextRole.Label, TextAnchor.MiddleLeft);
+            SetRect(controlsText.rectTransform, Vector2.zero, new Vector2(1f, 0f),
+                new Vector2(36f, 23f), new Vector2(-330f, 56f));
 
+            continueButton = UiKit.MakeButton(card, "Continue", "Enter", true);
+            SetRect((RectTransform)continueButton.transform, new Vector2(1f, 0f), new Vector2(1f, 0f),
+                new Vector2(-322f, 26f), new Vector2(-36f, 92f));
+            continueButton.onClick.AddListener(ContinueLesson);
             panel.SetActive(false);
         }
 
-        private TMP_Text MakeText(string name, float fontSize, TextAlignmentOptions alignment)
+        private Text MakeTopLabel(string name, string value, UiTheme.TextRole role, Color color,
+            float top, float bottom, float right = 36f)
         {
-            GameObject go = new GameObject(name, typeof(RectTransform), typeof(TextMeshProUGUI));
-            go.transform.SetParent(panel.transform, false);
-            TMP_Text text = go.GetComponent<TMP_Text>();
-            text.font = TMP_Settings.defaultFontAsset;
-            text.fontSize = fontSize;
-            text.alignment = alignment;
-            text.richText = true;
-            text.enableWordWrapping = true;
-            text.overflowMode = TextOverflowModes.Ellipsis;
-            return text;
-        }
-
-        private Button MakeButton(string name, string label, Color background)
-        {
-            GameObject go = new GameObject(name, typeof(RectTransform), typeof(Image), typeof(Button));
-            go.transform.SetParent(panel.transform, false);
-            Image image = go.GetComponent<Image>();
-            image.color = background;
-            Button button = go.GetComponent<Button>();
-            ColorBlock colors = button.colors;
-            colors.normalColor = Color.white;
-            colors.highlightedColor = new Color(1f, 0.78f, 0.64f);
-            colors.pressedColor = new Color(1f, 0.55f, 0.40f);
-            button.colors = colors;
-            UiMotion.AddPress(button, row: name.StartsWith("Option_"));
-
-            TMP_Text text = MakeText(name + "Label", 19f, TextAlignmentOptions.MidlineLeft);
-            text.transform.SetParent(go.transform, false);
-            text.text = label;
-            text.color = Color.white;
-            text.raycastTarget = false;
-            RectTransform rt = text.rectTransform;
-            rt.anchorMin = Vector2.zero;
-            rt.anchorMax = Vector2.one;
-            rt.offsetMin = new Vector2(18f, 5f);
-            rt.offsetMax = new Vector2(-18f, -5f);
-            return button;
+            Text label = UiKit.Label(card, name, value, role, TextAnchor.UpperLeft);
+            label.color = color;
+            SetRect(label.rectTransform, new Vector2(0f, 1f), Vector2.one,
+                new Vector2(36f, -bottom), new Vector2(-right, -top));
+            return label;
         }
 
         private static void SetRect(RectTransform rt, Vector2 anchorMin, Vector2 anchorMax,

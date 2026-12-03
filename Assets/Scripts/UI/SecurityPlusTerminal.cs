@@ -113,20 +113,20 @@ namespace Cyverse.UI
             titleText.text = "SECURITY+ PREP — CHOOSE A CATEGORY";
 
             var sb = new System.Text.StringBuilder();
-            sb.AppendLine("<color=#8FB8CC>NICE Workforce Framework categories — practice questions drawn from a shared CompTIA Security+ bank.</color>\n");
+            sb.AppendLine($"<color=#{Soft}>NICE Workforce Framework categories — practice questions drawn from a shared CompTIA Security+ bank.</color>\n");
             for (int i = 0; i < SecurityPlusContent.AllRoles.Length; i++)
             {
                 var role = SecurityPlusContent.AllRoles[i];
                 int count = SecurityPlusContent.For(role).Length;
                 float best = PlayerPrefs.GetFloat(BestKey(role), -1f);
-                string bestText = best >= 0f ? $"  <color=#E5A823>best {best:0}%</color>" : "";
-                sb.AppendLine($"<color=#5BC8FF><b>[{i + 1}]</b></color>  {SecurityPlusContent.DisplayName(role)}" +
-                              $"  <color=#607585>({count} questions)</color>{bestText}");
+                string bestText = best >= 0f ? $"  <color=#{Gold}>best {best:0}%</color>" : "";
+                sb.AppendLine($"<color=#{Key}><b>[{i + 1}]</b></color>  {SecurityPlusContent.DisplayName(role)}" +
+                              $"  <color=#{Quiet}>({count} questions)</color>{bestText}");
             }
             bodyText.text = sb.ToString();
             feedbackText.text = sessionAttempted > 0
-                ? $"<color=#8FB8CC>This session: {sessionCorrect}/{sessionAttempted} correct</color>"
-                : "<color=#607585>Tab to close</color>";
+                ? $"<color=#{Soft}>This session: {sessionCorrect}/{sessionAttempted} correct</color>"
+                : $"<color=#{Quiet}>Tab to close</color>";
         }
 
         private void HandleRolesInput()
@@ -171,8 +171,8 @@ namespace Cyverse.UI
             awaitingNext = false;
             if (bag == null || bag.Length == 0)
             {
-                bodyText.text = "<color=#FF8866>No questions in this category.</color>";
-                feedbackText.text = "<color=#607585>Tab for categories</color>";
+                bodyText.text = $"<color=#{Bad}>No questions in this category.</color>";
+                feedbackText.text = $"<color=#{Quiet}>Tab for categories</color>";
                 awaitingInput = false;
                 return;
             }
@@ -183,12 +183,12 @@ namespace Cyverse.UI
                               $"   ·   this session {sessionCorrect}/{sessionAttempted}";
 
             var sb = new System.Text.StringBuilder();
-            sb.AppendLine(Wrap(q.prompt, 74));
+            sb.AppendLine(Wrap(q.prompt, 80));
             sb.AppendLine();
             for (int i = 0; i < q.options.Length; i++)
-                sb.AppendLine($"<color=#5BC8FF><b>[{i + 1}]</b></color>  {q.options[i]}");
+                sb.AppendLine($"<color=#{Key}><b>[{i + 1}]</b></color>  {q.options[i]}");
             bodyText.text = sb.ToString();
-            feedbackText.text = "<color=#8FB8CC>Press 1-4 to answer   ·   Tab for categories</color>";
+            feedbackText.text = $"<color=#{Soft}>Press 1-4 to answer   ·   Tab for categories</color>";
             awaitingInput = true;
         }
 
@@ -213,26 +213,26 @@ namespace Cyverse.UI
             SaveBest(currentRole, sessionCorrect, sessionAttempted);
 
             var sb = new System.Text.StringBuilder();
-            sb.AppendLine(Wrap(q.prompt, 74));
+            sb.AppendLine(Wrap(q.prompt, 80));
             sb.AppendLine();
             for (int i = 0; i < q.options.Length; i++)
             {
-                string marker = i == q.correctIndex ? "<color=#4CE087>> </color>"
-                    : i == choice ? "<color=#FFB347>> </color>" : "   ";
-                sb.AppendLine($"{marker}<color=#5BC8FF><b>[{i + 1}]</b></color>  {q.options[i]}");
+                string marker = i == q.correctIndex ? $"<color=#{Good}>> </color>"
+                    : i == choice ? $"<color=#{Bad}>> </color>" : "   ";
+                sb.AppendLine($"{marker}<color=#{Key}><b>[{i + 1}]</b></color>  {q.options[i]}");
             }
             bodyText.text = sb.ToString();
 
             feedbackText.text = correct
-                ? $"<color=#4CE087><b>Correct.</b></color>  {q.concept}"
-                : $"<color=#FFB347><b>Not quite.</b></color>  Correct answer: {q.concept}";
+                ? $"<color=#{Good}><b>Correct.</b></color>  {q.concept}"
+                : $"<color=#{Bad}><b>Not quite.</b></color>  Correct answer: {q.concept}";
             if (Sfx.Instance != null) { if (correct) Sfx.Instance.PlayConfirm(); else Sfx.Instance.PlayDeny(); }
 
             cursor++;
             // The explanation stays until the player moves on (batch runs
             // keep the old short timer).
             if (Application.isBatchMode) { StartCoroutine(NextAfterDelay()); return; }
-            feedbackText.text += "\n<color=#8FB8CC>Press Enter or Space for the next question   ·   Tab for categories</color>";
+            feedbackText.text += $"\n<color=#{Soft}>Press Enter or Space for the next question   ·   Tab for categories</color>";
             awaitingNext = true;
             nextAt = Time.unscaledTime + 0.4f;
         }
@@ -245,6 +245,15 @@ namespace Cyverse.UI
             yield return new WaitForSecondsRealtime(1.8f);
             if (open && screen == Screen.Question) ShowQuestion();
         }
+
+        // Rich-text colours, from the theme.
+        private static string Hex(Color c) => ColorUtility.ToHtmlStringRGB(c);
+        private static readonly string Soft = Hex(UiTheme.TextSecondary);
+        private static readonly string Quiet = Hex(UiTheme.TextTertiary);
+        private static readonly string Gold = Hex(UiTheme.Action);
+        private static readonly string Key = Hex(UiTheme.Info);
+        private static readonly string Good = Hex(UiTheme.Correct);
+        private static readonly string Bad = Hex(UiTheme.Wrong);
 
         private const int MinAttemptsForBest = 5;
 
@@ -284,46 +293,36 @@ namespace Cyverse.UI
         private void Build()
         {
             var canvas = HudUI.Instance != null ? HudUI.Instance.Canvas.transform : null;
-            card = new GameObject("SecurityPlusCard", typeof(RectTransform), typeof(Image));
-            card.transform.SetParent(canvas, false);
+            card = UiKit.Panel(canvas, "SecurityPlusCard", 1f).gameObject;
             var rt = card.GetComponent<RectTransform>();
             rt.anchorMin = new Vector2(0.5f, 0.5f);
             rt.anchorMax = new Vector2(0.5f, 0.5f);
             rt.pivot = new Vector2(0.5f, 0.5f);
             rt.anchoredPosition = new Vector2(0, 20);
-            rt.sizeDelta = new Vector2(1020, 640);
-            HudUI.StylePanel(card, new Color(0.02f, 0.04f, 0.07f, 0.96f), new Color(0.62f, 0.45f, 0.95f));
+            rt.sizeDelta = new Vector2(1100, 760);
 
-            titleText = MakeText(card.transform, "Title", 28, TextAnchor.UpperCenter);
-            titleText.fontStyle = FontStyle.Bold;
-            titleText.color = new Color(0.72f, 0.58f, 1f);
+            titleText = MakeText(card.transform, "Title", UiTheme.TextRole.BodyStrong, TextAnchor.UpperCenter);
+            titleText.color = UiTheme.Info;
             var trt = titleText.rectTransform;
             trt.anchorMin = new Vector2(0, 1); trt.anchorMax = new Vector2(1, 1); trt.pivot = new Vector2(0.5f, 1);
-            trt.sizeDelta = new Vector2(-70, 44); trt.anchoredPosition = new Vector2(0, -20);
+            trt.sizeDelta = new Vector2(-70, 44); trt.anchoredPosition = new Vector2(0, -24);
 
-            bodyText = MakeText(card.transform, "Body", 23, TextAnchor.UpperLeft);
+            bodyText = MakeText(card.transform, "Body", UiTheme.TextRole.Small, TextAnchor.UpperLeft);
             var brt = bodyText.rectTransform;
             brt.anchorMin = new Vector2(0, 0); brt.anchorMax = new Vector2(1, 1);
-            brt.offsetMin = new Vector2(46, 78); brt.offsetMax = new Vector2(-46, -76);
+            brt.offsetMin = new Vector2(46, 130); brt.offsetMax = new Vector2(-46, -84);
 
-            feedbackText = MakeText(card.transform, "Feedback", 21, TextAnchor.MiddleCenter);
+            feedbackText = MakeText(card.transform, "Feedback", UiTheme.TextRole.Small, TextAnchor.MiddleCenter);
             var frt = feedbackText.rectTransform;
             frt.anchorMin = new Vector2(0, 0); frt.anchorMax = new Vector2(1, 0); frt.pivot = new Vector2(0.5f, 0);
-            frt.sizeDelta = new Vector2(-60, 64); frt.anchoredPosition = new Vector2(0, 14);
+            frt.sizeDelta = new Vector2(-60, 108); frt.anchoredPosition = new Vector2(0, 14);
 
             card.SetActive(false);
         }
 
-        private static Text MakeText(Transform parent, string name, int size, TextAnchor anchor)
+        private static Text MakeText(Transform parent, string name, UiTheme.TextRole role, TextAnchor anchor)
         {
-            var go = new GameObject(name, typeof(RectTransform));
-            go.transform.SetParent(parent, false);
-            var t = go.AddComponent<Text>();
-            t.font = HudUI.UIFont;
-            t.fontSize = size;
-            t.alignment = anchor;
-            t.color = Color.white;
-            t.supportRichText = true;
+            Text t = UiKit.Label(parent, name, string.Empty, role, anchor);
             t.horizontalOverflow = HorizontalWrapMode.Wrap;
             t.verticalOverflow = VerticalWrapMode.Overflow;
             return t;

@@ -85,18 +85,18 @@ namespace Cyverse.UI
 
             headerText.text = header;
             bodyText.text = body;
-            feedbackText.text = "<color=#8FB8CC>ENTER submit   ·   TAB step away</color>";
+            feedbackText.text = $"<color=#{Hex(UiTheme.TextSecondary)}>ENTER submit   ·   TAB step away</color>";
             card.SetActive(true);
             UiMotion.PanelIn(card);
             if (phone)
             {
-                feedbackText.text = "<color=#8FB8CC>TYPE YOUR SECRET PASSCODE\nENTER submit   ·   TAB step away</color>";
+                feedbackText.text = $"<color=#{Hex(UiTheme.TextSecondary)}>TYPE YOUR SECRET PASSCODE\nENTER submit   ·   TAB step away</color>";
                 // The card can cover the in-world phone, so its own phone
                 // panel always shows the code too; the in-world phone lights up
                 // with it as well.
                 phonePanel.SetActive(true);
                 phoneCodeText.text = expectedAnswer;
-                phoneStatusText.text = "<color=#8FB8CC>STARTER PASSCODE  ·  SPARTAN</color>";
+                phoneStatusText.text = $"<color=#{Hex(UiTheme.TextSecondary)}>STARTER PASSCODE  ·  SPARTAN</color>";
                 phoneUi.RefreshClock();
                 phoneRect.anchoredPosition = PhoneHidden;
                 phoneSlideRoutine = StartCoroutine(SlideInPhone());
@@ -104,7 +104,7 @@ namespace Cyverse.UI
                 if (diegetic != null)
                 {
                     diegetic.ShowCode(expectedAnswer);
-                    diegetic.SetStatus("<color=#8FB8CC>STARTER PASSCODE  ·  SPARTAN</color>");
+                    diegetic.SetStatus($"<color=#{Hex(UiTheme.TextSecondary)}>STARTER PASSCODE  ·  SPARTAN</color>");
                 }
             }
             else
@@ -191,8 +191,8 @@ namespace Cyverse.UI
             bool correct = string.Equals(typed.Trim(), answer.Trim(), StringComparison.OrdinalIgnoreCase);
             if (correct)
             {
-                feedbackText.text = "<color=#4CE087><b>VERIFIED</b></color>";
-                if (phoneMode) SetPhoneStatus("<color=#4CE087>CODE ACCEPTED</color>");
+                feedbackText.text = $"<color=#{Hex(UiTheme.Correct)}><b>VERIFIED</b></color>";
+                if (phoneMode) SetPhoneStatus($"<color=#{Hex(UiTheme.Correct)}>CODE ACCEPTED</color>");
                 if (Sfx.Instance != null) Sfx.Instance.PlayConfirm();
                 closing = true;
                 StartCoroutine(CloseSoon());
@@ -202,8 +202,8 @@ namespace Cyverse.UI
                 typed = "";
                 RefreshInput();
                 feedbackText.text = phoneMode
-                    ? "<color=#FF8866><b>CODE DOESN'T MATCH</b></color>   Check the code on your phone and type it again."
-                    : "<color=#FF8866><b>NOT RECOGNIZED</b></color>   Copy it exactly, including symbols.";
+                    ? $"<color=#{Hex(UiTheme.Wrong)}><b>CODE DOESN'T MATCH</b></color>   Check the code on your phone and type it again."
+                    : $"<color=#{Hex(UiTheme.Wrong)}><b>NOT RECOGNIZED</b></color>   Copy it exactly, including symbols.";
                 if (Sfx.Instance != null) Sfx.Instance.PlayDeny();
             }
         }
@@ -239,10 +239,12 @@ namespace Cyverse.UI
             modal?.Close();
         }
 
+        private static readonly string InfoHex = Hex(UiTheme.Info);
+
         private void RefreshInput()
         {
             bool blink = Mathf.Sin(Time.unscaledTime * 6f) > 0f;
-            inputLine.text = $">  <color=#5BC8FF>{typed}{(blink ? "_" : " ")}</color>";
+            inputLine.text = $">  <color=#{InfoHex}>{typed}{(blink ? "_" : " ")}</color>";
         }
 
         // The phone slides up into place beside the card.
@@ -274,41 +276,50 @@ namespace Cyverse.UI
 
         // ---- Construction ----------------------------------------------------
 
+        private static string Hex(Color c) => ColorUtility.ToHtmlStringRGB(c);
+
         private void Build()
         {
             var canvas = HudUI.Instance != null ? HudUI.Instance.Canvas.transform : null;
-            card = new GameObject("TypingCard", typeof(RectTransform), typeof(Image));
-            card.transform.SetParent(canvas, false);
+            card = UiKit.Panel(canvas, "TypingCard", 1f).gameObject;
             var rt = card.GetComponent<RectTransform>();
             rt.anchorMin = new Vector2(0.5f, 0.5f);
             rt.anchorMax = new Vector2(0.5f, 0.5f);
             rt.pivot = new Vector2(0.5f, 0.5f);
             rt.anchoredPosition = new Vector2(0, 40);
-            rt.sizeDelta = new Vector2(920, 400);
-            HudUI.StylePanel(card, new Color(0.02f, 0.04f, 0.07f, 0.95f), HudUI.Accent);
+            rt.sizeDelta = new Vector2(960, 460);
 
-            headerText = MakeText(card.transform, "Header", 30, TextAnchor.UpperCenter);
-            headerText.fontStyle = FontStyle.Bold;
-            headerText.color = HudUI.Accent;
+            headerText = MakeText(card.transform, "Header", UiTheme.TextRole.H2, TextAnchor.UpperCenter);
             var hrt = headerText.rectTransform;
             hrt.anchorMin = new Vector2(0, 1); hrt.anchorMax = new Vector2(1, 1); hrt.pivot = new Vector2(0.5f, 1);
-            hrt.sizeDelta = new Vector2(0, 46); hrt.anchoredPosition = new Vector2(0, -20);
+            hrt.sizeDelta = new Vector2(0, 50); hrt.anchoredPosition = new Vector2(0, -22);
 
-            bodyText = MakeText(card.transform, "Body", 24, TextAnchor.UpperLeft);
+            bodyText = MakeText(card.transform, "Body", UiTheme.TextRole.Body, TextAnchor.UpperLeft);
+            bodyText.color = UiTheme.TextSecondary;
             bodyRect = bodyText.rectTransform;
             bodyRect.anchorMin = new Vector2(0, 0); bodyRect.anchorMax = new Vector2(1, 1);
-            bodyRect.offsetMin = new Vector2(46, 150); bodyRect.offsetMax = new Vector2(-46, -76);
+            bodyRect.offsetMin = new Vector2(46, 190); bodyRect.offsetMax = new Vector2(-46, -84);
 
-            inputLine = MakeText(card.transform, "Input", 28, TextAnchor.MiddleLeft);
-            inputLine.fontStyle = FontStyle.Bold;
+            // The typed answer sits in a Raised field with the 2 px Action focus outline.
+            var field = new GameObject("InputField", typeof(RectTransform), typeof(Image));
+            field.transform.SetParent(card.transform, false);
+            field.GetComponent<Image>().color = UiTheme.Raised;
+            field.GetComponent<Image>().raycastTarget = false;
+            UiKit.Border(field, UiTheme.Action, 3f);
+            var frt0 = (RectTransform)field.transform;
+            frt0.anchorMin = new Vector2(0, 0); frt0.anchorMax = new Vector2(1, 0); frt0.pivot = new Vector2(0.5f, 0);
+            frt0.sizeDelta = new Vector2(-92, 62); frt0.anchoredPosition = new Vector2(0, 118);
+
+            inputLine = MakeText(field.transform, "Input", UiTheme.TextRole.Mono, TextAnchor.MiddleLeft);
+            inputLine.fontSize = UiTheme.Size(UiTheme.TextRole.Body);
             var irt = inputLine.rectTransform;
-            irt.anchorMin = new Vector2(0, 0); irt.anchorMax = new Vector2(1, 0); irt.pivot = new Vector2(0.5f, 0);
-            irt.sizeDelta = new Vector2(-92, 46); irt.anchoredPosition = new Vector2(0, 84);
+            irt.anchorMin = Vector2.zero; irt.anchorMax = Vector2.one;
+            irt.offsetMin = new Vector2(UiTheme.Unit * 1.5f, 0); irt.offsetMax = new Vector2(-UiTheme.Unit, 0);
 
-            feedbackText = MakeText(card.transform, "Feedback", 22, TextAnchor.MiddleCenter);
+            feedbackText = MakeText(card.transform, "Feedback", UiTheme.TextRole.Small, TextAnchor.MiddleCenter);
             feedbackRect = feedbackText.rectTransform;
             feedbackRect.anchorMin = new Vector2(0, 0); feedbackRect.anchorMax = new Vector2(1, 0); feedbackRect.pivot = new Vector2(0.5f, 0);
-            feedbackRect.sizeDelta = new Vector2(-60, 60); feedbackRect.anchoredPosition = new Vector2(0, 14);
+            feedbackRect.sizeDelta = new Vector2(-60, 92); feedbackRect.anchoredPosition = new Vector2(0, 14);
 
             BuildPhonePanel();
 
@@ -332,16 +343,9 @@ namespace Cyverse.UI
             phonePanel.SetActive(false);
         }
 
-        private static Text MakeText(Transform parent, string name, int size, TextAnchor anchor)
+        private static Text MakeText(Transform parent, string name, UiTheme.TextRole role, TextAnchor anchor)
         {
-            var go = new GameObject(name, typeof(RectTransform));
-            go.transform.SetParent(parent, false);
-            var t = go.AddComponent<Text>();
-            t.font = HudUI.UIFont;
-            t.fontSize = size;
-            t.alignment = anchor;
-            t.color = Color.white;
-            t.supportRichText = true;
+            Text t = UiKit.Label(parent, name, string.Empty, role, anchor);
             t.horizontalOverflow = HorizontalWrapMode.Wrap;
             t.verticalOverflow = VerticalWrapMode.Overflow;
             return t;

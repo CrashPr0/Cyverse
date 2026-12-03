@@ -630,6 +630,33 @@ editor and desktop builds TTS is unavailable and silently skipped.
 Captions cover all narration, the menu is keyboard-navigable, and opening it
 pauses the game. Reduce Motion uses a global shader float `_CyMotion`.
 
+### UI theme
+
+Every screen-space panel takes its look from two files in
+`Assets/Scripts/UI/`:
+
+- `UiTheme` holds the colour tokens (Ground, Surface, Raised, Hairline,
+  Text, Action, Info, Correct, Wrong and the level tags), the type roles
+  (`TextRole` with `Size` and `FontFor`), and the grid (`Unit` is 12, the
+  safe margin is 72). The values come from
+  `Docs/superpowers/specs/2026-12-02-ui-remaster-signal-design.md`.
+- `UiKit` builds the shared pieces: `Panel` (a square Surface panel with a
+  hairline border), `Keycap`, `MakeButton`, `Segments` and `Label`.
+
+To build a panel, create it with `UiKit.Panel`, add text with
+`UiKit.Label(parent, name, text, role, anchor)` and take every colour from
+`UiTheme`. Do not write `new Color(...)` for UI; the only exceptions are
+world-space or animation colours, each with a comment saying why.
+
+Two rules apply to every screen-space panel:
+
+1. No text renders below 18 canvas units (the `Label` role is the smallest).
+   `UiReadability.AssertReadable` in `Assets/Tests/PlayMode` checks this and
+   the safe margin; add a test like `UiSweepReadabilityTests` for a new panel.
+2. Corners are square on every box. Only keycaps have a 3 px look. The
+   diegetic phone and the Level 4 arcade rounds are game art and keep their
+   own style.
+
 ## Extending Level 0
 
 - **Edit the narration:** all copy lives in `Level/Level0Content.cs`.

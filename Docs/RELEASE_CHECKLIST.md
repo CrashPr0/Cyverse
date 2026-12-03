@@ -127,6 +127,13 @@ lock and fullscreen behaviour, and a full hands-on playthrough of each level.
       request that touches `Assets/` proves the PR Checks half; the deploy
       half runs on the next merge.
 
+- [x] **UI remaster ("Signal").** One theme (`UiTheme`, `UiKit`) for the
+      title, HUD, knowledge check, settings, level recap, glossary, controls
+      card, dialogs, task list, certificate and study terminals: square
+      panels, Space Grotesk / Inter / JetBrains Mono, nothing under 18
+      canvas units, 72-unit safe margin. Gameplay is unchanged.
+      `UiSweepReadabilityTests` guards the last group of panels.
+
 ## Visual pass (2026-11-16)
 
 Sources: the deployed web build (`0111162`) in headless Chromium, entering

@@ -67,28 +67,27 @@ namespace Cyverse.Player
 
         void Update()
         {
-            // Still apply gravity while movement is paused so the player
-            // doesn't hover, but ignore movement and look input. A spoken
-            // conversation no longer pauses it (GameState.MovementLocked).
+            if (GameState.CanLook)
+            {
+                // Browsers require a click to re-acquire pointer lock.
+                if (Cursor.lockState != CursorLockMode.Locked && Input.GetMouseButtonDown(0))
+                    LockCursor(true);
+                HandleLook();
+            }
+
+            // Keep gravity active while walking is suspended.
             if (GameState.MovementLocked)
             {
                 ApplyGravityOnly();
                 return;
             }
 
-            // Re-acquire pointer lock after a focus loss or (for WebGL) the
-            // first click — browsers/editor only grant lock after a user gesture,
-            // so until then the OS cursor is visible and roams over the HUD.
-            if (Cursor.lockState != CursorLockMode.Locked && Input.GetMouseButtonDown(0))
-                LockCursor(true);
-
-            HandleLook();
             HandleMove();
         }
 
         void OnApplicationFocus(bool hasFocus)
         {
-            if (hasFocus && !GameState.MovementLocked) LockCursor(true);
+            if (hasFocus && GameState.CanLook) LockCursor(true);
         }
 
         private void HandleLook()

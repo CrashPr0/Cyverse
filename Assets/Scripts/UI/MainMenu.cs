@@ -8,8 +8,9 @@ using Cyverse.Settings;
 namespace Cyverse.UI
 {
     /// <summary>
-    /// Title screen shown before the level begins: game title, subtitle, and a
-    /// pulsing "Press ENTER" prompt over a full-screen backdrop. Movement and
+    /// Title screen shown before the level begins, in the Signal look: a left
+    /// column with the title, callsign field and Start button, the four level
+    /// cards and key hints, over a dimmed scene. Movement and
     /// interaction are held by a title modal until dismissed, then the
     /// provided callback starts the intro. Esc still opens Settings on top.
     /// </summary>
@@ -21,9 +22,13 @@ namespace Cyverse.UI
         public static bool Active { get; private set; }
 
         private GameObject panel;
-        private Text promptText;
         private Text callsignText;
-        private Text subtitleText, blurbText, noteText;
+        // The rail runs from the left edge past the 840-wide column at x = 120.
+        private const float RailWidth = 1080f;
+        private const float RailAlpha = 0.82f;
+        private const string DefaultHelper =
+            "Type to change it. Progress resets when the page reloads, so play in one sitting.";
+        private Text subtitleText, blurbText, noteText, startLabel;
         private Action onBegin;
 
         private string callsignBuffer;
@@ -48,8 +53,9 @@ namespace Cyverse.UI
             {
                 if (subtitle != null && subtitleText != null) subtitleText.text = subtitle;
                 if (blurb != null && blurbText != null) blurbText.text = blurb;
-                if (prompt != null && promptText != null) promptText.text = prompt;
-                if (noteText != null) noteText.text = note ?? string.Empty;
+                if (noteText != null)
+                    noteText.text = string.IsNullOrEmpty(note) ? DefaultHelper : note;
+                if (startLabel != null) startLabel.text = StartLabelFrom(prompt);
             }
             if (panel == null)
             {
@@ -58,7 +64,11 @@ namespace Cyverse.UI
                 begin?.Invoke();
                 return;
             }
-            if (!ModalSession.TryOpen(this, ModalSession.Channel.Title, out modal)) return;
+            // Release the pointer while the title is up: a locked (or lock-pending)
+            // cursor turns the first browser click into a pointer-lock grab, so the
+            // Start button would never see it. Closing the lease restores the lock.
+            if (!ModalSession.TryOpen(this, ModalSession.Channel.Title, out modal,
+                    releaseCursor: true)) return;
             onBegin = begin;
 
             // Pre-fill from the last session (or the script's default), but
@@ -78,24 +88,40 @@ namespace Cyverse.UI
             float delay = 0.08f;
             foreach (Transform line in panel.transform)
             {
+                if (line.name == "Rail") continue; // the backing fades with the panel
                 UiMotion.Reveal(line.gameObject, delay, UiMotion.Rise, UiMotion.Slow);
                 delay += UiMotion.Step * 1.5f;
             }
+        }
+
+        /// <summary>The prompt without a leading "[ KEY ]" hint ("[ ENTER ]  Start" is
+        /// "Start"); "Start" when nothing is left.</summary>
+        private static string StartLabelFrom(string prompt)
+        {
+            string text = prompt == null ? "" : prompt.Trim();
+            if (text.StartsWith("["))
+            {
+                int close = text.IndexOf(']');
+                if (close >= 0) text = text.Substring(close + 1).Trim();
+            }
+            return text.Length == 0 ? "Start" : text;
         }
 
         void Update()
         {
             if (!Active || GameState.MenuOpen) return;
 
-            HandleCallsignInput();
-
-            // Gentle prompt pulse (skipped under Reduce Motion).
-            if (promptText != null && !AccessibilitySettings.ReduceMotion)
+            // The player controller's Start() locks the pointer, and it can run
+            // after the title opened. Unity UI ignores a locked pointer, so keep
+            // it free while the title shows; the controller re-locks on the
+            // first click once play begins.
+            if (Cursor.lockState != CursorLockMode.None || !Cursor.visible)
             {
-                var c = promptText.color;
-                c.a = 0.7f + 0.3f * Mathf.Sin(Time.unscaledTime * 2.4f);
-                promptText.color = c;
+                Cursor.lockState = CursorLockMode.None;
+                Cursor.visible = true;
             }
+
+            HandleCallsignInput();
 
             if (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter))
                 Dismiss();
@@ -132,7 +158,7 @@ namespace Cyverse.UI
             if (callsignText == null) return;
             string shown = string.IsNullOrEmpty(callsignBuffer) ? "" : callsignBuffer;
             bool blinkOn = AccessibilitySettings.ReduceMotion || Mathf.Sin(Time.unscaledTime * 6f) > 0f;
-            callsignText.text = $"CALLSIGN:  <color=#5BC8FF>{shown}{(blinkOn ? "_" : " ")}</color>";
+            callsignText.text = shown + (blinkOn ? "_" : " ");
         }
 
         private void Dismiss()
@@ -171,59 +197,184 @@ namespace Cyverse.UI
             prt.anchorMax = Vector2.one;
             prt.offsetMin = Vector2.zero;
             prt.offsetMax = Vector2.zero;
-            panel.GetComponent<Image>().color = new Color(0.008f, 0.016f, 0.035f, 0.97f);
+            // The live 3D scene sits behind the title, so dim it at the modal
+            // strength and back the text column with a near-opaque rail; at 55%
+            // the hub's status-board text read through the column.
+            Color ground = UiTheme.Ground;
+            ground.a = UiTheme.DimAlpha;
+            panel.GetComponent<Image>().color = ground;
 
-            var title = MakeText("Title", "CYVERSE", 110, FontStyle.Bold, HudUI.Accent, new Vector2(0, 170));
-            HudUI.AddOutline(title);
+            var rail = new GameObject("Rail", typeof(RectTransform), typeof(Image));
+            rail.transform.SetParent(panel.transform, false);
+            var rrt = (RectTransform)rail.transform;
+            rrt.anchorMin = Vector2.zero;
+            rrt.anchorMax = new Vector2(0f, 1f);
+            rrt.pivot = new Vector2(0f, 0.5f);
+            rrt.sizeDelta = new Vector2(RailWidth, 0f);
+            Color railColor = UiTheme.Ground;
+            railColor.a = RailAlpha;
+            var railImage = rail.GetComponent<Image>();
+            railImage.color = railColor;
+            railImage.raycastTarget = false;
+            var edge = new GameObject("Border_R", typeof(RectTransform), typeof(Image));
+            edge.transform.SetParent(rail.transform, false);
+            var ert = (RectTransform)edge.transform;
+            ert.anchorMin = new Vector2(1f, 0f);
+            ert.anchorMax = Vector2.one;
+            ert.pivot = new Vector2(1f, 0.5f);
+            ert.sizeDelta = new Vector2(1.5f, 0f);
+            var edgeImage = edge.GetComponent<Image>();
+            edgeImage.color = UiTheme.Hairline;
+            edgeImage.raycastTarget = false;
 
-            subtitleText = MakeText("Subtitle", "Orientation", 30, FontStyle.Normal,
-                new Color(0.85f, 0.92f, 1f), new Vector2(0, 95));
+            // Left column, vertically centred; the layout sizes it to its content.
+            var column = new GameObject("Column", typeof(RectTransform), typeof(VerticalLayoutGroup),
+                typeof(ContentSizeFitter));
+            column.transform.SetParent(panel.transform, false);
+            var crt = (RectTransform)column.transform;
+            crt.anchorMin = crt.anchorMax = new Vector2(0f, 0.5f);
+            crt.pivot = new Vector2(0f, 0.5f);
+            crt.anchoredPosition = new Vector2(120f, 0f);
+            crt.sizeDelta = new Vector2(840f, 0f);
+            var vlg = column.GetComponent<VerticalLayoutGroup>();
+            vlg.spacing = UiTheme.Unit;
+            vlg.childControlWidth = vlg.childControlHeight = true;
+            vlg.childForceExpandWidth = true;
+            vlg.childForceExpandHeight = false;
+            column.GetComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
 
-            blurbText = MakeText("Blurb",
+            Transform col = column.transform;
+            ColumnLabel(col, "Credit", "San José State University  ·  CyberVerse Project",
+                UiTheme.TextRole.Label, UiTheme.TextSecondary);
+
+            // The logo is the one place above the type scale: Display x1.5.
+            var title = UiKit.Label(col, "Title", "Cy<color=#" + ColorUtility.ToHtmlStringRGB(UiTheme.Action) + ">Verse</color>",
+                UiTheme.TextRole.Display, TextAnchor.MiddleLeft);
+            title.fontSize = Mathf.RoundToInt(UiTheme.Size(UiTheme.TextRole.Display) * 1.5f);
+
+            subtitleText = ColumnLabel(col, "Subtitle", "Orientation",
+                UiTheme.TextRole.BodyStrong, UiTheme.Info);
+            blurbText = ColumnLabel(col, "Blurb",
                 "Learn Identification & Access Management, the CIA Triad,\nand the NICE workforce roles — then authenticate to join CyberVerse.",
-                22, FontStyle.Normal, new Color(0.55f, 0.65f, 0.78f), new Vector2(0, 40));
+                UiTheme.TextRole.Body, new Color32(0xC5, 0xD0, 0xE0, 0xFF));
 
-            callsignText = MakeText("Callsign", "CALLSIGN:  CY95192", 30, FontStyle.Bold,
-                Color.white, new Vector2(0, -35));
-            HudUI.AddOutline(callsignText);
-            MakeText("CallsignHint", "Type to choose your callsign", 16, FontStyle.Normal,
-                new Color(0.45f, 0.55f, 0.68f), new Vector2(0, -68));
+            Spacer(col, UiTheme.Unit);
+            ColumnLabel(col, "CallsignLabel", "YOUR CALLSIGN", UiTheme.TextRole.Label, UiTheme.TextSecondary);
 
-            promptText = MakeText("Prompt", "[ ENTER ]  Begin Orientation", 32, FontStyle.Bold,
-                new Color(0.90f, 0.66f, 0.14f), new Vector2(0, -125)); // Spartan gold
-            HudUI.AddOutline(promptText);
+            // Callsign field (Action border, the focused look) beside the Start button.
+            var row = new GameObject("CallsignRow", typeof(RectTransform), typeof(HorizontalLayoutGroup),
+                typeof(LayoutElement));
+            row.transform.SetParent(col, false);
+            var hlg = row.GetComponent<HorizontalLayoutGroup>();
+            hlg.spacing = UiTheme.Unit;
+            hlg.childControlWidth = hlg.childControlHeight = true;
+            hlg.childForceExpandWidth = hlg.childForceExpandHeight = false;
+            row.GetComponent<LayoutElement>().preferredHeight = 78f;
 
-            MakeText("Hint", "In-game:   WASD move   ·   Mouse look   ·   E interact   ·   G glossary   ·   Esc settings",
-                20, FontStyle.Normal, new Color(0.45f, 0.55f, 0.68f), new Vector2(0, -185));
+            Image box = UiKit.Panel(row.transform, "CallsignBox", 1f);
+            UiKit.Border(box.gameObject, UiTheme.Action, 3f);
+            var boxLe = box.gameObject.AddComponent<LayoutElement>();
+            boxLe.flexibleWidth = 1f;
+            boxLe.preferredHeight = 78f;
+            callsignText = UiKit.Label(box.transform, "Callsign", "CY95192",
+                UiTheme.TextRole.Mono, TextAnchor.MiddleLeft);
+            callsignText.fontSize = 30;
+            var cr = callsignText.rectTransform;
+            cr.anchorMin = Vector2.zero;
+            cr.anchorMax = Vector2.one;
+            cr.offsetMin = new Vector2(UiTheme.Unit * 2f, 0f);
+            cr.offsetMax = new Vector2(-UiTheme.Unit * 2f, 0f);
 
-            noteText = MakeText("Note", "", 18, FontStyle.Normal,
-                new Color(0.80f, 0.70f, 0.45f), new Vector2(0, -235));
+            // Enter or a click starts the run (same guard as Update()).
+            Button start = UiKit.MakeButton(row.transform, "Start", "Enter", primary: true);
+            var startLe = start.gameObject.AddComponent<LayoutElement>();
+            startLe.preferredWidth = 280f;
+            startLe.preferredHeight = 78f;
+            startLabel = start.transform.Find("Label").GetComponent<Text>();
+            start.onClick.AddListener(() => { if (Active && !GameState.MenuOpen) Dismiss(); });
+            ModalSession.EnsureEventSystem();
 
-            MakeText("Credit", "San José State University  ·  CyberVerse Project",
-                18, FontStyle.Normal, new Color(0.40f, 0.48f, 0.60f), new Vector2(0, -300));
+            noteText = ColumnLabel(col, "CallsignHint", DefaultHelper,
+                UiTheme.TextRole.Small, UiTheme.TextSecondary);
+
+            Spacer(col, UiTheme.Unit);
+            BuildLevelCards(col);
+            BuildKeyHints();
 
             panel.SetActive(false);
         }
 
-        private Text MakeText(string name, string text, int size, FontStyle style, Color color, Vector2 anchoredPos)
+        private static Text ColumnLabel(Transform parent, string name, string text,
+            UiTheme.TextRole role, Color color)
         {
-            var go = new GameObject(name, typeof(RectTransform));
-            go.transform.SetParent(panel.transform, false);
-            var t = go.AddComponent<Text>();
-            t.font = HudUI.UIFont;
-            t.fontSize = size;
-            t.fontStyle = style;
-            t.alignment = TextAnchor.MiddleCenter;
+            var t = UiKit.Label(parent, name, text, role, TextAnchor.MiddleLeft);
             t.color = color;
-            t.supportRichText = true;
-            t.text = text;
-            var rt = t.rectTransform;
-            rt.anchorMin = new Vector2(0.5f, 0.5f);
-            rt.anchorMax = new Vector2(0.5f, 0.5f);
-            rt.pivot = new Vector2(0.5f, 0.5f);
-            rt.anchoredPosition = anchoredPos;
-            rt.sizeDelta = new Vector2(1600, size * 2.4f);
             return t;
+        }
+
+        private static LayoutElement Spacer(Transform parent, float size)
+        {
+            var go = new GameObject("Spacer", typeof(RectTransform), typeof(LayoutElement));
+            go.transform.SetParent(parent, false);
+            var le = go.GetComponent<LayoutElement>();
+            le.preferredHeight = size;
+            le.preferredWidth = size;
+            return le;
+        }
+
+        private static void BuildLevelCards(Transform parent)
+        {
+            string[] names = { "Identity & Access", "Cyber Defense", "Digital Forensics", "Cyber Attack" };
+            var row = new GameObject("LevelCards", typeof(RectTransform), typeof(HorizontalLayoutGroup));
+            row.transform.SetParent(parent, false);
+            var hlg = row.GetComponent<HorizontalLayoutGroup>();
+            hlg.spacing = UiTheme.Unit;
+            hlg.childControlWidth = hlg.childControlHeight = true;
+            hlg.childForceExpandWidth = hlg.childForceExpandHeight = true;
+
+            for (int i = 0; i < names.Length; i++)
+            {
+                Image card = UiKit.Panel(row.transform, "LevelCard_" + (i + 1));
+                var v = card.gameObject.AddComponent<VerticalLayoutGroup>();
+                v.padding = new RectOffset(18, 18, 14, 14);
+                v.spacing = 4f;
+                v.childControlWidth = v.childControlHeight = true;
+                v.childForceExpandWidth = true;
+                v.childForceExpandHeight = false;
+                ColumnLabel(card.transform, "Tag", "LEVEL " + (i + 1), UiTheme.TextRole.Label,
+                    UiTheme.LevelTag(i + 1));
+                ColumnLabel(card.transform, "Name", names[i], UiTheme.TextRole.Small, UiTheme.Text);
+            }
+        }
+
+        private void BuildKeyHints()
+        {
+            var row = new GameObject("KeyHints", typeof(RectTransform), typeof(HorizontalLayoutGroup),
+                typeof(ContentSizeFitter));
+            row.transform.SetParent(panel.transform, false);
+            var rt = (RectTransform)row.transform;
+            rt.anchorMin = rt.anchorMax = Vector2.zero;
+            rt.pivot = Vector2.zero;
+            rt.anchoredPosition = new Vector2(120f, 72f);
+            var hlg = row.GetComponent<HorizontalLayoutGroup>();
+            hlg.spacing = UiTheme.Unit;
+            hlg.childAlignment = TextAnchor.MiddleLeft;
+            hlg.childControlWidth = hlg.childControlHeight = true;
+            hlg.childForceExpandWidth = hlg.childForceExpandHeight = false;
+            var fit = row.GetComponent<ContentSizeFitter>();
+            fit.horizontalFit = fit.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+
+            string[,] hints = { { "WASD", "Move" }, { "E", "Interact" }, { "G", "Glossary" }, { "Esc", "Settings" } };
+            for (int i = 0; i < hints.GetLength(0); i++)
+            {
+                RectTransform cap = UiKit.Keycap(row.transform, hints[i, 0]);
+                var le = cap.gameObject.AddComponent<LayoutElement>();
+                le.preferredWidth = cap.sizeDelta.x;
+                le.preferredHeight = cap.sizeDelta.y;
+                ColumnLabel(row.transform, "HintLabel_" + hints[i, 1], hints[i, 1],
+                    UiTheme.TextRole.Small, UiTheme.TextSecondary);
+                if (i < hints.GetLength(0) - 1) Spacer(row.transform, UiTheme.Unit * 2f);
+            }
         }
     }
 }
