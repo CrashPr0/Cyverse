@@ -135,7 +135,15 @@ namespace Cyverse.UI
             sb.AppendLine($"Best Streak:  {ScoreSystem.BestStreak} correct in a row");
             sb.AppendLine();
             sb.AppendLine($"Knowledge Check:  {quizCorrect} / {quizTotal} correct");
-            sb.AppendLine($"Time:  {m}:{s:00}");
+            // Score ranking on this computer (RunBoard), with the fastest time.
+            string board = (canReload ? scene.name : "level") + (Core.HardMode.Active ? "_hard" : string.Empty);
+            RunBoard.Placing placing = RunBoard.Record(board, score, seconds);
+            LastPlacing = placing;
+            string fastest = placing.Runs <= 1 ? string.Empty
+                : placing.FastestIsThisRun ? "   <color=#E5A823><b>FASTEST HERE!</b></color>"
+                : $"   <size=20><color=#8FB8CC>fastest here {RunBoard.Clock(placing.FastestSeconds)}</color></size>";
+            sb.AppendLine($"Time:  {m}:{s:00}{fastest}");
+            sb.AppendLine(RunBoard.Describe(placing));
             if (!string.IsNullOrEmpty(nextMissionText))
             {
                 sb.AppendLine();
@@ -308,6 +316,9 @@ namespace Cyverse.UI
         /// "_hard" for a Hard copy.</summary>
         public const string BestKeyPrefix = "cv_best_";
 
+        /// <summary>Where the last shown run placed on this computer's board.</summary>
+        public static RunBoard.Placing LastPlacing { get; private set; }
+
         private void Build(string headerText)
         {
             var canvas = HudUI.Instance != null ? HudUI.Instance.Canvas.transform : null;
@@ -343,7 +354,12 @@ namespace Cyverse.UI
             bodyText.color = Color.white;
             bodyText.supportRichText = true;
             bodyText.horizontalOverflow = HorizontalWrapMode.Wrap;
-            bodyText.verticalOverflow = VerticalWrapMode.Overflow;
+            // The ranking line adds a row; shrink a little rather than spill
+            // past the card on the longest (certificate) version.
+            bodyText.verticalOverflow = VerticalWrapMode.Truncate;
+            bodyText.resizeTextForBestFit = true;
+            bodyText.resizeTextMinSize = 17;
+            bodyText.resizeTextMaxSize = 24;
             var brt = body.GetComponent<RectTransform>();
             brt.anchorMin = Vector2.zero; brt.anchorMax = Vector2.one;
             brt.offsetMin = new Vector2(40, 80); brt.offsetMax = new Vector2(-40, -90);
