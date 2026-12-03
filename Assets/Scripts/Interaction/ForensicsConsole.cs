@@ -121,10 +121,6 @@ namespace Cyverse.Interaction
             if (upload != null) upload.CompleteNow();
 
             var current = ActiveCase;
-            bool lastCase = current == null || current == Cases[Cases.Length - 1];
-            string closedNote = lastCase
-                ? null // default "results are waiting" close-out
-                : "<b>CASE CLOSED.</b> A new case file just hit your desk — Tab, then press E at the desk again.";
 
             if (EvidenceExplorer.Instance == null)
             {
@@ -133,7 +129,10 @@ namespace Cyverse.Interaction
                 return;
             }
             if (Sfx.Instance != null) Sfx.Instance.PlayConfirm();
-            EvidenceExplorer.Instance.Open(Phone, current, closedNote);
+            // A closed case rolls straight on to the next unsolved one inside
+            // the explorer, so the analyst never has to Tab out and come back.
+            EvidenceExplorer.Instance.SetNextCaseSource(() => ActiveCase);
+            EvidenceExplorer.Instance.Open(Phone, current);
 
             // Repaint the diegetic monitor on engage: the QuestionAnswered event
             // covers mid-session progress, and this catches score/case-advance

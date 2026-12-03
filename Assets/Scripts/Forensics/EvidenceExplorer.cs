@@ -61,6 +61,13 @@ namespace Cyverse.Forensics
         private PhoneImage phone;
         private InvestigationCase activeCase;
         private string caseClosedNote;
+        // Where the next case file comes from once this one closes. The desk
+        // sets it, so a closed case rolls straight on to the next one on the
+        // same bench instead of making the analyst Tab out and press E again.
+        private System.Func<InvestigationCase> nextCaseSource;
+
+        private const string TagLabel = "<b>TAG AS EVIDENCE</b>   <size=16><color=#9FD8B4>ENTER</color></size>";
+        private const string NextCaseLabel = "<b>NEXT CASE  \u25B8</b>   <size=16><color=#9FD8B4>ENTER</color></size>";
 
         private ArtifactCategory category = ArtifactCategory.Messages;
         private string filter = "";
@@ -71,6 +78,7 @@ namespace Cyverse.Forensics
         private TMP_Text titleText, sourceText, questionText, questionMeta, filterText, detailText, feedbackText, listHeader;
         private Image feedbackEdge;
         private Button tagButton, hintButton;
+        private TMP_Text tagLabel;
         private readonly List<Button> categoryButtons = new List<Button>();
         private readonly List<TMP_Text> categoryCounts = new List<TMP_Text>();
         private readonly List<Image> categoryMarks = new List<Image>();
@@ -91,6 +99,23 @@ namespace Cyverse.Forensics
         public PhoneArtifact SelectedArtifact =>
             selected >= 0 && selected < visible.Count ? visible[selected] : null;
         public string Feedback => feedbackText != null ? feedbackText.text : "";
+        public InvestigationCase ActiveCase => activeCase;
+
+        /// <summary>The case that opens when this one is closed, or null when
+        /// it is the last (or there is no desk queue).</summary>
+        public InvestigationCase PendingNextCase
+        {
+            get
+            {
+                if (activeCase == null || !activeCase.IsComplete || nextCaseSource == null) return null;
+                InvestigationCase next = nextCaseSource();
+                return next != null && next != activeCase && !next.IsComplete ? next : null;
+            }
+        }
+
+        /// <summary>Hand the explorer the desk's case queue before Open, so a
+        /// closed case goes straight on to the next one. Cleared on close.</summary>
+        public void SetNextCaseSource(System.Func<InvestigationCase> source) => nextCaseSource = source;
 
         void Awake()
         {
@@ -124,14 +149,7 @@ namespace Cyverse.Forensics
             phone = image;
             // A new case starts on a clean bench: case 1's last category,
             // filter and tagged item would otherwise greet case 2.
-            if (investigation != activeCase)
-            {
-                category = PhoneImage.Categories[0];
-                filter = "";
-                selected = -1;
-                witnessMode = false;
-                witnessSelected = -1;
-            }
+            if (investigation != activeCase) ResetBench();
             activeCase = investigation;
             caseClosedNote = closedNote;
             open = true;
@@ -143,6 +161,32 @@ namespace Cyverse.Forensics
             UiMotion.PanelIn(card, null, 0.985f);
             if (!phone.Processed) { BeginProcess(); return; }
             ShowExamine();
+        }
+
+        private void ResetBench()
+        {
+            category = PhoneImage.Categories[0];
+            filter = "";
+            selected = -1;
+            witnessMode = false;
+            witnessSelected = -1;
+        }
+
+        /// <summary>Load the next case file on the same bench: the phone is
+        /// already processed, so it lands straight on Examine.</summary>
+        private bool AdvanceToNextCase()
+        {
+            InvestigationCase next = PendingNextCase;
+            if (next == null) return false;
+            ResetBench();
+            activeCase = next;
+            // The desk's own close-out lines were for the case just finished.
+            caseClosedNote = null;
+            if (Sfx.Instance != null) Sfx.Instance.PlayConfirm();
+            ShowExamine();
+            SetFeedback($"<color=#E5A823><b>NEW CASE FILE.</b></color> {Escape(activeCase.title)} is on the same phone copy. " +
+                "Read the question up top, then find and tag the proof.", Ink);
+            return true;
         }
 
         private void ShowExamine()
@@ -223,6 +267,7 @@ namespace Cyverse.Forensics
         {
             if (!open) return false;
             if (InProcess) return TryApplyProcess(action);
+            if (action.Kind == GameplayActionKind.Submit && AdvanceToNextCase()) return true;
             if (witnessMode && TryApplyWitness(action)) return true;
 
             switch (action.Kind)
@@ -291,6 +336,7 @@ namespace Cyverse.Forensics
         private void Close()
         {
             open = false;
+            nextCaseSource = null;
             if (card != null) card.SetActive(false);
             modal?.Close();
             modal = null;
@@ -323,10 +369,14 @@ namespace Cyverse.Forensics
                 artifact.Tagged = true;
                 int award = q.Award();
                 if (Sfx.Instance != null) Sfx.Instance.PlayConfirm();
-                string next = activeCase.IsComplete
-                    ? "\n<color=#E5A823>" + (caseClosedNote ??
-                        "<b>CASE CLOSED.</b> Every finding is tagged. Tab to step away.") + "</color>"
-                    : "  Next question is up top.";
+                InvestigationCase nextCase = PendingNextCase;
+                string next = !activeCase.IsComplete
+                    ? "  Next question is up top."
+                    : nextCase != null
+                        ? $"\n<color=#E5A823><b>CASE CLOSED.</b> Next case file: {Escape(nextCase.title)}. " +
+                          "Press Enter or NEXT CASE to open it.</color>"
+                        : "\n<color=#E5A823>" + (caseClosedNote ??
+                            "<b>CASE CLOSED.</b> Every finding is tagged. Tab to step away.") + "</color>";
                 SetAccent(Green);
                 SetFeedback($"<color=#4CE087><b>TAGGED AS EVIDENCE</b>  +{award} points</color>{next}", Ink);
                 activeCase.NotifyAnswered();
@@ -439,7 +489,7 @@ namespace Cyverse.Forensics
             {
                 detailText.text = "<color=#607585>Select an item to see every field the tool recovered, " +
                     "and the file on the phone it came from.</color>";
-                tagButton.interactable = false;
+                tagButton.interactable = PendingNextCase != null;
                 return;
             }
             var sb = new StringBuilder();
@@ -470,7 +520,7 @@ namespace Cyverse.Forensics
               .Append(FieldLine("Recovery", Escape(a.Recovery), "#5BC8FF"))
               .Append(FieldLine("Evidence", "#1  work phone of " + Escape(phone.owner), "#5BC8FF"));
             detailText.text = sb.ToString();
-            tagButton.interactable = !a.Tagged && !activeCase.IsComplete;
+            tagButton.interactable = (!a.Tagged && !activeCase.IsComplete) || PendingNextCase != null;
         }
 
         /// <summary>Hover tooltips for record fields on the email and chat
@@ -530,6 +580,7 @@ namespace Cyverse.Forensics
             meta.Append($"</color>   <color=#E5A823><b>SCORE {ScoreSystem.Score}</b></color>");
             questionMeta.text = meta.ToString();
             hintButton.interactable = q != null;
+            if (tagLabel != null) tagLabel.text = PendingNextCase != null ? NextCaseLabel : TagLabel;
         }
 
         private void LateUpdate()
@@ -739,8 +790,8 @@ namespace Cyverse.Forensics
             HoverTip.AttachLinks(detailText, id =>
                 detailShown != null ? FieldTip(detailShown.category, id) : null);
 
-            tagButton = MakeButton("TagButton", root, "<b>TAG AS EVIDENCE</b>   <size=16><color=#9FD8B4>ENTER</color></size>",
-                new Color(0.10f, 0.40f, 0.22f));
+            tagButton = MakeButton("TagButton", root, TagLabel, new Color(0.10f, 0.40f, 0.22f));
+            tagLabel = tagButton.GetComponentInChildren<TMP_Text>();
             Place(tagButton.GetComponent<RectTransform>(), 0.573f, ColumnsBottom + 0.012f, 0.80f, ColumnsBottom + 0.088f, 0f);
             tagButton.GetComponentInChildren<TMP_Text>().alignment = TextAlignmentOptions.Center;
             Edge(tagButton.transform, Green, 4f);
