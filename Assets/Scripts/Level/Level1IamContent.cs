@@ -204,9 +204,43 @@ namespace Cyverse.Level
 
         /// <summary>The Certification Exam bank (the four knowledge checks,
         /// now asked together as the level's boss check).</summary>
+        // Survey testers found the exam too easy: it repeated the station
+        // questions word for word and the wrong options were obviously wrong.
+        // Now six new scenario questions, each with believable wrong answers
+        // (the common mix-ups between the four steps), at the same 80% pass
+        // mark (5 of 6). Shuffled per attempt by CertExamStation.
         public static Quiz.QuizQuestion[] ExamQuestions() => new[]
         {
-            IdentificationQuiz(), AuthenticationQuiz(), AuthorizationQuiz(), AccountabilityQuiz(),
+            new QuizQuestion(
+                "A coworker types your username at a login screen but not your password. Which I/AM step have they completed?",
+                new[] { "Identification", "Authentication", "Authorization" },
+                0,
+                "They only claimed an identity. Without proof (the password or another factor) nothing is authenticated yet."),
+            new QuizQuestion(
+                "You sign in with a password and then a code from an app on your phone. Why is this stronger than two passwords?",
+                new[] { "Two passwords are harder to remember, so people write them down", "It combines two different kinds of factor: something you know and something you have", "The code changes your password each time" },
+                1,
+                "MFA needs factors of different kinds. Two passwords are both \"something you know\" and can be stolen the same way."),
+            new QuizQuestion(
+                "Which of these is NOT an authentication factor?",
+                new[] { "A fingerprint", "A hardware security key", "Your employee ID number" },
+                2,
+                "An employee ID identifies you, but anyone can know it. Fingerprints (are) and security keys (have) prove it."),
+            new QuizQuestion(
+                "An intern can open the payroll folder after signing in. Which step was set up wrong?",
+                new[] { "Authentication", "Authorization", "Accountability" },
+                1,
+                "The intern proved who they are just fine. Authorization should have limited them to what their role needs."),
+            new QuizQuestion(
+                "After a data leak, the team needs to know which account opened the files and when. What makes that possible?",
+                new[] { "Strong passwords", "Least privilege", "Audit logs (accountability)" },
+                2,
+                "Logs tie each action to an account and a time. Passwords and least privilege help prevent a leak, but don't record who did what."),
+            new QuizQuestion(
+                "A new sysadmin is given full access to every server \"just in case\". What principle does this break?",
+                new[] { "Least privilege", "Multi-factor authentication", "Identification" },
+                0,
+                "Least privilege means only the access a job needs. Extra access turns one stolen account into a much bigger breach."),
         };
 
         // ---- Knowledge checks (one fixed question per station) ----------------

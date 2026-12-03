@@ -339,6 +339,9 @@ namespace Cyverse.Interaction
                 UiTheme.OutcomeText("<b>Correct answer</b>", true) + "\n" + move + "\n\n" +
                 UiTheme.OutcomeText(scenario.successMessage, true) + "\n\n" +
                 $"<color=#{ColorUtility.ToHtmlStringRGB(UiTheme.Info)}><b>The defense that stops it</b></color>\n" + scenario.lesson;
+            string realCase = Level4CyberAttackContent.RealWorldCase(scenario.kind);
+            if (!string.IsNullOrEmpty(realCase))
+                feedbackText.text += $"\n\n<color=#{ColorUtility.ToHtmlStringRGB(UiTheme.Info)}><b>It really happened</b></color>\n" + realCase;
             RefreshMeter();
         }
 
@@ -356,12 +359,19 @@ namespace Cyverse.Interaction
                     SetRect(feedbackBox, Vector2.zero, Vector2.one,
                         new Vector2(36f, 108f), new Vector2(-36f, -342f));
                     feedbackText.alignment = TextAnchor.UpperLeft;
+                    // The real-world case makes the card longer: shrink a
+                    // little (never under the 18-unit readability floor)
+                    // rather than run off the panel.
+                    feedbackText.resizeTextForBestFit = true;
+                    feedbackText.resizeTextMinSize = 18;
+                    feedbackText.resizeTextMaxSize = Mathf.Max(18, feedbackText.fontSize);
                 }
                 else
                 {
                     SetRect(feedbackBox, Vector2.zero, new Vector2(1f, 0f),
                         new Vector2(36f, 108f), new Vector2(-36f, 238f));
                     feedbackText.alignment = TextAnchor.MiddleLeft;
+                    feedbackText.resizeTextForBestFit = false;
                 }
             }
             controlsText.text = lesson ? "Synthetic data only" : "Click a choice or press 1–3 · Synthetic data only";
