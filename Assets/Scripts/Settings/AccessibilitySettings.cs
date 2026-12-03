@@ -45,6 +45,13 @@ namespace Cyverse.Settings
         public float MasterVolume { get; private set; } = 1f;
         public float VoiceVolume { get; private set; } = 1f;
         public float SfxVolume { get; private set; } = 1f;
+
+        /// <summary>Background music (BackgroundMusic): its own volume and an
+        /// on/off switch, so players can keep effects and voice but drop the
+        /// music, or the reverse.</summary>
+        public const float DefaultMusicVolume = 0.6f;
+        public float MusicVolume { get; private set; } = DefaultMusicVolume;
+        public bool MusicOn { get; private set; } = true;
         public float CaptionScale { get; private set; } = 1f;
         public float MouseSensitivity { get; private set; } = 1f;
         public float FieldOfView { get; private set; } = 60f;
@@ -130,6 +137,25 @@ namespace Cyverse.Settings
                 () => VoiceVolume, f => VoiceVolume = f, Percent);
             Volume("Audio", "Sound Effects", "Footsteps, interface clicks and machine sounds.",
                 () => SfxVolume, f => SfxVolume = f, Percent);
+            Add(new Row
+            {
+                Section = "Audio", Label = "Music", Kind = Kind.Level,
+                Help = "Soft background music. ← → sets its volume; Enter (or a click on the name) turns it on or off.",
+                Value = () => MusicOn ? Percent(MusicVolume) : "Off",
+                Fraction = () => MusicOn ? MusicVolume : 0f,
+                Step = dir =>
+                {
+                    if (!MusicOn) { if (dir > 0) { MusicOn = true; if (MusicVolume <= 0f) MusicVolume = 0.1f; } return; }
+                    MusicVolume = Mathf.Clamp01(Mathf.Round((MusicVolume + 0.1f * dir) * 10f) / 10f);
+                    if (MusicVolume <= 0f) MusicOn = false;
+                },
+                SetFraction = f =>
+                {
+                    MusicVolume = Mathf.Clamp01(Mathf.Round(f * 10f) / 10f);
+                    MusicOn = MusicVolume > 0f;
+                },
+                Activate = () => SetMusicOn(!MusicOn),
+            });
             Switch("Audio", "Narration", () => "On plays recorded voice-over. Off shows captions only, with no spoken lines at all. " +
                     "Press R during a line to hear it again.",
                 () => NarrationOn, () => { NarrationOn = !NarrationOn; if (!NarrationOn) Speech.Cancel(); });
@@ -240,6 +266,14 @@ namespace Cyverse.Settings
         }
 
         private void Add(Row row) => rows.Add(row);
+
+        /// <summary>Settings → Audio → Music on or off (public for tests).</summary>
+        public void SetMusicOn(bool on)
+        {
+            MusicOn = on;
+            if (on && MusicVolume <= 0f) MusicVolume = DefaultMusicVolume;
+            Save();
+        }
 
         /// <summary>Settings → Export Data. Public so tests and study staff
         /// tooling can trigger the same save.</summary>
@@ -592,6 +626,8 @@ namespace Cyverse.Settings
         private void RestoreDefaults()
         {
             MasterVolume = VoiceVolume = SfxVolume = 1f;
+            MusicVolume = DefaultMusicVolume;
+            MusicOn = true;
             CaptionScale = 1f;
             MouseSensitivity = 1f;
             FieldOfView = 60f;
@@ -620,6 +656,8 @@ namespace Cyverse.Settings
             MasterVolume = PlayerPrefs.GetFloat("cv_master", 1f);
             VoiceVolume = PlayerPrefs.GetFloat("cv_voice", 1f);
             SfxVolume = PlayerPrefs.GetFloat("cv_sfx", 1f);
+            MusicVolume = Mathf.Clamp01(PlayerPrefs.GetFloat("cv_music", DefaultMusicVolume));
+            MusicOn = PlayerPrefs.GetInt("cv_music_on", 1) == 1;
             CaptionScale = PlayerPrefs.GetFloat("cv_caption", 1f);
             MouseSensitivity = PlayerPrefs.GetFloat("cv_mouse", 1f);
             FieldOfView = PlayerPrefs.GetFloat("cv_fov", 60f);
@@ -638,6 +676,8 @@ namespace Cyverse.Settings
             PlayerPrefs.SetFloat("cv_master", MasterVolume);
             PlayerPrefs.SetFloat("cv_voice", VoiceVolume);
             PlayerPrefs.SetFloat("cv_sfx", SfxVolume);
+            PlayerPrefs.SetFloat("cv_music", MusicVolume);
+            PlayerPrefs.SetInt("cv_music_on", MusicOn ? 1 : 0);
             PlayerPrefs.SetFloat("cv_caption", CaptionScale);
             PlayerPrefs.SetFloat("cv_mouse", MouseSensitivity);
             PlayerPrefs.SetFloat("cv_fov", FieldOfView);

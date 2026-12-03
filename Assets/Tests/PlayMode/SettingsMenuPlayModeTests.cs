@@ -21,7 +21,7 @@ namespace Cyverse.Tests
         private static readonly string[] Sections = { "Audio", "Display", "Controls", "Accessibility" };
         private static readonly string[] Rows =
         {
-            "Master_Volume", "Voice_Volume", "Sound_Effects", "Narration", "Voiceover", "Graphics", "Fullscreen", "Field_of_View",
+            "Master_Volume", "Voice_Volume", "Sound_Effects", "Music", "Narration", "Voiceover", "Graphics", "Fullscreen", "Field_of_View",
             "Look_Sensitivity", "Guidance", "Move_With", "Caption_Size", "Reduce_Motion", "Invert_Colors", "Help", "Restore_Defaults",
             "Start_Over", "Export_Data", "Credits"
         };

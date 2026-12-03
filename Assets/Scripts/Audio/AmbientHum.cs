@@ -24,6 +24,7 @@ namespace Cyverse.Audio
         {
             if (Instance != null && Instance != this) { Destroy(this); return; }
             Instance = this;
+            BackgroundMusic.Ensure(); // music lives across scenes; room tone is per scene
 
             var src = gameObject.AddComponent<AudioSource>();
             src.clip = ProceduralAudio.AmbientLoop();
