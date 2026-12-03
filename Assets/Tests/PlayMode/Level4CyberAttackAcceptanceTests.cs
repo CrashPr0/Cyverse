@@ -326,7 +326,8 @@ namespace Cyverse.Tests
             GameObject choicePanel = stationType.GetField("panel",
                 BindingFlags.Instance | BindingFlags.NonPublic).GetValue(firstStation) as GameObject;
             Assert.That(choicePanel, Is.Not.Null);
-            RectTransform choiceRect = choicePanel.GetComponent<RectTransform>();
+            RectTransform choiceRect = (RectTransform)choicePanel.transform.Find("Card");
+            Assert.That(choiceRect, Is.Not.Null);
             AssertChildInside(choiceRect, stationType, firstStation, "titleText", "Choice title");
             AssertChildInside(choiceRect, stationType, firstStation, "objectiveText", "Choice objective");
             AssertChildInside(choiceRect, stationType, firstStation, "situationText", "Choice situation");
@@ -411,10 +412,10 @@ namespace Cyverse.Tests
         private static void AssertChildInside(RectTransform panel, Type ownerType,
             Component owner, string fieldName, string label)
         {
-            TMP_Text text = ownerType.GetField(fieldName,
-                BindingFlags.Instance | BindingFlags.NonPublic).GetValue(owner) as TMP_Text;
-            Assert.That(text, Is.Not.Null, "Missing Level 4 meter row: " + label);
-            AssertRectInside(panel, text.rectTransform, label);
+            var text = ownerType.GetField(fieldName,
+                BindingFlags.Instance | BindingFlags.NonPublic).GetValue(owner) as Component;
+            Assert.That(text, Is.Not.Null, "Missing Level 4 label: " + label);
+            AssertRectInside(panel, (RectTransform)text.transform, label);
         }
 
         private static void AssertRectInside(RectTransform panel, RectTransform child, string label)

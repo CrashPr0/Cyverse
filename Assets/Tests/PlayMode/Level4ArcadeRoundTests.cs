@@ -6,6 +6,7 @@ using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
+using UnityEngine.UI;
 using Object = UnityEngine.Object;
 
 namespace Cyverse.Tests
@@ -422,6 +423,47 @@ namespace Cyverse.Tests
         // ---- SPOT THE PHISH -------------------------------------------------------------
 
         [UnityTest]
+        public IEnumerator StationQuestions_UseSignalAndKeepLongChoicesReadable()
+        {
+            yield return LoadAndReach("SpotThePhish");
+            Type theme = FindType("Cyverse.UI.UiTheme");
+            Color surface = (Color)theme.GetField("Surface").GetValue(null);
+            Color wrong = (Color)theme.GetField("Wrong").GetValue(null);
+            for (int i = 0; i < 4; i++)
+            {
+                Component station = Station(i);
+                Assert.That(GameplayActionTestDriver.Interact(station), Is.True);
+                yield return null;
+                var panel = (GameObject)StationType.GetField("panel", Private).GetValue(station);
+                var card = panel.transform.Find("Card");
+                Assert.That(card.GetComponent<Image>().color, Is.EqualTo(surface));
+                Canvas.ForceUpdateCanvases();
+                UiReadability.AssertReadable(panel.GetComponentInParent<Canvas>(), 0f, card);
+                var close = card.Find("Button_Close/Label").GetComponent<Text>();
+                Assert.That(close.preferredWidth, Is.LessThanOrEqualTo(close.rectTransform.rect.width));
+                var feedback = card.Find("Explanation/Feedback").GetComponent<Text>();
+                int correct = CorrectOption(station);
+                for (int j = 0; j < 3; j++)
+                {
+                    Transform row = card.Find("Option_" + j);
+                    Assert.That(row.Find("Keycap_" + (j + 1)), Is.Not.Null);
+                    var label = row.Find("Label").GetComponent<Text>();
+                    Assert.That(label.preferredHeight, Is.LessThanOrEqualTo(label.rectTransform.rect.height + 1f),
+                        $"Question {i + 1}, choice {j + 1} should fit its row.");
+                }
+                if (i == 0)
+                {
+                    int wrongIndex = (correct + 1) % 3;
+                    Assert.That(GameplayActionTestDriver.Choose(station, wrongIndex), Is.True);
+                    Assert.That(card.Find($"Option_{wrongIndex}/Tag").gameObject.activeSelf, Is.True);
+                    Assert.That(feedback.color, Is.EqualTo(wrong));
+                }
+                Assert.That(GameplayActionTestDriver.Choose(station, correct), Is.True);
+                yield return null;
+            }
+        }
+
+        [UnityTest]
         public IEnumerator SpotPhish_IsFirst_AndAllRightCallsWinWithTickets()
         {
             yield return LoadAndReach("SpotThePhish");
@@ -452,6 +494,7 @@ namespace Cyverse.Tests
                 bool scam = (bool)type.GetProperty("CurrentIsScam").GetValue(round);
                 type.GetMethod("AnswerForTest").Invoke(round, new object[] { scam });
                 Assert.That((bool)type.GetProperty("Revealing").GetValue(round), Is.True);
+                AssertOutcome(round, "columnHeading", true);
                 yield return null;
                 type.GetMethod("NextForTest").Invoke(round, null);
                 yield return null;
@@ -483,6 +526,7 @@ namespace Cyverse.Tests
             {
                 bool scam = (bool)type.GetProperty("CurrentIsScam").GetValue(round);
                 type.GetMethod("AnswerForTest").Invoke(round, new object[] { !scam });
+                AssertOutcome(round, "columnHeading", false);
                 type.GetMethod("NextForTest").Invoke(round, null);
             }
             Assert.That((bool)type.GetProperty("Won").GetValue(round), Is.False);
@@ -534,6 +578,8 @@ namespace Cyverse.Tests
                 }
                 Assert.That((bool)type.GetProperty("Revealing").GetValue(round), Is.True,
                     "The attack should fly to its target and show the defense.");
+                AssertOutcome(round, "explainText", true);
+                AssertNetworkNodeColor(round, target, "Correct");
                 type.GetMethod("NextForTest").Invoke(round, null);
                 yield return null;
             }
@@ -567,10 +613,14 @@ namespace Cyverse.Tests
             Type type = round.GetType();
             type.GetMethod("StartForTest").Invoke(round, null);
             int target = (int)type.GetProperty("CurrentTarget").GetValue(round);
-            type.GetMethod("PickForTest").Invoke(round, new object[] { (target + 1) % 3 });
+            int wrongTarget = (target + 1) % 3;
+            type.GetMethod("PickForTest").Invoke(round, new object[] { wrongTarget });
             type.GetMethod("LandForTest").Invoke(round, null);
             Assert.That((bool)type.GetProperty("Revealing").GetValue(round), Is.True);
             Assert.That((int)type.GetProperty("Correct").GetValue(round), Is.EqualTo(0));
+            AssertOutcome(round, "explainText", false);
+            AssertNetworkNodeColor(round, target, "Correct");
+            AssertNetworkNodeColor(round, wrongTarget, "Wrong");
             type.GetMethod("SkipForTest").Invoke(round, null);
             yield return null;
             Assert.That((bool)StationType.GetProperty("LessonOpen").GetValue(station), Is.True);
@@ -595,6 +645,9 @@ namespace Cyverse.Tests
             for (int i = 0; i < 30; i++) yield return null;
             ToCameraCanvases(camera);
             Capture(camera, Path.Combine(output, "Level4_CyberAttack__arcade-phish-question.png"));
+            Assert.That(GameplayActionTestDriver.Choose(station, (CorrectOption(station) + 1) % 3), Is.True);
+            yield return null;
+            Capture(camera, Path.Combine(output, "Level4_CyberAttack__arcade-phish-question-wrong.png"));
             PlayerChooseCorrect(station);
             Component round = ActiveRound();
             Type type = round.GetType();
@@ -677,6 +730,27 @@ namespace Cyverse.Tests
 
         private static Type StationType => FindType("Cyverse.Interaction.CyberAttackStation");
         private static Type RoundType() => FindType("Cyverse.UI.ArcadeRound");
+
+        private static void AssertNetworkNodeColor(Component round, int node, string token)
+        {
+            var outlines = (Array)round.GetType().GetField("nodeEdges", Private).GetValue(round);
+            object outline = outlines.GetValue(node);
+            var color = (Color)outline.GetType().GetProperty("effectColor").GetValue(outline);
+            Assert.That(color, Is.EqualTo((Color)FindType("Cyverse.UI.UiTheme").GetField(token).GetValue(null)));
+        }
+
+        private static void AssertOutcome(Component round, string field, bool correct)
+        {
+            var label = (TMPro.TMP_Text)round.GetType().GetField(field, Private).GetValue(round);
+            Type theme = FindType("Cyverse.UI.UiTheme");
+            string Tag(string token)
+            {
+                var color = (Color)theme.GetField(token).GetValue(null);
+                return "<color=#" + ColorUtility.ToHtmlStringRGB(color) + ">";
+            }
+            Assert.That(label.text, Does.Contain(Tag(correct ? "Correct" : "Wrong")));
+            Assert.That(label.text, Does.Not.Contain(Tag(correct ? "Wrong" : "Correct")));
+        }
 
         /// <summary>Loads Level 4, ends the briefing, and clears the machines
         /// before the one of <paramref name="kind"/> by automated picks.</summary>

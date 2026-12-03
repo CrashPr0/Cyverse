@@ -11,6 +11,9 @@ namespace Cyverse.Core
         /// <summary>A dialogue / voiceover beat is currently playing.</summary>
         public static bool DialogueActive;
 
+        /// <summary>The current dialogue permits camera look while holding movement.</summary>
+        public static bool DialogueAllowsLook;
+
         /// <summary>The pause / accessibility menu is open.</summary>
         public static bool MenuOpen;
 
@@ -46,6 +49,8 @@ namespace Cyverse.Core
         /// <summary>True whenever normal first-person control should be suspended.</summary>
         public static bool Busy => DialogueActive || MenuOpen || QuizActive || TitleActive || GlossaryOpen || SocInvestigationOpen || LevelComplete;
 
+        public static bool CanLook => !AnyMenuOpen && (!MovementLocked || DialogueAllowsLook);
+
         /// <summary>
         /// A full-screen menu/modal currently owns the screen (title, settings,
         /// glossary, quiz, or results). THE standard for UI exclusivity: only
@@ -73,6 +78,7 @@ namespace Cyverse.Core
             ModalSession.Reset();
             DialogueActive = false;
             ConversationPlaying = false;
+            DialogueAllowsLook = false;
             MenuOpen = false;
             QuizActive = false;
             TitleActive = false;

@@ -269,7 +269,7 @@ namespace Cyverse.UI
                 if (before < FilterY && p.y >= FilterY - 10f && Mathf.Abs(p.x - filterX) < FilterWidth * 0.5f + 14f)
                 {
                     Kill(email);
-                    Flash("<color=#FF8A6A><b>Caught by the spam filter.</b></color> Time it for the gap.", 1.8f);
+                    Flash(UiTheme.OutcomeText("<b>Caught by the spam filter.</b>", false) + " Time it for the gap.", 1.8f);
                     if (Sfx.Instance != null) Sfx.Instance.PlayDeny();
                     UiMotion.Pulse(filter, 0.12f);
                     continue;
@@ -294,7 +294,7 @@ namespace Cyverse.UI
             {
                 hits++;
                 if (Sfx.Instance != null) Sfx.Instance.PlayConfirm();
-                Flash($"<color=#4CE087><b>Landed!</b></color>  {hits} of {HitsToWin} in the vulnerable inbox.", 1.6f);
+                Flash(UiTheme.OutcomeText("<b>Landed!</b>", true) + $"  {hits} of {HitsToWin} in the vulnerable inbox.", 1.6f);
                 RefreshPhone();
                 if (hits >= HitsToWin) StartPhone();
             }
@@ -303,7 +303,7 @@ namespace Cyverse.UI
                 strikes++;
                 if (Sfx.Instance != null) Sfx.Instance.PlayDeny();
                 UiMotion.Shake(box.rt, 6f);
-                Flash($"<color=#FF8A6A><b>This user reported the lure.</b></color> Defenders were alerted.", 2.2f);
+                Flash(UiTheme.OutcomeText("<b>This user reported the lure.</b>", false) + " Defenders were alerted.", 2.2f);
                 if (strikes >= StrikesAllowed)
                     Lose("REPORTED", "Three users reported the suspicious message.\n" +
                         "Reports help the security team spot and block a phishing campaign.");
@@ -325,7 +325,7 @@ namespace Cyverse.UI
                 float x = Mathf.Repeat(box.offset + conveyor, span) - span * 0.5f;
                 box.rt.anchoredPosition = new Vector2(x, BoxRowY);
                 box.flash = Mathf.MoveTowards(box.flash, 0f, dt * 2.5f);
-                Color hot = box.test ? new Color(0.40f, 1f, 0.60f, 1f) : new Color(0.95f, 0.30f, 0.26f, 1f);
+                Color hot = box.test ? UiTheme.Correct : UiTheme.Wrong;
                 box.body.color = Color.Lerp(box.baseColor, hot, box.flash);
             }
         }
@@ -359,8 +359,8 @@ namespace Cyverse.UI
                 phoneStage = 2;
                 approveButton.color = new Color(0.30f, 0.88f, 0.53f, 1f);
                 approveLabel.text = "<b>APPROVED</b>";
-                phoneText.text = "<color=#4CE087><b>SIGNED IN</b></color>\n\n<size=13>Stolen password used</size>";
-                phoneCaption.text = "<color=#4CE087><b>They approved a sign-in they did not start.</b></color> The attacker gets in.";
+                phoneText.text = UiTheme.OutcomeText("<b>SIGNED IN</b>", true) + "\n\n<size=13>Stolen password used</size>";
+                phoneCaption.text = UiTheme.OutcomeText("<b>They approved a sign-in they did not start.</b>", true) + " The attacker gets in.";
                 UiMotion.Pulse(approveButton.transform, 0.12f);
                 if (Sfx.Instance != null) Sfx.Instance.PlayConfirm();
             }
@@ -369,8 +369,9 @@ namespace Cyverse.UI
                 phoneStage = 3;
                 phoneScreen.color = new Color(0.20f, 0.05f, 0.05f, 1f);
                 approveButton.gameObject.SetActive(false);
-                phoneText.text = "<size=13><color=#9FB4C4>SECURITY KEY REQUIRED</color></size>\n\n<color=#FF6A60><b>BLOCKED</b></color>\n\n<size=13>Wrong website.\nKey refused.</size>";
-                phoneCaption.text = "<color=#FFC838><b>With a security key, the same trick fails.</b></color> The key checks the real website.";
+                phoneText.text = "<size=13><color=#9FB4C4>SECURITY KEY REQUIRED</color></size>\n\n" +
+                    UiTheme.OutcomeText("<b>BLOCKED</b>", false) + "\n\n<size=13>Wrong website.\nKey refused.</size>";
+                phoneCaption.text = UiTheme.OutcomeText("<b>With a security key, the same trick fails.</b>", false) + " The key checks the real website.";
                 UiMotion.Pulse(phone, 0.08f);
                 if (Sfx.Instance != null) Sfx.Instance.PlayDeny();
             }
@@ -450,10 +451,10 @@ namespace Cyverse.UI
         {
             var landed = new System.Text.StringBuilder();
             for (int i = 0; i < HitsToWin; i++)
-                landed.Append(i < hits ? "<color=#4CE087>●</color> " : "<color=#3A4654>●</color> ");
+                landed.Append(i < hits ? UiTheme.OutcomeText("●", true) + " " : "<color=#3A4654>●</color> ");
             var strikesText = new System.Text.StringBuilder();
             for (int i = 0; i < StrikesAllowed; i++)
-                strikesText.Append(i < strikes ? "<color=#FF6A60>×</color> " : "<color=#3A4654>×</color> ");
+                strikesText.Append(i < strikes ? UiTheme.OutcomeText("×", false) + " " : "<color=#3A4654>×</color> ");
             int seconds = Mathf.CeilToInt(Mathf.Max(0f, timeLeft));
             SetStatus($"LANDED  {landed}   ·   REPORTED  {strikesText}  ·   0:{seconds:00}");
         }

@@ -96,7 +96,105 @@ namespace Cyverse.Tests
             Assert.That(done, Is.True);
         }
 
+        [UnityTest]
+        [Timeout(30000)]
+        public IEnumerator Quiz_AnsweredRows_SayCorrectAndYourAnswer()
+        {
+            SceneManager.LoadScene("Level1_IAM", LoadSceneMode.Single);
+            for (int i = 0; i < 6; i++) yield return null;
+
+            object quiz = QuizInstance();
+            Type quizType = quiz.GetType();
+            quizType.GetField("feedbackSeconds").SetValue(quiz, 30f);
+            quizType.GetField("skipReadDelay").SetValue(quiz, true);
+
+            Type questionType = FindType("Cyverse.Quiz.QuizQuestion");
+            object question = Activator.CreateInstance(questionType, "Which control stops a stolen password working alone?",
+                new[] { "Alpha", "Bravo", "Charlie" }, 1, "A second factor means the password alone is not enough.");
+            quizType.GetMethod("Ask").Invoke(quiz, new object[] { question, (Action<bool>)(_ => { }), 0f, "KNOWLEDGE CHECK  2 / 5" });
+            yield return null;
+
+            Assert.That(GameplayActionTestDriver.Choose(quiz, 0), Is.True, "Picking the wrong option 1 should apply.");
+            yield return null;
+
+            var card = (GameObject)quizType.GetField("card", Any).GetValue(quiz);
+            Text[] texts = card.GetComponentsInChildren<Text>(false);
+
+            Text correct = Single(texts, "Correct answer");
+            Text yours = Single(texts, "Your answer");
+            Assert.That(HasText(correct.transform.parent, "Bravo"), Is.True, "'Correct answer' belongs on the Bravo row.");
+            Assert.That(HasText(yours.transform.parent, "Alpha"), Is.True, "'Your answer' belongs on the picked Alpha row.");
+            Assert.That(correct.transform.parent, Is.Not.SameAs(yours.transform.parent));
+            Single(texts, "Question 2 of 5");
+            Single(texts, "Continue");
+            Single(texts, "A second factor means the password alone is not enough.");
+
+            UiReadability.AssertReadable(card.GetComponentInParent<Canvas>(), 72f, card.transform);
+
+            quizType.GetMethod("FinishQuestion", Any).Invoke(quiz, null);
+        }
+
+        [UnityTest]
+        [Timeout(30000)]
+        public IEnumerator Buttons_Click_DoWhatTheKeysDo()
+        {
+            SceneManager.LoadScene("Level1_IAM", LoadSceneMode.Single);
+            for (int i = 0; i < 6; i++) yield return null;
+
+            object quiz = QuizInstance();
+            Type quizType = quiz.GetType();
+            quizType.GetField("feedbackSeconds").SetValue(quiz, 30f);
+            quizType.GetField("skipReadDelay").SetValue(quiz, true);
+
+            // Message card: the Continue button closes it.
+            bool done = false;
+            Action onDone = () => done = true;
+            quizType.GetMethod("ShowMessage").Invoke(quiz, new object[] { "NOTE", "Body", onDone });
+            yield return null;
+            var cont = (Button)quizType.GetField("continueButton", Any).GetValue(quiz);
+            Assert.That(cont.gameObject.activeInHierarchy, Is.True);
+            cont.onClick.Invoke();
+            Assert.That(done, Is.True, "Clicking Continue closes the message like Enter does.");
+            Assert.That((bool)quizType.GetProperty("IsShowingMessage").GetValue(quiz), Is.False);
+
+            // Question card: Continue advances only once the guard has passed.
+            Type questionType = FindType("Cyverse.Quiz.QuizQuestion");
+            object question = Activator.CreateInstance(questionType, "Which control stops a stolen password working alone?",
+                new[] { "Alpha", "Bravo", "Charlie" }, 1, "A second factor means the password alone is not enough.");
+            bool answered = false;
+            quizType.GetMethod("Ask").Invoke(quiz, new object[] { question, (Action<bool>)(_ => answered = true), 0f, "KNOWLEDGE CHECK  1 / 5" });
+            yield return null;
+            // Batch mode auto-advances answers, so put the card in its
+            // "answered, waiting for Continue" state directly.
+            quizType.GetField("awaitingContinue", Any).SetValue(quiz, true);
+            var next = (Button)quizType.GetField("nextButton", Any).GetValue(quiz);
+            next.gameObject.SetActive(true);
+            quizType.GetField("continueAt", Any).SetValue(quiz, Time.unscaledTime + 60f);
+            next.onClick.Invoke();
+            Assert.That(answered, Is.False, "Still inside the guard window: the click does nothing.");
+            quizType.GetField("continueAt", Any).SetValue(quiz, Time.unscaledTime - 1f);
+            next.onClick.Invoke();
+            Assert.That(answered, Is.True, "Clicking Continue advances the question like Space/Enter.");
+        }
+
         // ---- Helpers ----------------------------------------------------------
+
+        private static Text Single(Text[] texts, string content)
+        {
+            Text found = null;
+            int count = 0;
+            foreach (Text t in texts)
+                if (t.text == content) { found = t; count++; }
+            Assert.That(count, Is.EqualTo(1), $"Expected exactly one visible Text reading '{content}'.");
+            return found;
+        }
+
+        private static bool HasText(Transform root, string content)
+        {
+            foreach (Text t in root.GetComponentsInChildren<Text>(false))
+                if (t.text == content) return true;
+            return false;
+        }
 
         private static void AssertCardFits(object quiz, string when)
         {

@@ -34,6 +34,7 @@ namespace Cyverse.Level
 
         public Phase CurrentPhase { get; private set; } = Phase.Briefing;
         public int CurrentStationIndex { get; private set; }
+        public int StationCount => scenarios.Length;
         public int CorrectAttempts { get; private set; }
         public int WrongAttempts { get; private set; }
         public int ExfiltrationPercent { get; private set; }
@@ -124,7 +125,7 @@ namespace Cyverse.Level
             if (taskDoor != null) taskDoor.Unlock();
             if (HudUI.Instance != null)
                 HudUI.Instance.ShowToast("Briefing complete — the game machines are live",
-                    SafeGreen);
+                    UiTheme.Correct);
             // The open game room has no task door; the burst marks the
             // GAME ROOM archway instead.
             Transform gate = taskDoor != null ? taskDoor.transform
@@ -151,7 +152,7 @@ namespace Cyverse.Level
                 DetectionPercent = Mathf.Clamp(DetectionPercent + Level4CyberAttackContent.TimeoutDetectionPenalty, 0, 100);
                 LastFeedback = "TIME EXPIRED — the defenders' monitoring caught the attack late. Finish the run to review the lesson.";
                 if (HudUI.Instance != null)
-                    HudUI.Instance.ShowToast("TIME EXPIRED — the defenders are catching up", AttackOrange);
+                    HudUI.Instance.ShowToast("TIME EXPIRED — the defenders are catching up", UiTheme.Wrong);
                 UpdateObjective();
             }
 
