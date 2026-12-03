@@ -64,10 +64,29 @@ namespace Cyverse.Tests
             Assert.That((bool)dialogueType.GetProperty("IsPlaying").GetValue(dialogue), Is.True,
                 "Talking to her should start the recorded briefing.");
             Assert.That((bool)specialistType.GetProperty("Talking").GetValue(specialist), Is.True);
+            Type gameState = FindType("Cyverse.Core.GameState");
+            PropertyInfo canLook = gameState.GetProperty("CanLook");
+            Assert.That(canLook, Is.Not.Null, "The controller needs a look policy separate from movement.");
+            Assert.That((bool)canLook.GetValue(null), Is.True, "The player can look around while the specialist speaks.");
+            Assert.That((bool)gameState.GetProperty("Busy").GetValue(null), Is.True,
+                "Walking and world interaction should still be held during the briefing.");
+
+            FieldInfo menuOpen = gameState.GetField("MenuOpen");
+            menuOpen.SetValue(null, true);
+            try
+            {
+                Assert.That((bool)canLook.GetValue(null), Is.False, "Settings still owns the pointer.");
+            }
+            finally
+            {
+                menuOpen.SetValue(null, false);
+            }
 
             dialogueType.GetMethod("Stop").Invoke(dialogue, null);
             yield return null;
             Assert.That((bool)specialistType.GetProperty("Talking").GetValue(specialist), Is.False);
+            Assert.That((bool)gameState.GetField("DialogueAllowsLook").GetValue(null), Is.False,
+                "Stopping the briefing must clear its look permission.");
         }
 
         private static Type FindType(string fullName)

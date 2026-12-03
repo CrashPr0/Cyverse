@@ -87,6 +87,7 @@ namespace Cyverse.Dialogue
             ttsPending = false;
             if (HudUI.Instance != null) HudUI.Instance.HideCaption();
             GameState.DialogueActive = false;
+            GameState.DialogueAllowsLook = false;
         }
 
         void Awake()
@@ -100,11 +101,12 @@ namespace Cyverse.Dialogue
         }
 
         /// <summary>Play a sequence; <paramref name="onComplete"/> fires when it ends.</summary>
-        public void Play(List<DialogueLine> lines, Action onComplete = null)
+        public void Play(List<DialogueLine> lines, Action onComplete = null, bool allowLook = false)
         {
             if (running != null) StopCoroutine(running);
             Cyverse.Audio.Speech.Cancel(); // a restarted sequence must not talk over itself
             ttsPending = false;
+            GameState.DialogueAllowsLook = allowLook;
             running = StartCoroutine(Run(lines, onComplete));
         }
 
@@ -228,6 +230,7 @@ namespace Cyverse.Dialogue
 
             if (HudUI.Instance != null) { HudUI.Instance.HideCaption(); HudUI.Instance.SetReplayHint(false); }
             GameState.DialogueActive = false;
+            GameState.DialogueAllowsLook = false;
             running = null;
             onComplete?.Invoke();
         }
