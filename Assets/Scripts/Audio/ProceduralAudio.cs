@@ -108,6 +108,37 @@ namespace Cyverse.Audio
             return Make("sfx_task_complete", d);
         }
 
+        /// <summary>A soft rising "bloop" for firing in an arcade round:
+        /// a short sine glide, low-passed so rapid repeats stay gentle.</summary>
+        public static AudioClip ArcadeShot()
+        {
+            float[] d = Buffer(0.14f);
+            float phase = 0f;
+            for (int i = 0; i < d.Length; i++)
+            {
+                float t = (float)i / SR;
+                float freq = Mathf.Lerp(440f, 700f, Mathf.Clamp01(t / 0.09f));
+                phase += 2f * Mathf.PI * freq / SR;
+                d[i] = Mathf.Sin(phase) * Mathf.Exp(-t * 30f) * Attack(t, 0.004f);
+            }
+            LowPass(d, 1800f);
+            Finish(d, 0.16f);
+            return Make("sfx_arcade_shot", d);
+        }
+
+        /// <summary>A quick, warm two-note pop (C5 then G5) for a target hit
+        /// in an arcade round; shorter and quieter than Confirm.</summary>
+        public static AudioClip ArcadePop()
+        {
+            float[] d = Buffer(0.35f);
+            AddMallet(d, 0f, C5, 0.8f, 16f, brightness: 0.6f);
+            AddMallet(d, 0.045f, C5 * 1.4983f, 0.9f, 14f, brightness: 0.6f);
+            LowPass(d, 2600f);
+            Reverb(d, 0.1f);
+            Finish(d, 0.26f);
+            return Make("sfx_arcade_pop", d);
+        }
+
         /// <summary>Soft, muted descending pair (E4 to C4) for a wrong answer:
         /// gentle, not punishing, and high enough to carry on laptop speakers.</summary>
         public static AudioClip Deny()
