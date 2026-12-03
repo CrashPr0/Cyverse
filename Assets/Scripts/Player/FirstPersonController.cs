@@ -15,15 +15,28 @@ namespace Cyverse.Player
     public class FirstPersonController : MonoBehaviour, IGameplayActionTarget
     {
         [Header("Movement")]
-        public float moveSpeed = 5.2f;
-        public float sprintMultiplier = 2.0f; // while Shift is held (playtesters found 1.6x too slow)
+        public float moveSpeed = StandardWalkSpeed;
+        public float sprintMultiplier = StandardSprintMultiplier; // while Shift is held
         public float gravity = -9.81f;
 
         /// <summary>Speed while Shift is held.</summary>
         public float SprintSpeed => moveSpeed * sprintMultiplier;
 
+        // One feel for every level. Scenes used to differ (4.5 m/s in the Hub,
+        // Orientation and Cyber Defense, 5.2 in the others), so walking felt
+        // different from room to room. Survey testers asked for tuned walk,
+        // sprint and mouse speeds; Awake applies these over any scene value.
+        // Sprint was 1.6x (too slow), then 2x (10 m/s, overshoots doors);
+        // 1.8x gives 9 m/s, quick across the Hub without skidding past things.
+        public const float StandardWalkSpeed = 5.0f;
+        public const float StandardSprintMultiplier = 1.8f;
+        // Browsers report larger pointer-lock deltas than the editor, and
+        // testers found the view twitchy at 2. The Settings slider still
+        // scales this from 0.2x to 3x.
+        public const float StandardLookSensitivity = 1.5f;
+
         [Header("Look")]
-        public float lookSensitivity = 2f;
+        public float lookSensitivity = StandardLookSensitivity;
         public float maxPitch = 85f;
 
         [Header("Footsteps")]
@@ -41,6 +54,9 @@ namespace Cyverse.Player
         void Awake()
         {
             controller = GetComponent<CharacterController>();
+            moveSpeed = StandardWalkSpeed;
+            sprintMultiplier = StandardSprintMultiplier;
+            lookSensitivity = StandardLookSensitivity;
             if (Camera.main != null) cam = Camera.main.transform;
         }
 
@@ -51,9 +67,10 @@ namespace Cyverse.Player
 
         void Update()
         {
-            // Still apply gravity while "busy" so the player doesn't hover,
-            // but ignore movement and look input.
-            if (GameState.Busy)
+            // Still apply gravity while movement is paused so the player
+            // doesn't hover, but ignore movement and look input. A spoken
+            // conversation no longer pauses it (GameState.MovementLocked).
+            if (GameState.MovementLocked)
             {
                 ApplyGravityOnly();
                 return;
@@ -71,7 +88,7 @@ namespace Cyverse.Player
 
         void OnApplicationFocus(bool hasFocus)
         {
-            if (hasFocus && !GameState.Busy) LockCursor(true);
+            if (hasFocus && !GameState.MovementLocked) LockCursor(true);
         }
 
         private void HandleLook()
@@ -114,7 +131,7 @@ namespace Cyverse.Player
             float h = (right ? 1f : 0f) - (left ? 1f : 0f);
             float v = (forward ? 1f : 0f) - (back ? 1f : 0f);
 
-            // Shift sprints. Busy (menus, dialogue) never reaches this method,
+            // Shift sprints. MovementLocked (menus, scans) never reaches this method,
             // and a disabled controller can't sprint either. Footsteps are
             // timed by distance, so they quicken on their own.
             // On a Hard run nothing can be sprinted with in hand.

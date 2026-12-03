@@ -18,9 +18,9 @@ namespace Cyverse.Tests
     {
         [UnityTest]
         [Timeout(60000)]
-        public IEnumerator Sprint_IsTwiceWalkingSpeed_InHubAndGameRoom()
+        public IEnumerator WalkAndSprint_AreTheSameInEveryLevel()
         {
-            foreach (string scene in new[] { "Hub", "Level4_CyberAttack" })
+            foreach (string scene in new[] { "Hub", "Level1_IAM", "Level2_CyberDefense", "Level4_CyberAttack" })
             {
                 SceneManager.LoadScene(scene, LoadSceneMode.Single);
                 for (int i = 0; i < 4; i++) yield return null;
@@ -32,8 +32,10 @@ namespace Cyverse.Tests
 
                 float walk = (float)controllerType.GetField("moveSpeed").GetValue(player);
                 float sprint = (float)controllerType.GetProperty("SprintSpeed").GetValue(player);
-                Assert.That(sprint, Is.EqualTo(walk * 2f).Within(0.01f),
-                    $"Sprint in {scene} should be twice the walking speed.");
+                float look = (float)controllerType.GetField("lookSensitivity").GetValue(player);
+                Assert.That(walk, Is.EqualTo(5.0f).Within(0.01f), $"Walk speed in {scene} should be the standard 5 m/s.");
+                Assert.That(sprint, Is.EqualTo(9.0f).Within(0.01f), $"Sprint in {scene} should be 1.8x walking (9 m/s).");
+                Assert.That(look, Is.EqualTo(1.5f).Within(0.01f), $"Mouse look in {scene} should use the standard sensitivity.");
             }
         }
 

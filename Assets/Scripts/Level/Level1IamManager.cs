@@ -343,7 +343,7 @@ namespace Cyverse.Level
             if (badge != null)
             {
                 bool cur = watched && !badge.IsEnrolled;
-                tasks.Add(new TaskListPanel.Task("Enroll your ID badge", badge.IsEnrolled, cur));
+                tasks.Add(new TaskListPanel.Task(Tag(Level1IamContent.StepIdentification) + "Enroll your ID badge", badge.IsEnrolled, cur));
             }
             bool enrolled = badge == null || badge.IsEnrolled;
 
@@ -352,21 +352,38 @@ namespace Cyverse.Level
                     specialist.Briefed, watched && enrolled && !specialist.Briefed));
             if (gauntlet != null)
                 tasks.Add(new TaskListPanel.Task(
-                    $"MFA Vault  ({gauntlet.ClearedCount}/3 factors)",
+                    Tag(Level1IamContent.StepAuthentication) + $"MFA Vault  ({gauntlet.ClearedCount}/3 factors)",
                     gauntlet.IsComplete, watched && enrolled && !NeedsMfaBriefing && !gauntlet.IsComplete));
             if (sorting != null)
                 tasks.Add(new TaskListPanel.Task(
-                    $"Data Triage  ({sorting.Delivered}/{sorting.Total} filed)",
+                    Tag(Level1IamContent.StepAuthorization) + $"Data Triage  ({sorting.Delivered}/{sorting.Total} filed)",
                     sorting.IsComplete, watched && enrolled && !sorting.IsComplete));
             if (audit != null)
                 tasks.Add(new TaskListPanel.Task(
-                    $"Audit Hunt  ({audit.Solved}/{audit.Rounds} flagged)",
+                    Tag(Level1IamContent.StepAccountability) + $"Audit Hunt  ({audit.Solved}/{audit.Rounds} flagged)",
                     audit.IsComplete, watched && enrolled && !audit.IsComplete));
             if (exam != null)
                 tasks.Add(new TaskListPanel.Task("Certification Exam",
                     exam.IsComplete, CurrentPhase == Phase.Exam));
 
             list.Show(tasks);
+        }
+
+        /// <summary>The I/AM step a checklist row practises, as a small tag
+        /// in front of it ("AUTHORIZATION · Data Triage").</summary>
+        private static string Tag(string step) => $"<size=80%><color=#9FD8FF>{step}</color></size> · ";
+
+        /// <summary>The I/AM step the next action practises, shown with its
+        /// meaning in the objective banner's kicker ("AUTHORIZATION: only what
+        /// each role needs"). Set by NextActionText through Lead().</summary>
+        private string nextStep;
+
+        /// <summary>Notes the step for the kicker; adds nothing to the line,
+        /// which stays one short instruction.</summary>
+        private string Lead(string step)
+        {
+            nextStep = step;
+            return string.Empty;
         }
 
         /// <summary>The Hard run's clock against par, in the checklist header.</summary>
@@ -386,13 +403,14 @@ namespace Cyverse.Level
         {
             // Verb + place, short. How to do it (which key) is on the prompt
             // that appears when the player aims at the thing.
+            nextStep = null;
             if (badge != null && !badge.IsEnrolled)
-                return "Create your ID badge at the ENROLLMENT kiosk";
+                return Lead(Level1IamContent.StepIdentification) + "Create your ID badge at the ENROLLMENT kiosk";
 
             if (CarryingToken)
-                return "Insert the token in the TOKEN SLOT by the vault";
+                return Lead(Level1IamContent.StepAuthentication) + "Insert the token in the TOKEN SLOT by the vault";
             if (Carryable.Carried != null)
-                return $"Give {Carryable.Carried.itemName} to the role that should have access";
+                return Lead(Level1IamContent.StepAuthorization) + $"Give {Carryable.Carried.itemName} to the role that should have access";
 
             // Name the task the marker is on, so the line and the marker agree.
             Component focus = beaconFocus;
@@ -402,13 +420,13 @@ namespace Cyverse.Level
                       : audit != null && !audit.IsComplete ? (Component)audit : null;
 
             if (focus == gauntlet && gauntlet != null)
-                return NeedsMfaBriefing
+                return Lead(Level1IamContent.StepAuthentication) + (NeedsMfaBriefing
                     ? "Talk to the MFA SPECIALIST by the vault"
-                    : $"Verify all three factors at the MFA VAULT  ({gauntlet.ClearedCount}/3)";
+                    : $"Verify all three factors at the MFA VAULT  ({gauntlet.ClearedCount}/3)");
             if (focus == sorting && sorting != null)
-                return $"Give each data crate to the right role at DATA TRIAGE  ({sorting.Delivered}/{sorting.Total})";
+                return Lead(Level1IamContent.StepAuthorization) + $"Give each data crate to the right role at DATA TRIAGE  ({sorting.Delivered}/{sorting.Total})";
             if (focus == audit && audit != null)
-                return $"Flag the odd entry in the AUDIT LOG  ({audit.Solved}/{audit.Rounds})";
+                return Lead(Level1IamContent.StepAccountability) + $"Flag the odd entry in the AUDIT LOG  ({audit.Solved}/{audit.Rounds})";
 
             return $"Complete the training tasks  ({TasksDone}/{TotalTasks})";
         }
@@ -453,15 +471,20 @@ namespace Cyverse.Level
                     }
                     else
                     {
-                        SetStep(TasksDone + 2, NextActionText());
+                        string line = NextActionText();
+                        HudUI.Instance.SetObjectiveTag(nextStep == null ? null
+                            : nextStep + ": " + Level1IamContent.StepMeaning(nextStep));
+                        SetStep(TasksDone + 2, line);
                         HudUI.Instance.SetProgress(TasksDone + 1, TotalSteps + 1);
                     }
                     break;
                 case Phase.Exam:
+                    HudUI.Instance.SetObjectiveTag(null);
                     SetStep(TotalSteps + 1, "Pass the Certification Exam");
                     HudUI.Instance.SetProgress(TotalTasks + 1, TotalSteps + 1);
                     break;
                 case Phase.Complete:
+                    HudUI.Instance.SetObjectiveTag(null);
                     SetObjective("LEVEL 1 COMPLETE");
                     HudUI.Instance.SetProgress(1, 1);
                     break;

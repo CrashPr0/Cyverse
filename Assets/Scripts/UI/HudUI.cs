@@ -335,7 +335,7 @@ namespace Cyverse.UI
         }
 
         private Text continueHint;
-        private const string ContinueText = "[Space] Continue";
+        private const string ContinueText = "[Space] Continue   [" + GameInput.CancelLabel + "] Skip";
 
         /// <summary>Adds "[R] Hear again" to the dialogue box's hint while the
         /// current line has a voice to replay.</summary>
@@ -381,6 +381,16 @@ namespace Cyverse.UI
         /// banner is not showing a step).</summary>
         public int CurrentStep => objectiveStep;
 
+        private string objectiveTag;
+
+        /// <summary>A short topic shown after the step count in the banner's
+        /// kicker ("STEP 3 OF 6 · AUTHORIZATION: only what each role needs"),
+        /// or null for none. Applies from the next objective update.</summary>
+        public void SetObjectiveTag(string tag)
+        {
+            objectiveTag = string.IsNullOrEmpty(tag) ? null : tag.ToUpperInvariant();
+        }
+
         private void ShowObjectiveCore(string text)
         {
             PinObjectiveToTop();
@@ -399,6 +409,7 @@ namespace Cyverse.UI
             objectiveKicker.text = complete ? "[OK]  MISSION UPDATE"
                 : objectiveStep > 0 && objectiveStepTotal > 0
                     ? $">  NEXT TASK  ·  STEP {Mathf.Min(objectiveStep, objectiveStepTotal)} OF {objectiveStepTotal}"
+                      + (objectiveTag != null ? "  ·  " + objectiveTag : string.Empty)
                     : ">  NEXT TASK";
             objectiveKicker.color = complete ? new Color(0.30f, 1f, 0.55f) : GuideGold;
             objectiveText.text = display;
@@ -773,7 +784,7 @@ namespace Cyverse.UI
             hrt.anchorMax = new Vector2(1, 0);
             hrt.pivot = new Vector2(1, 0);
             hrt.anchoredPosition = new Vector2(-18, 8);
-            hrt.sizeDelta = new Vector2(420, 26);
+            hrt.sizeDelta = new Vector2(600, 26); // room for "[R] Hear again  [Space] Continue  [TAB] Skip"
             hint.text = ContinueText;
 
             captionPanel.SetActive(false);

@@ -340,7 +340,50 @@ namespace Cyverse.UI
                 "•  Money, a sign-in or a code?";
             Flash(string.Empty, 0.01f);
             if (card != null) UiMotion.Pulse(card, 0.015f);
+            SetTips(m, revealed: false);
             RefreshStatus();
+        }
+
+        /// <summary>Hover tooltips on the message window (survey: players
+        /// asked for tooltips on the email and chat screens). Each part of
+        /// the window says what to check there; after the answer, the body's
+        /// tip points at the highlighted clues.</summary>
+        private void SetTips(Message m, bool revealed)
+        {
+            Func<bool> playing = () => this != null && Phase == State.Playing;
+            HoverTip.Attach(appBar, TipFor(m, "app")).ActiveWhen = playing;
+            HoverTip.Attach(senderText, TipFor(m, "sender")).ActiveWhen = playing;
+            HoverTip.Attach(detailText, TipFor(m, "sender")).ActiveWhen = playing;
+            HoverTip.Attach(bodyText, revealed
+                ? "The <b>highlighted</b> parts are the clues. The list on the right says what each one gives away."
+                : TipFor(m, "body")).ActiveWhen = playing;
+        }
+
+        /// <summary>The tooltip for one part of a message window.</summary>
+        public static string TipFor(Message m, string part)
+        {
+            string app = m.app ?? string.Empty;
+            bool email = app.Contains("INBOX");
+            bool chat = app.Contains("MESSAGE");
+            bool popup = app.Contains("POP-UP");
+            switch (part)
+            {
+                case "app":
+                    return email ? "<b>Email.</b> Anyone can send one, and the name shown can be faked. The address underneath is what counts."
+                         : chat ? "<b>Direct message.</b> Chats feel personal, but an account can be hacked or fake. Odd requests deserve a check another way."
+                         : popup ? "<b>Browser pop-up.</b> A website made this window. Websites cannot scan your computer."
+                         : "<b>Job post.</b> Fake jobs copy real job sites. Check the poster and what the job asks of you.";
+                case "sender":
+                    return email ? "<b>Sender.</b> Read the address after the @. A look-alike domain (extra words, wrong ending) is a classic trick."
+                         : chat ? "<b>Sender.</b> A friend's name doesn't prove it's your friend. If the message isn't like them, call or text them separately."
+                         : popup ? "<b>Where it came from.</b> It appeared on a web page, not from your computer's own security app."
+                         : "<b>Poster.</b> Brand-new profiles with few connections are common for scams. Real recruiters have a history.";
+                default:
+                    return email ? "<b>Message.</b> Watch for a deadline or threat, a link that wants you to sign in, or a request for bank details."
+                         : chat ? "<b>Message.</b> Watch for urgency and requests for codes, passwords or money. Sign-in codes are never shared."
+                         : popup ? "<b>Message.</b> Scare counts, \"don't close this window\", a phone number and gift-card payment are all scam signs."
+                         : "<b>Message.</b> Too-good pay, pressure to move to a private chat, and paying up front are red flags.";
+            }
         }
 
         private void Reveal(Message m)
@@ -348,6 +391,7 @@ namespace Cyverse.UI
             string mark = m.scam ? "#FF5A4A50" : "#4CE08748";
             detailText.text = Clues(m.senderDetail, mark);
             bodyText.text = Clues(m.body, mark);
+            SetTips(m, revealed: true);
             scamButton.gameObject.SetActive(false);
             legitButton.gameObject.SetActive(false);
 
