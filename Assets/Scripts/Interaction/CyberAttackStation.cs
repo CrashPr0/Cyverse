@@ -316,6 +316,9 @@ namespace Cyverse.Interaction
                 "<color=#4CE087><b>WHAT WORKED</b></color>\n" + move + "\n\n" +
                 "<color=#4CE087>" + scenario.successMessage + "</color>\n\n" +
                 "<color=#E5A823><b>THE DEFENSE THAT STOPS IT</b></color>\n" + scenario.lesson;
+            string realCase = Level4CyberAttackContent.RealWorldCase(scenario.kind);
+            if (!string.IsNullOrEmpty(realCase))
+                feedbackText.text += "\n\n<color=#5BC8FF><b>IT REALLY HAPPENED</b></color>\n" + realCase;
             RefreshMeter();
         }
 
@@ -333,12 +336,19 @@ namespace Cyverse.Interaction
                     SetRect(feedbackText.rectTransform, new Vector2(0f, 0f), new Vector2(1f, 1f),
                         new Vector2(42f, 95f), new Vector2(-42f, -254f));
                     feedbackText.alignment = TextAlignmentOptions.TopLeft;
+                    // The real-world case makes the card longer: shrink to fit
+                    // rather than run off the panel.
+                    feedbackText.enableAutoSizing = true;
+                    feedbackText.fontSizeMax = 19f;
+                    feedbackText.fontSizeMin = 14f;
                 }
                 else
                 {
                     SetRect(feedbackText.rectTransform, new Vector2(0f, 0f), new Vector2(1f, 0f),
                         new Vector2(42f, 95f), new Vector2(-42f, 145f));
                     feedbackText.alignment = TextAlignmentOptions.MidlineLeft;
+                    feedbackText.enableAutoSizing = false;
+                    feedbackText.fontSize = 19f;
                 }
             }
             if (controlsText != null)
