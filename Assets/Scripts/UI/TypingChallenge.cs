@@ -135,7 +135,7 @@ namespace Cyverse.UI
                     GameplayActions.TryApply(this, GameplayAction.Submit(), gameObject);
                     return;
                 }
-                else if (!char.IsControl(c))
+                else if (GameInput.IsTypedChar(c))
                 {
                     GameplayActions.TryApply(this, GameplayAction.Append(c.ToString()), gameObject);
                 }

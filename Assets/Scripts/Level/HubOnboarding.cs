@@ -66,7 +66,7 @@ namespace Cyverse.Level
                 subtitle: "Cybersecurity Training Simulation",
                 blurb: "Four hands-on levels: identity and access, cyber defense,\ndigital forensics and a simulated attack.",
                 prompt: "[ ENTER ]  Start",
-                note: "Play in one sitting: reloading the page starts over.");
+                note: StudyNotice.TitleLine);
         }
 
         private void AfterTitle()

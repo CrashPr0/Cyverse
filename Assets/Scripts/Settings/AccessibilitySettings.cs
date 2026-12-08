@@ -92,7 +92,15 @@ namespace Cyverse.Settings
         private PlaytestExport.Format exportFormat = PlaytestExport.Format.Csv;
         private string exportStatus = "";
         private GameObject creditsCard;
+        private Text infoTitle, infoBody;
         private bool creditsOpen;
+
+        /// <summary>True while the credits or study info card covers the
+        /// settings card (public for tests).</summary>
+        public bool InfoCardOpen => creditsOpen;
+
+        /// <summary>The text on the open info card, or null (public for tests).</summary>
+        public string InfoCardText => creditsOpen && infoBody != null ? infoBody.text : null;
 
         /// <summary>The credits shown from the settings menu. PLACEHOLDER:
         /// the full team list is still to come; edit this text to add it.</summary>
@@ -255,6 +263,13 @@ namespace Cyverse.Settings
                     exportStatus = "";
                 },
                 Activate = () => ExportData(),
+            });
+            Add(new Row
+            {
+                Section = null, Label = "Study Info", Kind = Kind.Action,
+                Help = "About the research study: what the game records, and health and safety.",
+                Value = () => "",
+                Step = _ => ShowStudyInfo(),
             });
             Add(new Row
             {
@@ -573,16 +588,36 @@ namespace Cyverse.Settings
         /// <summary>Swaps the settings card for the credits card and back.</summary>
         private void ShowCredits(bool show)
         {
-            if (show && creditsCard == null) BuildCredits();
+            if (show) ShowInfoCard("CREDITS", CreditsText, TextAnchor.UpperCenter);
+            else ShowInfoCard(null, null, TextAnchor.UpperCenter);
+        }
+
+        /// <summary>Settings → Study Info: the study notice (StudyNotice) on the
+        /// same card as the credits. Public for tests.</summary>
+        public void ShowStudyInfo() =>
+            ShowInfoCard(StudyNotice.Title, StudyNotice.CardText, TextAnchor.UpperLeft);
+
+        /// <summary>Shows the info card with this title and text in place of the
+        /// settings card; a null title hides it again.</summary>
+        private void ShowInfoCard(string title, string body, TextAnchor align)
+        {
+            bool show = title != null;
+            if (show && creditsCard == null) BuildInfoCard();
+            if (show && infoTitle != null)
+            {
+                infoTitle.text = title;
+                infoBody.text = body;
+                infoBody.alignment = align;
+            }
             creditsOpen = show && creditsCard != null;
             if (creditsCard != null) creditsCard.SetActive(creditsOpen);
             if (card != null) card.gameObject.SetActive(!creditsOpen);
         }
 
-        private void BuildCredits()
+        private void BuildInfoCard()
         {
             if (panel == null) return;
-            const float width = 920f, height = 640f;
+            const float width = 1000f, height = 760f;
             creditsCard = UiKit.Panel(panel.transform, "CreditsCard", 1f).gameObject;
             var rt = creditsCard.GetComponent<RectTransform>();
             rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
@@ -590,15 +625,15 @@ namespace Cyverse.Settings
             rt.sizeDelta = new Vector2(width, height);
             rt.anchoredPosition = new Vector2(0f, -28f);
 
-            Text title = UiKit.Label(rt, "Title", "CREDITS", UiTheme.TextRole.H2, TextAnchor.MiddleLeft);
-            Place(title.rectTransform, 48f, -24f, 400f, 50f);
+            infoTitle = UiKit.Label(rt, "Title", "CREDITS", UiTheme.TextRole.H2, TextAnchor.MiddleLeft);
+            Place(infoTitle.rectTransform, 48f, -24f, 400f, 50f);
             var rule = NewImage("Rule", rt, UiTheme.Hairline);
             Place(rule.GetComponent<RectTransform>(), 48f, -80f, width - 96f, 1f);
 
-            Text body = UiKit.Label(rt, "Body", CreditsText, UiTheme.TextRole.Small, TextAnchor.UpperCenter);
-            body.horizontalOverflow = HorizontalWrapMode.Wrap;
-            body.verticalOverflow = VerticalWrapMode.Overflow;
-            Place(body.rectTransform, 48f, -104f, width - 96f, height - 190f);
+            infoBody = UiKit.Label(rt, "Body", CreditsText, UiTheme.TextRole.Small, TextAnchor.UpperCenter);
+            infoBody.horizontalOverflow = HorizontalWrapMode.Wrap;
+            infoBody.verticalOverflow = VerticalWrapMode.Overflow;
+            Place(infoBody.rectTransform, 48f, -104f, width - 96f, height - 190f);
 
             Text hint = UiKit.Label(rt, "Hint", "Enter or click to go back   ·   Esc or Tab to resume the game",
                 UiTheme.TextRole.Label, TextAnchor.MiddleCenter);

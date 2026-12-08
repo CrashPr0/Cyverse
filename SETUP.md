@@ -432,7 +432,7 @@ next iteration once the content and flow are validated.
 In the settings menu: **Up/Down** select a row, **Left/Right** adjust the value.
 Adjustable: master, voice and SFX volume, voiceover (browser text-to-speech,
 off by default), caption text size, look sensitivity, field of view and
-Reduce Motion. The menu also has **Start Over** and **Credits**. Settings
+Reduce Motion. The menu also has **Start Over**, **Study Info** (draft study notice in `Core/StudyNotice.cs`) and **Credits**. Settings
 persist between sessions (PlayerPrefs) and survive Start Over.
 
 ## How it's built

@@ -247,7 +247,7 @@ namespace Cyverse.Forensics
                     submitted = true;
                     break;
                 }
-                else if (!char.IsControl(c)) GameplayActions.TryApply(this, GameplayAction.Append(c.ToString()));
+                else if (GameInput.IsTypedChar(c)) GameplayActions.TryApply(this, GameplayAction.Append(c.ToString()));
             }
             // Some browsers report Return as a key transition without a newline
             // in Input.inputString; submit on the key too, without double-firing.

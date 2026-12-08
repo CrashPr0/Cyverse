@@ -132,7 +132,7 @@ namespace Cyverse.UI
                     GameplayActions.TryApply(this, GameplayAction.Submit());
                     return;
                 }
-                else if (!char.IsControl(c) && typed.Length < maxLength)
+                else if (GameInput.IsTypedChar(c) && typed.Length < maxLength)
                 {
                     GameplayActions.TryApply(this, GameplayAction.Append(c.ToString()));
                 }
@@ -168,7 +168,7 @@ namespace Cyverse.UI
             int before = typed.Length;
             foreach (char c in text)
             {
-                if (!char.IsControl(c) && typed.Length < maxLength)
+                if (GameInput.IsTypedChar(c) && typed.Length < maxLength)
                     typed += c;
             }
 
