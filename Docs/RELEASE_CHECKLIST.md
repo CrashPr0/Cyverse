@@ -266,8 +266,8 @@ request with tests, merged once CI is green and it has been checked.
       Motion, also stop the formation's decorative bob.
 - [ ] Console sweep of every level on the deployed build: list each warning
       and fix the ones the game causes.
-- [ ] Docs: README and SETUP mention the Phish Frenzy shooter, Study Info and
-      the Level 3 case roll-over.
+- [x] Docs: README and SETUP mention the Phish Frenzy shooter, Study Info and
+      the Level 3 case roll-over (already in the Level 3 guide).
 
 Needs Chris: the IRB-approved Study Info text and team contact
 (`Core/StudyNotice.cs`), credits names, a listen on real speakers, and

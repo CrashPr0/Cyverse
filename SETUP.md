@@ -331,6 +331,11 @@ employee game room where each attack step is an arcade machine: Spot the
 Phish, Phish Frenzy, the claw machine (Access Grabber) and Network Attack.
 A correct pick plays a short bonus round; the normal run is untimed. Spec:
 [`Docs/LEVEL4_CYBER_ATTACK_GAMEPLAY_SPEC.md`](Docs/LEVEL4_CYBER_ATTACK_GAMEPLAY_SPEC.md).
+Phish Frenzy (`UI/MailRunRound.cs`) is a three-wave arcade shooter: ← / →
+move the launcher and Space sends a lure. Hitting the green inboxes (users who
+click links) scores; hitting a grey reporter is a strike, and dives or alerts
+cost lives. Every round runs inside the `ArcadeRound` frame, and a finished
+machine can be replayed as a practice round that doesn't change the score.
 Finishing Levels 1–4 offers an end-of-game certificate on the Level 4
 results card, which can be saved as a PNG.
 
