@@ -53,6 +53,22 @@ namespace Cyverse.Tests
             UnityEngine.Object.Destroy(tex);
         }
 
+        /// <summary>Baking the diagram leaves the active render target as it
+        /// found it (it used to leave a released temporary active, which
+        /// logged a warning in the web build).</summary>
+        [Test]
+        public void Render_RestoresTheActiveRenderTarget()
+        {
+            Type type = DiagramType();
+            Assert.That(type, Is.Not.Null, "Cyverse.UI.NetworkDiagram is missing.");
+            if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null)
+                Assert.Ignore("No graphics device: the diagram renders on a GPU.");
+            RenderTexture.active = null;
+            var tex = (Texture2D)type.GetMethod("Render").Invoke(null, new object[] { 1 });
+            Assert.That(RenderTexture.active, Is.Null, "Render should put back the render target that was active.");
+            UnityEngine.Object.Destroy(tex);
+        }
+
         [Test]
         public void RendersAtTwiceTheOriginalSize()
         {

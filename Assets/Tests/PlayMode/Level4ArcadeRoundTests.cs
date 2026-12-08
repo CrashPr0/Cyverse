@@ -755,6 +755,26 @@ namespace Cyverse.Tests
 
         // ---- Helpers ------------------------------------------------------------------
 
+        /// <summary>Reduce Motion stills Phish Frenzy's decorative formation bob.</summary>
+        [Test]
+        public void PhishFrenzy_ReduceMotion_StillsTheFormationBob()
+        {
+            Type mail = FindType("Cyverse.UI.MailRunRound");
+            FieldInfo reduce = FindType("Cyverse.Settings.AccessibilitySettings").GetField("ReduceMotion");
+            MethodInfo bob = mail.GetMethod("Bob", BindingFlags.Public | BindingFlags.Static);
+            Assert.That(bob, Is.Not.Null);
+            bool was = (bool)reduce.GetValue(null);
+            try
+            {
+                reduce.SetValue(null, false);
+                Assert.That(Mathf.Abs((float)bob.Invoke(null, new object[] { 1f, 2, false })), Is.GreaterThan(0.1f));
+                Assert.That((float)bob.Invoke(null, new object[] { 1f, 2, true }), Is.EqualTo(0f), "Paused formations hold still.");
+                reduce.SetValue(null, true);
+                Assert.That((float)bob.Invoke(null, new object[] { 1f, 2, false }), Is.EqualTo(0f));
+            }
+            finally { reduce.SetValue(null, was); }
+        }
+
         private static Type StationType => FindType("Cyverse.Interaction.CyberAttackStation");
         private static Type RoundType() => FindType("Cyverse.UI.ArcadeRound");
 

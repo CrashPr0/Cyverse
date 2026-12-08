@@ -20,6 +20,10 @@ The game opens in the Hub, a level-select room. Levels unlock in order.
 
 Each page load starts a fresh run: progress is cleared, settings are kept.
 To reset between players, reload the page or use Settings (Esc) → Start Over.
+For study sessions, Settings → **Export Data** saves this browser's playtest log
+as CSV or JSON (nothing is uploaded), and Settings → **Study Info** shows the
+study notice (draft wording until the IRB-approved text goes into
+`Assets/Scripts/Core/StudyNotice.cs`).
 
 ## Controls
 

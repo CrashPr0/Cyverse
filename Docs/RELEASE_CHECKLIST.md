@@ -249,3 +249,33 @@ errors. **Not seen running**: the certificate save and the ring change.
 ## Done
 
 - PR #53 (squash `0111162`) merged the release pass above and is deployed.
+
+## Next pass (2026-12-08)
+
+Plan for the rest of the production pass. Each item lands in a small pull
+request with tests, merged once CI is green and it has been checked.
+
+- [x] Study Info card (draft wording), arrow keys in text boxes, landing
+      page text, favicon: PR #76.
+- [x] Check PR #76 on the deployed build: title line, Study Info card,
+      favicon. Seen in headless Chromium on `09fe1ae`: the two-line note
+      fits, Study Info opens with the DRAFT banner, Enter goes back and
+      Credits still opens.
+- [x] Network diagram bake left a released render texture active
+      (console warning in the web build). Fixed, with a test.
+- [x] Phish Frenzy photosensitivity check: hit flashes are single fades and
+      the cabinet shake already stops under Reduce Motion. Under Reduce
+      Motion, also stop the formation's decorative bob.
+- [x] Console sweep on the deployed build (`09fe1ae`): Hub, Orientation and
+      Levels 2–4 (Level 1's door can't be reached by script). No errors.
+      Warnings: the browser's autoplay notice before the first click, a
+      SwiftShader "GPU stall due to ReadPixels" at boot, the expected Level 3
+      "loaded without structured SOC evidence" when it is opened directly,
+      and Level 4's render-texture warning (fixed above).
+- [x] Docs: README and SETUP mention the Phish Frenzy shooter, Study Info and
+      the Level 3 case roll-over (already in the Level 3 guide).
+
+Needs Chris: the IRB-approved Study Info text and team contact
+(`Core/StudyNotice.cs`), credits names, a listen on real speakers, and
+hands-on tuning of Phish Frenzy (dive speed, alert rate, 90 s cap), Level 2
+Hard par (7:00) and the Forensics case roll-over.

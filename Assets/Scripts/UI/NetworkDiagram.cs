@@ -148,13 +148,17 @@ namespace Cyverse.UI
             target.Create();
             cam.targetTexture = target;
             cam.aspect = (float)w / h;
+            // Remember the active target before anything below changes it:
+            // Blit leaves its destination active, so reading it afterwards
+            // would "restore" the temporary texture that is then released
+            // ("Releasing render texture that is set to be RenderTexture.active").
+            var previous = RenderTexture.active;
             Canvas.ForceUpdateCanvases();
             cam.Render();
 
             // Resolve the multisampled target before reading it back.
             var resolved = RenderTexture.GetTemporary(w, h, 0, RenderTextureFormat.ARGB32);
             Graphics.Blit(target, resolved);
-            var previous = RenderTexture.active;
             RenderTexture.active = resolved;
             var tex = new Texture2D(w, h, TextureFormat.RGB24, true)
             {

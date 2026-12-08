@@ -323,9 +323,16 @@ namespace Cyverse.UI
         private Vector2 SlotPos(Inbox box)
         {
             float sway = hazardsPaused ? 0f : Mathf.Sin(formTime * 0.8f) * 36f;
-            float bob = hazardsPaused ? 0f : Mathf.Sin(formTime * 1.7f + box.col * 0.6f) * 3f;
+            float bob = Bob(formTime, box.col, hazardsPaused);
             return new Vector2((box.col - (Cols - 1) * 0.5f) * SlotSpacing + sway, RowY[box.row] + bob);
         }
+
+        /// <summary>The formation's small up-and-down wave. It is decoration
+        /// only (the sway is the part that matters for aiming), so Reduce
+        /// Motion stills it. Public for tests.</summary>
+        public static float Bob(float formTime, int col, bool paused) =>
+            paused || Cyverse.Settings.AccessibilitySettings.ReduceMotion
+                ? 0f : Mathf.Sin(formTime * 1.7f + col * 0.6f) * 3f;
 
         private void BuildPhone(RectTransform field)
         {
