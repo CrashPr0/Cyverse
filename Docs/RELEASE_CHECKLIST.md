@@ -249,3 +249,27 @@ errors. **Not seen running**: the certificate save and the ring change.
 ## Done
 
 - PR #53 (squash `0111162`) merged the release pass above and is deployed.
+
+## Next pass (2026-12-08)
+
+Plan for the rest of the production pass. Each item lands in a small pull
+request with tests, merged once CI is green and it has been checked.
+
+- [x] Study Info card (draft wording), arrow keys in text boxes, landing
+      page text, favicon: PR #76.
+- [ ] Check PR #76 on the deployed build: title line, Study Info card,
+      favicon.
+- [x] Network diagram bake left a released render texture active
+      (console warning in the web build). Fixed, with a test.
+- [ ] Phish Frenzy photosensitivity check: hit flashes are single fades and
+      the cabinet shake already stops under Reduce Motion. Under Reduce
+      Motion, also stop the formation's decorative bob.
+- [ ] Console sweep of every level on the deployed build: list each warning
+      and fix the ones the game causes.
+- [ ] Docs: README and SETUP mention the Phish Frenzy shooter, Study Info and
+      the Level 3 case roll-over.
+
+Needs Chris: the IRB-approved Study Info text and team contact
+(`Core/StudyNotice.cs`), credits names, a listen on real speakers, and
+hands-on tuning of Phish Frenzy (dive speed, alert rate, 90 s cap), Level 2
+Hard par (7:00) and the Forensics case roll-over.
