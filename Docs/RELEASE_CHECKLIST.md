@@ -219,6 +219,13 @@ bug); audio; frame rate on real hardware.
 - [x] **Credits** in Settings (Esc) → Credits. PLACEHOLDER text with the
       developer's name; the full team list goes in
       `AccessibilitySettings.CreditsText`.
+- [ ] **Study Info** in Settings (Esc) → Study Info, and a title-screen
+      line pointing to it: voluntary participation, what the game records
+      (local only, Export Data, no callsign), a contact line and a
+      flashing-lights / Reduce Motion note. **DRAFT wording**: the card shows
+      a "DRAFT" banner until the IRB-approved text and the research team
+      contact go into `Core/StudyNotice.cs` and `IsPlaceholder` is set to
+      false. Covered by `StudyInfoPlayModeTests`.
 - [x] **Certificate can be saved** as a PNG from the browser ([S] or the
       Save Image button). Its "prototype" labels now read "training"; it
       still says it is not an official credential.

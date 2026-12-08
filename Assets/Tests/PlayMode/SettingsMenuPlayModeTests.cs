@@ -23,7 +23,7 @@ namespace Cyverse.Tests
         {
             "Master_Volume", "Voice_Volume", "Sound_Effects", "Music", "Narration", "Voiceover", "Graphics", "Fullscreen", "Field_of_View",
             "Look_Sensitivity", "Guidance", "Move_With", "Caption_Size", "Reduce_Motion", "Invert_Colors", "Help", "Restore_Defaults",
-            "Start_Over", "Export_Data", "Credits"
+            "Start_Over", "Export_Data", "Study_Info", "Credits"
         };
 
         [UnityTest]

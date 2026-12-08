@@ -75,7 +75,9 @@ namespace Cyverse.Tests
             {
                 begin, "Cybersecurity Training Simulation",
                 "Four hands-on levels: identity and access, cyber defense,\ndigital forensics and a simulated attack.",
-                "[ ENTER ]  Begin", "Play in one sitting: reloading the page starts over.",
+                "[ ENTER ]  Begin",
+                // The Hub's real note (two lines, pointing to Study Info).
+                (string)FindType("Cyverse.Core.StudyNotice").GetField("TitleLine").GetValue(null),
             });
             // Let the staggered reveal finish so rects are at rest.
             float until = Time.realtimeSinceStartup + 2f;
