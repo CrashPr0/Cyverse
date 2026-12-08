@@ -261,7 +261,7 @@ request with tests, merged once CI is green and it has been checked.
       favicon.
 - [x] Network diagram bake left a released render texture active
       (console warning in the web build). Fixed, with a test.
-- [ ] Phish Frenzy photosensitivity check: hit flashes are single fades and
+- [x] Phish Frenzy photosensitivity check: hit flashes are single fades and
       the cabinet shake already stops under Reduce Motion. Under Reduce
       Motion, also stop the formation's decorative bob.
 - [ ] Console sweep of every level on the deployed build: list each warning
