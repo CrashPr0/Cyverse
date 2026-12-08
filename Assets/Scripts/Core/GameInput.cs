@@ -46,5 +46,16 @@ namespace Cyverse.Core
 
         /// <summary>How the scrub keys are written in on-screen hints.</summary>
         public const string ScrubLabel = "←/→";
+
+        /// <summary>Whether a character from Input.inputString is real typing
+        /// for a text box. Control keys (Tab, Delete) are not, and neither are
+        /// the private-use characters some platforms report for the arrow,
+        /// Home/End and function keys (macOS sends U+F700–U+F8FF), which used
+        /// to type a stray box into a search field when the arrows were used
+        /// to move around a screen.</summary>
+        public static bool IsTypedChar(char c) =>
+            !char.IsControl(c) && !char.IsSurrogate(c) &&
+            System.Globalization.CharUnicodeInfo.GetUnicodeCategory(c) !=
+                System.Globalization.UnicodeCategory.PrivateUse;
     }
 }

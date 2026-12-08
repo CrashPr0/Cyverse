@@ -48,6 +48,21 @@ namespace Cyverse.Tests
             Assert.That(input.GetField("SettingsLabel").GetRawConstantValue(), Is.EqualTo("ESC"));
         }
 
+        /// <summary>Text boxes (Evidence Explorer search, typing challenges,
+        /// the access terminal) only take real typing: arrows and other keys
+        /// that some platforms report as private-use characters never type.</summary>
+        [Test]
+        public void IsTypedChar_IgnoresArrowAndControlCharacters()
+        {
+            MethodInfo typed = FindType("Cyverse.Core.GameInput").GetMethod("IsTypedChar");
+            Assert.That(typed, Is.Not.Null);
+            Func<char, bool> T = c => (bool)typed.Invoke(null, new object[] { c });
+            foreach (char c in "aZ09 -_.@é")
+                Assert.That(T(c), Is.True, "Should type '" + c + "'");
+            foreach (char c in new[] { '\t', '\b', '\n', '\u007F', '\uF700', '\uF701', '\uF702', '\uF703', '\uF729', '\uD83D' })
+                Assert.That(T(c), Is.False, "Should not type U+" + ((int)c).ToString("X4"));
+        }
+
         [Test]
         public void KeyRouting_EscOnlyOpensSettings_TabOnlyCloses()
         {
