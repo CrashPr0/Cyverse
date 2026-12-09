@@ -189,8 +189,8 @@ namespace Cyverse.Settings
             Add(new Row
             {
                 Section = "Display", Label = "Fullscreen", Kind = Kind.Choice,
-                Help = "Fills your screen with the game. In Chrome and Edge a quick Esc press opens this menu and holding Esc leaves " +
-                       "fullscreen; other browsers leave fullscreen on Esc.",
+                Help = "Fills your screen with the game. In some browsers a quick Esc press opens this menu and holding Esc leaves " +
+                       "fullscreen; in others Esc leaves fullscreen.",
                 Value = () => Screen.fullScreen ? "On" : "Off",
                 Step = _ => Screen.fullScreen = !Screen.fullScreen,
             });
@@ -219,7 +219,7 @@ namespace Cyverse.Settings
                 () => CaptionScale, v => CaptionScale = v, 0.6f, 2f, 0.1f, v => $"{v:0.0}x");
             Switch("Accessibility", "Reduce Motion", () => "Stops bobbing, spinning, scanning and flashing effects.",
                 () => ReduceMotion, () => ReduceMotion = !ReduceMotion);
-            Switch("Accessibility", "Invert Colors", () => "Swaps every colour for its opposite, so dark rooms turn light. " +
+            Switch("Accessibility", "Invert Colors", () => "Swaps every color for its opposite, so dark rooms turn light. " +
                     "Some players with light sensitivity or low vision find it easier to read.",
                 () => InvertColors.Enabled, () => InvertColors.Set(!InvertColors.Enabled));
 
