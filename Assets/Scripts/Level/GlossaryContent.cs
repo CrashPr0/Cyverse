@@ -50,7 +50,7 @@ namespace Cyverse.Level
             new GlossaryEntry("Identification",
                 "Claiming an identity — how you tell a system who you are. A username, employee ID, or email address can all serve as identifiers.",
                 StationSetup.Topic.IAM),
-            new GlossaryEntry("Multi-Factor Authentication",
+            new GlossaryEntry("Multi-Factor Authentication (MFA)",
                 "Verifying identity with two or more different kinds of evidence, such as a password plus a code from your phone.",
                 StationSetup.Topic.IAM),
 
@@ -129,7 +129,7 @@ namespace Cyverse.Level
                 "Using machine learning to recognize attack patterns and anomalies faster and at greater scale than manual review alone.",
                 StationSetup.Topic.EDR),
 
-            new GlossaryEntry("Incident Response",
+            new GlossaryEntry("Incident Response (IR)",
                 "The organized process of detecting, containing, eradicating, and recovering from a cybersecurity incident.",
                 StationSetup.Topic.INCIDENT),
             new GlossaryEntry("Mitigation",
@@ -141,6 +141,39 @@ namespace Cyverse.Level
             new GlossaryEntry("Recovery",
                 "Restoring affected systems to normal operation and verifying the threat is fully gone before returning to business as usual.",
                 StationSetup.Topic.INCIDENT),
+
+            // Shared and Level 2-3 terms players read in briefings, the SOC
+            // and the Evidence Lab. Untagged: no station review unlocks them.
+            new GlossaryEntry("Security Operations Center (SOC)",
+                "The team and room that watch an organization's alerts around the clock and respond when something looks wrong.",
+                null),
+            new GlossaryEntry("IP Address",
+                "The number that identifies a device on a network, like a street address for internet traffic.",
+                null),
+            new GlossaryEntry("Command and Control (C2)",
+                "The server an attacker uses to send orders to hacked computers and collect what they steal.",
+                null),
+            new GlossaryEntry("Digital Forensics",
+                "Collecting and examining evidence from computers and phones in a way that holds up in court.",
+                null),
+            new GlossaryEntry("Chain of Custody",
+                "The signed record of who held a piece of evidence, when and why, from seizure to court. A gap can get evidence thrown out.",
+                null),
+            new GlossaryEntry("Write Blocker",
+                "A device between the evidence and the lab computer that lets data be read but never changed.",
+                null),
+            new GlossaryEntry("Forensic Image",
+                "An exact copy of a device's storage. Examiners work on the copy and keep the original untouched.",
+                null),
+            new GlossaryEntry("Hash (SHA-256)",
+                "A fingerprint calculated from data. If even one bit changes, the hash changes, so matching hashes prove a copy is exact.",
+                null),
+            new GlossaryEntry("Metadata",
+                "Data about data, such as when a photo was taken and where. It often tells an examiner more than the file itself.",
+                null),
+            new GlossaryEntry("Optical Character Recognition (OCR)",
+                "Software that reads the words in a picture, such as a screenshot, so they can be searched.",
+                null),
 
             // Level 4 (Cyber Attack) terms. Untagged so they read before the
             // stations, which have no review step to unlock them.

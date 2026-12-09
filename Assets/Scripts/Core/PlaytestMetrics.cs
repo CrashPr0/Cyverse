@@ -147,6 +147,24 @@ namespace Cyverse.Core
             Record("objective", Compact(objective, 240));
         }
 
+        /// <summary>One answer to a question or choice, for the study's
+        /// learning analysis: what kind of question, whether it was right,
+        /// how long the player took, the question and the option picked
+        /// (its text, since options are shuffled).</summary>
+        public static void RecordAnswer(string kind, bool correct, float seconds, string question, string chosen)
+        {
+            Record("answer", "kind=" + Compact(kind, 40) + ";correct=" + (correct ? 1 : 0) +
+                ";secs=" + Mathf.Max(0f, seconds).ToString("F1", System.Globalization.CultureInfo.InvariantCulture) +
+                ";q=" + Compact(question, 160) + ";chose=" + Compact(chosen, 120));
+        }
+
+        /// <summary>How an arcade round ended (Level 4).</summary>
+        public static void RecordArcadeResult(string round, bool won, bool skipped, bool practice, int tickets)
+        {
+            Record("arcade_result", "round=" + Compact(round, 40) + ";won=" + (won ? 1 : 0) +
+                ";skipped=" + (skipped ? 1 : 0) + ";practice=" + (practice ? 1 : 0) + ";tickets=" + tickets);
+        }
+
         public static void RecordScore(int delta, int total)
         {
             Record("score", "delta=" + delta + ";total=" + total);

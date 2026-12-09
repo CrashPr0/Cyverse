@@ -249,7 +249,7 @@ namespace Cyverse.Level
                 "A file named invoice_2026.pdf.exe arrives by email. Why is it suspicious?",
                 new[] { "Double extensions mean the file is damaged", "It is a program pretending to be a document", "Invoices should always be sent as spreadsheets" },
                 1,
-                "Windows uses the last extension, so this runs as a program (.exe). The .pdf is there to fool the eye."),
+                "The computer goes by the last extension, so this runs as a program (.exe). The .pdf is there to fool the eye."),
             new QuizQuestion(
                 "EDR (Endpoint Detection and Response) shows malware actively running on one laptop. What do you do first?",
                 new[] { "Isolate the laptop from the network", "Delete the malware file", "Restore the laptop from last night's backup" },

@@ -96,6 +96,7 @@ namespace Cyverse.Quiz
         }
 
         private QuizQuestion current;
+        private float askedAt;
         private Action<bool> onAnswered;
         private bool awaitingInput;
         private bool awaitingContinue;
@@ -140,6 +141,7 @@ namespace Cyverse.Quiz
 
             current = q;
             onAnswered = answered;
+            askedAt = Time.unscaledTime;
 
             ShowQuestion(q, header ?? "KNOWLEDGE CHECK");
             acceptInputAt = Time.unscaledTime + readDelay;
@@ -273,6 +275,8 @@ namespace Cyverse.Quiz
         {
             awaitingInput = false;
             bool correct = choice == current.correctIndex;
+            Core.PlaytestMetrics.RecordAnswer("quiz", correct, Time.unscaledTime - askedAt, current.question,
+                current.options != null && choice >= 0 && choice < current.options.Length ? current.options[choice] : choice.ToString());
 
             ScoreSystem.QuizTotal++;
             if (correct)

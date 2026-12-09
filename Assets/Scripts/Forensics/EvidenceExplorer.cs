@@ -364,6 +364,8 @@ namespace Cyverse.Forensics
                 return;
             }
 
+            Core.PlaytestMetrics.RecordAnswer("evidence_tag", artifact.id == q.artifactId, 0f, q.prompt,
+                artifact.category + ":" + artifact.id);
             if (artifact.id == q.artifactId)
             {
                 artifact.Tagged = true;
