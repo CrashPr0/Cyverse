@@ -194,10 +194,17 @@ namespace Cyverse.Interaction
 
         // ---- Construction ----------------------------------------------------
 
+        /// <summary>The door's GameObject name: "HubDoor_" and its display
+        /// name, spaces and slashes as underscores. A "/" would make the door
+        /// unreachable by GameObject.Find and the browser's SendMessage, which
+        /// read it as a path.</summary>
+        public static string ObjectName(string displayName) =>
+            "HubDoor_" + (displayName ?? "").Replace(' ', '_').Replace('/', '_');
+
         public static HubDoor Build(Vector3 position, float rotY, string displayName,
             string sceneName, int levelIndex, Color accent, Mode mode = Mode.LevelGate)
         {
-            var root = new GameObject("HubDoor_" + displayName.Replace(' ', '_'));
+            var root = new GameObject(ObjectName(displayName));
             root.transform.position = position;
             root.transform.rotation = Quaternion.Euler(0f, rotY, 0f);
 
