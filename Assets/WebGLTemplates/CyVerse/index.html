@@ -60,16 +60,10 @@
     header .wordmark {
       font-size: 1.5rem;
       font-weight: 800;
-      letter-spacing: 0.12em;
+      letter-spacing: 0.02em;
       color: #ffffff;
     }
     header .wordmark span { color: var(--sjsu-gold); }
-    header .institution {
-      font-size: 0.85rem;
-      letter-spacing: 0.06em;
-      color: #cfe0f2;
-      text-transform: uppercase;
-    }
 
     /* Stage — the game canvas, centred, 16:9, letterboxed on navy. */
     main {
@@ -110,7 +104,7 @@
     #loading .load-title {
       font-size: 2rem;
       font-weight: 800;
-      letter-spacing: 0.18em;
+      letter-spacing: 0.04em;
       color: var(--text);
     }
     #loading .load-title span { color: var(--sjsu-gold); }
@@ -204,15 +198,14 @@
 </head>
 <body>
   <header>
-    <div class="wordmark">CY<span>VERSE</span></div>
-    <div class="institution">San José State University</div>
+    <div class="wordmark">Cy<span>Verse</span></div>
   </header>
 
   <main>
     <div id="unity-wrap">
       <canvas id="unity-canvas" tabindex="-1"></canvas>
       <div id="loading">
-        <div class="load-title">CY<span>VERSE</span></div>
+        <div class="load-title">Cy<span>Verse</span></div>
         <div class="load-sub" id="load-sub">Loading the game</div>
         <div id="progress-track"><div id="progress-fill"></div></div>
         <div id="notice" hidden>
@@ -224,7 +217,7 @@
   </main>
 
   <footer>
-    <div>CyberVerse Project · Cybersecurity education for foundational learners</div>
+    <div>CyVerse Project · Cybersecurity education for all learners</div>
     <div class="fs-group">
       <span id="fullscreen-hint"></span>
       <button id="fullscreen-button" type="button" aria-describedby="fullscreen-hint">Fullscreen</button>

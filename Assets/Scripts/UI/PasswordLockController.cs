@@ -243,7 +243,7 @@ namespace Cyverse.UI
             {
                 unlocked = true;
                 RefreshInput();
-                SetFeedback("<color=#4CE087><b>ACCESS GRANTED</b></color>  Welcome to CyberVerse.");
+                SetFeedback("<color=#4CE087><b>ACCESS GRANTED</b></color>  Welcome to CyVerse.");
                 StartCoroutine(EnterTheHub());
             }
             else

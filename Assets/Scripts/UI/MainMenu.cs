@@ -244,9 +244,6 @@ namespace Cyverse.UI
             column.GetComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
 
             Transform col = column.transform;
-            ColumnLabel(col, "Credit", "San José State University  ·  CyberVerse Project",
-                UiTheme.TextRole.Label, UiTheme.TextSecondary);
-
             // The logo is the one place above the type scale: Display x1.5.
             var title = UiKit.Label(col, "Title", "Cy<color=#" + ColorUtility.ToHtmlStringRGB(UiTheme.Action) + ">Verse</color>",
                 UiTheme.TextRole.Display, TextAnchor.MiddleLeft);
@@ -255,7 +252,7 @@ namespace Cyverse.UI
             subtitleText = ColumnLabel(col, "Subtitle", "Orientation",
                 UiTheme.TextRole.BodyStrong, UiTheme.Info);
             blurbText = ColumnLabel(col, "Blurb",
-                "Learn Identification & Access Management, the CIA Triad,\nand the NICE workforce roles — then authenticate to join CyberVerse.",
+                "Learn Identification & Access Management, the CIA Triad,\nand the NICE workforce roles — then authenticate to join CyVerse.",
                 UiTheme.TextRole.Body, new Color32(0xC5, 0xD0, 0xE0, 0xFF));
 
             Spacer(col, UiTheme.Unit);
@@ -347,33 +344,53 @@ namespace Cyverse.UI
             }
         }
 
+        // Plain-language controls for players who have not used WASD before.
+        // Two rows so the hints stay on the rail at 1080p.
+        private static readonly string[][,] HintRows =
+        {
+            new[,] { { "WASD", "Walk (forward, left, back, right)" }, { "Mouse", "Look around" } },
+            new[,] { { "E", "Interact" }, { "G", "Glossary" }, { "H", "Show/hide controls" }, { "Esc", "Settings" } },
+        };
+
         private void BuildKeyHints()
         {
-            var row = new GameObject("KeyHints", typeof(RectTransform), typeof(HorizontalLayoutGroup),
+            var block = new GameObject("KeyHints", typeof(RectTransform), typeof(VerticalLayoutGroup),
                 typeof(ContentSizeFitter));
-            row.transform.SetParent(panel.transform, false);
-            var rt = (RectTransform)row.transform;
+            block.transform.SetParent(panel.transform, false);
+            var rt = (RectTransform)block.transform;
             rt.anchorMin = rt.anchorMax = Vector2.zero;
             rt.pivot = Vector2.zero;
             rt.anchoredPosition = new Vector2(120f, 72f);
-            var hlg = row.GetComponent<HorizontalLayoutGroup>();
-            hlg.spacing = UiTheme.Unit;
-            hlg.childAlignment = TextAnchor.MiddleLeft;
-            hlg.childControlWidth = hlg.childControlHeight = true;
-            hlg.childForceExpandWidth = hlg.childForceExpandHeight = false;
-            var fit = row.GetComponent<ContentSizeFitter>();
+            var vlg = block.GetComponent<VerticalLayoutGroup>();
+            vlg.spacing = UiTheme.Unit;
+            vlg.childAlignment = TextAnchor.LowerLeft;
+            vlg.childControlWidth = vlg.childControlHeight = true;
+            vlg.childForceExpandWidth = vlg.childForceExpandHeight = false;
+            var fit = block.GetComponent<ContentSizeFitter>();
             fit.horizontalFit = fit.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
 
-            string[,] hints = { { "WASD", "Move" }, { "E", "Interact" }, { "G", "Glossary" }, { "Esc", "Settings" } };
-            for (int i = 0; i < hints.GetLength(0); i++)
+            for (int r = 0; r < HintRows.Length; r++)
             {
-                RectTransform cap = UiKit.Keycap(row.transform, hints[i, 0]);
-                var le = cap.gameObject.AddComponent<LayoutElement>();
-                le.preferredWidth = cap.sizeDelta.x;
-                le.preferredHeight = cap.sizeDelta.y;
-                ColumnLabel(row.transform, "HintLabel_" + hints[i, 1], hints[i, 1],
-                    UiTheme.TextRole.Small, UiTheme.TextSecondary);
-                if (i < hints.GetLength(0) - 1) Spacer(row.transform, UiTheme.Unit * 2f);
+                string[,] hints = HintRows[r];
+                var row = new GameObject("KeyHintRow_" + (r + 1), typeof(RectTransform),
+                    typeof(HorizontalLayoutGroup));
+                row.transform.SetParent(block.transform, false);
+                var hlg = row.GetComponent<HorizontalLayoutGroup>();
+                hlg.spacing = UiTheme.Unit;
+                hlg.childAlignment = TextAnchor.MiddleLeft;
+                hlg.childControlWidth = hlg.childControlHeight = true;
+                hlg.childForceExpandWidth = hlg.childForceExpandHeight = false;
+
+                for (int i = 0; i < hints.GetLength(0); i++)
+                {
+                    RectTransform cap = UiKit.Keycap(row.transform, hints[i, 0]);
+                    var le = cap.gameObject.AddComponent<LayoutElement>();
+                    le.preferredWidth = cap.sizeDelta.x;
+                    le.preferredHeight = cap.sizeDelta.y;
+                    ColumnLabel(row.transform, "HintLabel_" + hints[i, 0], hints[i, 1],
+                        UiTheme.TextRole.Small, UiTheme.TextSecondary);
+                    if (i < hints.GetLength(0) - 1) Spacer(row.transform, UiTheme.Unit * 2f);
+                }
             }
         }
     }

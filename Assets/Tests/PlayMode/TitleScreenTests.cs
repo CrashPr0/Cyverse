@@ -74,7 +74,7 @@ namespace Cyverse.Tests
             menuType.GetMethod("Show").Invoke(menu, new object[]
             {
                 begin, "Cybersecurity Training Simulation",
-                "Four hands-on levels: identity and access, cyber defense,\ndigital forensics and a simulated attack.",
+                "Four hands-on levels: Identification and Access Management\n(I/AM), Cyber Defense, Digital Forensics, Cyber Attack.",
                 "[ ENTER ]  Begin",
                 // The Hub's real note (two lines, pointing to Study Info).
                 (string)FindType("Cyverse.Core.StudyNotice").GetField("TitleLine").GetValue(null),
