@@ -298,7 +298,9 @@ anything that needs Chris goes into the morning questions.
 - [x] 3. Make Level 1's Hub door reachable by script (its name has a "/"),
       then sweep Level 1's console on the deployed build like the others.
       Done in #80: doors renamed after their labels at load
-      (HubDoor.ObjectName); console sweep follows on the live build.
+      (HubDoor.ObjectName). Swept on the deployed build (7f453ae):
+      Orientation and Level 1 both open by script; no console errors or
+      warnings beyond the browser autoplay notice and SwiftShader stalls.
 - [x] 4. Study session runbook (`Docs/STUDY_SESSION_RUNBOOK.md`): how staff
       run a session, reset between players and collect Export Data files.
       Done in #83.
@@ -310,8 +312,9 @@ anything that needs Chris goes into the morning questions.
 - [x] 6. Download size audit: what makes up the 28 MB build and whether
       anything unused ships. Report; remove only what is clearly unused.
       Done in #82: WebGL-only size caps on the JustPlay prop textures.
-      Textures 80.7 -> 16.9 MB, build 28.7 -> 20.1 MB, compressed
-      download 18.3 -> 7.9 MB. Left: Unity splash logo (2.7 MB, Player
+      Textures 80.7 -> 16.9 MB, build report 28.7 -> 20.1 MB. Files the
+      player downloads (data + wasm + framework) 28.6 -> 19.6 MB; the data
+      file alone 21.3 -> 12.3 MB. Left: Unity splash logo (2.7 MB, Player
       Settings).
 - [x] 7. Stale docs: mark or update docs under `Docs/` that describe
       removed features.
