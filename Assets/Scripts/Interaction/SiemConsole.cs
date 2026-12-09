@@ -303,6 +303,8 @@ namespace Cyverse.Interaction
         private void ResolveVerdict(Level2Content.SocVerdict verdict)
         {
             if (ActiveScenario == null || flaggedRow != ActiveScenario.triggerRowIndex) return;
+            Core.PlaytestMetrics.RecordAnswer("soc_verdict", verdict == ActiveScenario.correctVerdict, 0f,
+                ActiveScenario.title, verdict.ToString());
             if (verdict != ActiveScenario.correctVerdict)
             {
                 feedbackText.text = "<color=#FFB347>Look again — compare the ACTIVITY text against what is on this screen.</color>";

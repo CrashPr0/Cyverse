@@ -280,6 +280,7 @@ namespace Cyverse.UI
         {
             if (ended) return;
             ended = true;
+            Core.PlaytestMetrics.RecordArcadeResult(GetType().Name, Won, Skipped, Practice, Tickets);
             if (Active == this) Active = null;
             Action<ArcadeRound> callback = onDone;
             onDone = null;
