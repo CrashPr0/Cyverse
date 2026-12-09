@@ -185,8 +185,8 @@ namespace Cyverse.Interaction
             Place(roundText.rectTransform, 0.6f, 1f, 0f, -24f, -40f, 42f);
 
             Text brief = MakeText("Brief", card.transform, 22, TextAnchor.UpperLeft);
-            brief.text = "Check each entry: <b>WHO</b> did <b>WHAT</b>, <b>WHEN</b>, and from <b>WHERE</b>. " +
-                         "One of them doesn't belong. Select it and flag it.";
+            brief.text = "Review the audit logs. Check <b>WHO</b> did <b>WHAT</b>, <b>WHEN</b>, and from <b>WHERE</b>. " +
+                         "One entry looks suspicious. Select it and flag it.";
             brief.color = new Color(0.80f, 0.88f, 0.94f);
             Place(brief.rectTransform, 0f, 1f, 40f, -78f, -80f, 60f);
 

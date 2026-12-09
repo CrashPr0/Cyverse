@@ -80,7 +80,7 @@ namespace Cyverse.Interaction
                 busy = true;
                 TypingChallenge.Instance.ShowPhoneOtp(
                     "SOMETHING YOU KNOW",
-                    "Type the secret passcode only you know, then press ENTER. New here? Your starter passcode is on your phone.",
+                    "Enter your secret passcode, known only to you, then press ENTER.\nNew here? Find the passcode on your phone.",
                     passcode,
                     ok => { busy = false; if (ok) Clear(); });
             }

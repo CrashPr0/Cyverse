@@ -502,7 +502,7 @@ TextMesh:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 18883878}
-  m_Text: PUBLIC FAQ
+  m_Text: PUBLIC DATA
   m_OffsetZ: 0
   m_CharacterSize: 0.022
   m_LineSpacing: 1
@@ -8646,7 +8646,7 @@ TextMesh:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 490310464}
-  m_Text: MEDICAL FORMS
+  m_Text: HEALTH INFORMATION
   m_OffsetZ: 0
   m_CharacterSize: 0.022
   m_LineSpacing: 1
@@ -22387,7 +22387,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a1f0c0de000000000000000000000117, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  itemName: MEDICAL FORMS
+  itemName: HEALTH INFORMATION
   id: medical
   gateMessage: "BADGE REQUIRED \u2014 enroll at the ID kiosk first."
 --- !u!4 &1272177834
@@ -25018,7 +25018,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a1f0c0de000000000000000000000117, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  itemName: PUBLIC FAQ
+  itemName: PUBLIC DATA
   id: faq
   gateMessage: "BADGE REQUIRED \u2014 enroll at the ID kiosk first."
 --- !u!4 &1414979396

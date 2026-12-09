@@ -25,12 +25,14 @@ namespace Cyverse.Level
         {
             // Survey testers found I/AM hard to follow, so every slide names
             // the task-room station that practises its step.
+            // Wording from the faculty review of the beta; the slides hold
+            // about two seconds longer than before for the longer text.
             new VideoStation.Slide("I / AM  //  FOUR STEPS, FOUR TASKS",
-                $"I/AM (Identification and Access Management) decides who gets into what, in four steps. 1 Identification: claim who you are with a username or ID ({PlayerIdentity.Callsign}). Task: enroll your ID badge.", 11f),
+                $"I/AM (Identification and Access Management) controls system access in four steps. 1 Identification: claim who you are with a username or ID ({PlayerIdentity.Callsign}). Task: enroll your ID badge.", 13f),
             new VideoStation.Slide("2  AUTHENTICATION",
-                "Prove the claim: something you know (a passcode), something you have (a phone or token), or something you are (your face). Task: the MFA vault asks for all three.", 10f),
+                "Prove who you are with something you know (a passcode or PIN), something you have (a phone or token), or something you are (your face or fingerprint). Task: complete the MFA vault challenge.", 12f),
             new VideoStation.Slide("3  AUTHORIZATION  +  4  ACCOUNTABILITY",
-                "Authorization decides what you may do: give each data crate only to the role that needs it. Accountability logs every action: find the log entry that doesn't fit.", 11f),
+                "Authorization determines what you may access and do. Task: give each data crate only to the role that needs it. Accountability tracks what you do by logging every action. Task: find the log entry that doesn't fit.", 13f),
         };
 
         /// <summary>The I/AM step each task-room station practises, shown on
@@ -145,14 +147,14 @@ namespace Cyverse.Level
 
         public static CrateDef[] SortingCrates() => new[]
         {
-            new CrateDef("faq", "PUBLIC FAQ", "INTERN",
-                "Public info — everyone may handle it, including interns."),
+            new CrateDef("faq", "PUBLIC DATA", "INTERN",
+                "Public data — everyone may handle it, including interns."),
             new CrateDef("payroll", "PAYROLL DATA", "HR MANAGER",
                 "Salary records are need-to-know: HR only."),
             new CrateDef("rootkeys", "SERVER ROOT KEYS", "SYSADMIN",
                 "Admin credentials go only to admins."),
-            new CrateDef("medical", "MEDICAL FORMS", "HR MANAGER",
-                "Health records are confidential — HR handles them."),
+            new CrateDef("medical", "HEALTH INFORMATION", "HR MANAGER",
+                "Health information is confidential — HR handles it."),
         };
 
         /// <summary>One round of the audit log hunt: 6 entries, one anomalous.</summary>
@@ -212,35 +214,35 @@ namespace Cyverse.Level
         public static Quiz.QuizQuestion[] ExamQuestions() => new[]
         {
             new QuizQuestion(
-                "A coworker types your username at a login screen but not your password. Which I/AM step have they completed?",
+                "A co-worker types your username at a login screen but not your password. Which I/AM step have they completed?",
                 new[] { "Identification", "Authentication", "Authorization" },
                 0,
-                "They only claimed an identity. Without proof (the password or another factor) nothing is authenticated yet."),
+                "They have only claimed an identity by entering a username. They have not yet proven who they are. Authentication requires proof, such as a password or another authentication factor."),
             new QuizQuestion(
-                "You sign in with a password and then a code from an app on your phone. Why is this stronger than two passwords?",
-                new[] { "Two passwords are harder to remember, so people write them down", "It combines two different kinds of factor: something you know and something you have", "The code changes your password each time" },
+                "You sign in using your password and then enter a code from an app on your phone. Why is this stronger than two passwords?",
+                new[] { "Two passwords are harder to remember, so people may write them down", "It combines two different types of factors: something you know and something you have", "The code changes your password each time" },
                 1,
-                "MFA needs factors of different kinds. Two passwords are both \"something you know\" and can be stolen the same way."),
+                "MFA combines different types of authentication factors. A password is something you know; your phone is something you have. Two passwords are both something you know, so they do not provide two different factors."),
             new QuizQuestion(
-                "Which of these is NOT an authentication factor?",
+                "Which of the following is NOT an authentication factor?",
                 new[] { "A fingerprint", "A hardware security key", "Your employee ID number" },
                 2,
-                "An employee ID identifies you, but anyone can know it. Fingerprints (are) and security keys (have) prove it."),
+                "An employee ID identifies who you are, but does not prove your identity. A fingerprint is something you are, and a hardware security key is something you have. Both can be used to authenticate you, or prove you are who you say you are."),
             new QuizQuestion(
-                "An intern can open the payroll folder after signing in. Which step was set up wrong?",
+                "An intern successfully signs in and gains access to the company's payroll folder. Which I/AM step was configured incorrectly?",
                 new[] { "Authentication", "Authorization", "Accountability" },
                 1,
-                "The intern proved who they are just fine. Authorization should have limited them to what their role needs."),
+                "The intern successfully proved their identity, so authentication worked. Authorization should have restricted access based on their job role and responsibilities. An intern should only have access to information needed for their role."),
             new QuizQuestion(
-                "After a data leak, the team needs to know which account opened the files and when. What makes that possible?",
+                "After a data leak, the team needs to find out which account accessed the files and when. What I/AM step makes this possible?",
                 new[] { "Strong passwords", "Least privilege", "Audit logs (accountability)" },
                 2,
-                "Logs tie each action to an account and a time. Passwords and least privilege help prevent a leak, but don't record who did what."),
+                "Audit logs record user activity, linking actions to accounts, timestamps, and the source of access. Passwords and least privilege help protect data, but they don't record who did what."),
             new QuizQuestion(
-                "A new sysadmin is given full access to every server \"just in case\". What principle does this break?",
+                "A new system administrator is given full access to every server \"just in case.\" What I/AM principle does this break?",
                 new[] { "Least privilege", "Multi-factor authentication", "Identification" },
                 0,
-                "Least privilege means only the access a job needs. Extra access turns one stolen account into a much bigger breach."),
+                "Least privilege means giving users only the access they need to perform their jobs. Unnecessary access increases security risks. If an account is compromised, attackers could gain control of far more systems and data."),
         };
 
         // ---- Knowledge checks (one fixed question per station) ----------------
