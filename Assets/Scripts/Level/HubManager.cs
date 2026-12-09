@@ -45,6 +45,7 @@ namespace Cyverse.Level
             if (ScreenFader.Instance != null) ScreenFader.Instance.FadeFromBlack();
 
             RenameOrientationDoor();
+            NameDoorsAfterTheirLabels();
 
             // First arrival of a playthrough: title + callsign, then a short
             // learn-by-doing start. It hands back to ShowDoorGuidance.
@@ -52,6 +53,17 @@ namespace Cyverse.Level
                 gameObject.AddComponent<HubOnboarding>().Begin(ShowDoorGuidance);
             else
                 ShowDoorGuidance();
+        }
+
+        /// <summary>The Hub is a saved scene, and some door objects still carry
+        /// names from older labels ("HubDoor_Level_1_—_I/AM", whose "/" breaks
+        /// GameObject.Find and browser SendMessage). Name each door after the
+        /// label it shows now (public for tests).</summary>
+        public static void NameDoorsAfterTheirLabels()
+        {
+            foreach (HubDoor door in FindObjectsOfType<HubDoor>())
+                if (door.gameObject.name.StartsWith("HubDoor_", System.StringComparison.Ordinal))
+                    door.gameObject.name = HubDoor.ObjectName(door.displayName);
         }
 
         /// <summary>Orientation is optional, not a demo. The Hub is a saved
