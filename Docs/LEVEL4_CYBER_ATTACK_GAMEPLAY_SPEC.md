@@ -1,5 +1,12 @@
 # Level 4 — Cyber Attack: gameplay and learning specification
 
+> **Partly historical (2026-12-09).** The learning goals still hold, but the
+> level was rebuilt as a game room: four arcade machines in order (Spot the
+> Phish, Phish Frenzy, Access Grabber, Network Attack), each with a choice
+> question and an arcade round (`UI/*Round.cs`, `ArcadeRound`). Station names,
+> timers and file names below (for example `BypassMfaStation.cs`) describe the
+> earlier design. Current overview: `SETUP.md`, "Level 4: Cyber Attack".
+
 **Status:** design pass for implementation
 
 **Design authority:** the supplied `CyVerse Tables.docx` (especially Tables 2–4)

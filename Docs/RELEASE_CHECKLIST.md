@@ -286,19 +286,34 @@ Worked while Chris sleeps. Each item is a small pull request with tests,
 merged once CI is green and checked. Nothing here changes level design;
 anything that needs Chris goes into the morning questions.
 
-- [ ] 1. Text audit of player-facing strings: real brand or trademark
+- [x] 1. Text audit of player-facing strings: real brand or trademark
       names (house rule) and spelling mistakes. Fix what is found.
-- [ ] 2. Glossary coverage: every acronym players read in briefings,
+      Done in #78: six Security+ typos, two wording fixes; new
+      ContentWordingTests guards brands and those typos. Open: "CompTIA
+      Security+" naming in the Security+ terminal (Chris to decide).
+- [x] 2. Glossary coverage: every acronym players read in briefings,
       lessons and questions has a Glossary (G) entry.
-- [ ] 3. Make Level 1's Hub door reachable by script (its name has a "/"),
+      Done in #79: 10 new entries (SOC, IP, C2, forensics terms, OCR);
+      GlossaryCoverageTests.
+- [x] 3. Make Level 1's Hub door reachable by script (its name has a "/"),
       then sweep Level 1's console on the deployed build like the others.
-- [ ] 4. Study session runbook (`Docs/STUDY_SESSION_RUNBOOK.md`): how staff
+      Done in #80: doors renamed after their labels at load
+      (HubDoor.ObjectName); console sweep follows on the live build.
+- [x] 4. Study session runbook (`Docs/STUDY_SESSION_RUNBOOK.md`): how staff
       run a session, reset between players and collect Export Data files.
-- [ ] 5. Playtest log coverage: check every level records start, each step,
+      Done in #83.
+- [x] 5. Playtest log coverage: check every level records start, each step,
       answers and completion, so the study data can be analysed. Add any
       missing events, with tests.
-- [ ] 6. Download size audit: what makes up the 28 MB build and whether
+      Done in #81: new "answer" (quiz, attack step, evidence tag, SOC
+      verdict) and "arcade_result" events; PlaytestAnswerLogTests.
+- [x] 6. Download size audit: what makes up the 28 MB build and whether
       anything unused ships. Report; remove only what is clearly unused.
-- [ ] 7. Stale docs: mark or update docs under `Docs/` that describe
+      Done in #82: WebGL-only size caps on the JustPlay prop textures.
+      Textures 80.7 -> 16.9 MB, build 28.7 -> 20.1 MB, compressed
+      download 18.3 -> 7.9 MB. Left: Unity splash logo (2.7 MB, Player
+      Settings).
+- [x] 7. Stale docs: mark or update docs under `Docs/` that describe
       removed features.
+      Done in #83: Forensics rework plan and Level 4 spec marked historical.
 - [ ] 8. Morning summary: what merged, what is open, questions for Chris.
