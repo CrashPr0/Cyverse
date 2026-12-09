@@ -248,11 +248,13 @@ namespace Cyverse.Interaction
         // ---- Construction ----------------------------------------------------
 
         /// <summary>Builds the vault plus its three factor stations. All world
-        /// positions; the vault's readable face points along local -Z.</summary>
+        /// positions; the vault's readable face points along local -Z. The
+        /// biometric scanner faces along <paramref name="padRotY"/> (0: the
+        /// player stands on the pad facing +Z).</summary>
         public static MfaGauntlet Build(Vector3 vaultPos, float vaultRotY,
             Vector3 terminalPos, Vector3 padPos, Vector3 tokenRackPos, Vector3 slotPos,
             Color accent, string passcode, Func<bool> gate, string gateMessage,
-            float? tokenRackRotY = null)
+            float? tokenRackRotY = null, float padRotY = 0f)
         {
             var root = new GameObject("MfaVault");
             root.transform.position = vaultPos;
@@ -287,9 +289,9 @@ namespace Cyverse.Interaction
             DiegeticPhone.Build(terminalPos + new Vector3(-0.9f, 0f, -0.2f), 0f, accent);
 
             // ARE — biometric scanner.
-            MfaFactor.Build(padPos, 0f, MfaFactor.Kind.Biometric, gauntlet, accent);
+            MfaFactor.Build(padPos, padRotY, MfaFactor.Kind.Biometric, gauntlet, accent);
 
-            // HAVE — token on a rack along the west wall, a short carry from the vault's slot.
+            // HAVE — token on a charger rack, a short carry from the vault's slot.
             var rack = new GameObject("TokenRack");
             rack.transform.SetPositionAndRotation(tokenRackPos, Quaternion.Euler(0f, tokenRackRotY ?? vaultRotY, 0f));
             MfaProps.BuildTokenCharger(rack.transform, accent);
