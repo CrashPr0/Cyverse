@@ -35,10 +35,10 @@ namespace Cyverse.UI
 
         public static readonly string[] Iam =
         {
-            "<b>Identification is only a claim.</b> A username or employee ID says who you are, but proves nothing on its own.",
-            "<b>Authentication proves it.</b> Something you know, have, or are. Multi-factor authentication (MFA) combines two or more kinds.",
-            "<b>Authorization: least privilege.</b> Each role gets only what it needs: payroll to HR, server root keys to admins.",
-            "<b>Accountability: logs.</b> Every action traces to a person, so an audit can spot the one entry that doesn't fit.",
+            "<b>Identification: Identify yourself.</b> A username or employee ID tells the system who you claim to be. It does not prove your identity on its own.",
+            "<b>Authentication: Prove it.</b> Prove your identity with something you know, have, or are. Multi-factor authentication (MFA) combines two or more different types of factors.",
+            "<b>Authorization: Limit access.</b> Apply least privilege. Give each role only the access it needs: payroll for HR, server access for authorized admins.",
+            "<b>Accountability: Track it.</b> Audit logs record who did what, when, and from where. They help investigators trace activities and spot anything unusual.",
         };
 
         public static readonly string[] CyberDefense =

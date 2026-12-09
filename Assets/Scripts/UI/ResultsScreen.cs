@@ -136,12 +136,12 @@ namespace Cyverse.UI
             unlockText.gameObject.SetActive(!string.IsNullOrEmpty(nextMissionText));
 
             var meta = new System.Text.StringBuilder();
-            meta.Append($"Employee ID  <b>{PlayerIdentity.Callsign}</b>");
-            meta.Append($"     Clearance  <b>{grade}</b>     Rank  <b>{rank}</b>");
-            meta.Append($"\nBest streak  <b>{ScoreSystem.BestStreak}</b> correct in a row");
+            meta.Append($"Employee ID: <b>{PlayerIdentity.Callsign}</b>");
+            meta.Append($"     Clearance: <b>{grade}</b>     Rank: <b>{rank}</b>");
+            meta.Append($"\nBest streak: <b>{ScoreSystem.BestStreak}</b> correct in a row");
             if (previousBest > 0)
             {
-                meta.Append($"     Best for this level  <b>{best}</b>");
+                meta.Append($"     Best for this level: <b>{best}</b>");
                 if (newBest) meta.Append("  <b>NEW BEST</b>");
             }
             // Score ranking on this computer (RunBoard), with the fastest time.
@@ -152,7 +152,7 @@ namespace Cyverse.UI
             if (placing.Runs > 1)
                 meta.Append(placing.FastestIsThisRun
                     ? "     <b>Fastest here!</b>"
-                    : $"     Fastest here  <b>{RunBoard.Clock(placing.FastestSeconds)}</b>");
+                    : $"     Fastest here: <b>{RunBoard.Clock(placing.FastestSeconds)}</b>");
             metaText.text = meta.ToString();
 
             scoreValue.text = score.ToString();
