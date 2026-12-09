@@ -6,14 +6,19 @@ using Cyverse.UI;
 namespace Cyverse.Interaction
 {
     /// <summary>
-    /// The physical Security+ Prep Terminal prop. Purely a portal to
+    /// The physical Cybersecurity Workforce Knowledge Hub kiosk (the class
+    /// keeps its old Security+ name). Purely a portal to
     /// UI.SecurityPlusTerminal — an optional study kiosk, not part of the
     /// level's review/scanner flow, so it never blocks completion.
     /// </summary>
     public class SecurityPlusKiosk : MonoBehaviour, IInteractable
     {
         public bool CanInteract => true;
-        public string Prompt => "Security+ Prep Terminal";
+        public string Prompt => "Cybersecurity Workforce Knowledge Hub";
+
+        public const string ScreenTitle = "CYBERSECURITY\nWORKFORCE\nKNOWLEDGE HUB";
+        public const string ScreenSubtitle = "NICE WORKFORCE STUDY BANK";
+        public const string SignText = ScreenTitle;
 
         void Awake() => NormalizeScreen();
         void OnValidate() => NormalizeScreen();
@@ -24,9 +29,12 @@ namespace Cyverse.Interaction
             TextMesh[] labels = GetComponentsInChildren<TextMesh>(true);
             foreach (TextMesh label in labels)
             {
-                if (!string.IsNullOrEmpty(label.text) && label.text.StartsWith("SECURITY+"))
+                // The old "SECURITY+" title is still matched for kiosks
+                // built before the rename.
+                if (!string.IsNullOrEmpty(label.text) &&
+                    (label.text == ScreenTitle || label.text.StartsWith("SECURITY+")))
                     BuildKit.PlaceOnKioskScreen(label.transform, body, new Vector2(0f, 0.12f), 0.024f);
-                else if (label.text == "NICE ROLE STUDY BANK")
+                else if (label.text == ScreenSubtitle || label.text == "NICE ROLE STUDY BANK")
                     BuildKit.PlaceOnKioskScreen(label.transform, body, new Vector2(0f, -0.28f), 0.024f);
             }
         }
@@ -62,14 +70,14 @@ namespace Cyverse.Interaction
                 BuildKit.MakeHologram(accent), collider: false);
 
             BuildKit.MakeLabel(root.transform, new Vector3(0f, 1.62f, -0.04f),
-                "SECURITY+\nPREP", new Color(0.95f, 0.92f, 1f), 0.026f)
+                ScreenTitle, new Color(0.95f, 0.92f, 1f), 0.017f)
                 .transform.localRotation = Quaternion.Euler(35f, 0f, 0f);
             BuildKit.MakeLabel(root.transform, new Vector3(0f, 1.15f, -0.03f),
-                "NICE ROLE STUDY BANK", new Color(0.72f, 0.58f, 1f), 0.017f,
+                ScreenSubtitle, new Color(0.72f, 0.58f, 1f), 0.014f,
                 billboard: false, anchor: TextAnchor.MiddleCenter, style: FontStyle.Normal)
                 .transform.localRotation = Quaternion.Euler(35f, 0f, 0f);
 
-            BuildKit.MakeSign(root.transform, pos + new Vector3(0f, 2.7f, 0f), "SECURITY+ PREP", accent, 0.032f);
+            BuildKit.MakeSign(root.transform, pos + new Vector3(0f, 2.7f, 0f), SignText, accent, 0.032f);
 
             // Aim helper: same reasoning as the other kiosks — the interact
             // ray leaves the camera near eye height and travels level, so a

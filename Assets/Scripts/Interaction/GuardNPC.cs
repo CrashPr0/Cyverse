@@ -117,7 +117,7 @@ namespace Cyverse.Interaction
                     return new List<DialogueLine>
                     {
                         new DialogueLine("Security Guard",
-                            "Make your rounds, recruit: the I/AM Kiosk, the CIA Triad hologram, and the NICE Roles board. Walk up to each glowing station and press E.", null, 4.5f),
+                            "Make your rounds, recruit: the I/AM Kiosk, the CIA Triad hologram, and the NICE Workforce Roles board. Walk up to each glowing station and press E.", null, 4.5f),
                         new DialogueLine("Security Guard",
                             "Answer the knowledge checks to earn points — and press G any time to open the glossary.", null, 4f),
                     };

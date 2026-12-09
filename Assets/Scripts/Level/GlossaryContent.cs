@@ -224,7 +224,7 @@ namespace Cyverse.Level
             {
                 case StationSetup.Topic.IAM: return "the I/AM Kiosk";
                 case StationSetup.Topic.CIA: return "the CIA Triad Hologram";
-                case StationSetup.Topic.NICE: return "the NICE Roles Board";
+                case StationSetup.Topic.NICE: return "the NICE Workforce Roles Board";
                 case StationSetup.Topic.SIEM: return "the SIEM Console";
                 case StationSetup.Topic.EDR: return "the EDR Terminal";
                 case StationSetup.Topic.INCIDENT: return "the Incident Response Board";
