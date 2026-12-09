@@ -16,7 +16,7 @@ namespace Cyverse.Level
         public static List<DialogueLine> Intro() => new List<DialogueLine>
         {
             new DialogueLine("Security Guard",
-                "Welcome to CyberVerse! As a new employee, you'll go through the steps of Identification and Access Management."),
+                "Welcome to CyVerse! As a new employee, you'll go through the steps of Identification and Access Management."),
             new DialogueLine("Security Guard",
                 "Every time you enter the building or log into a device, app, or website, security controls verify who you are and what you're allowed to access. This process is called Identification and Access Management, or I/AM."),
             new DialogueLine("Security Guard",

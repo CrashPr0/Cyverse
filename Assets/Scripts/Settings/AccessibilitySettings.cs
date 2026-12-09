@@ -110,7 +110,7 @@ namespace Cyverse.Settings
             "<color=#8FB8CC>DEVELOPMENT</color>\n" +
             "Christopher Anthony Velez\n\n" +
             "<color=#8FB8CC>WITH THANKS TO</color>\n" +
-            "The CyberVerse Project team at San José State University\n" +
+            "The CyVerse Project team at San José State University\n" +
             "Full team credits are being collected and will appear here.\n\n" +
             "<color=#8FB8CC>BUILT WITH</color>\n" +
             "Unity  ·  Liberation Sans, Inter, Space Grotesk and JetBrains Mono (SIL Open Font License)\n" +

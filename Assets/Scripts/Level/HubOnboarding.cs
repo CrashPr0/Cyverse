@@ -64,7 +64,7 @@ namespace Cyverse.Level
             if (MainMenu.Instance == null) gameObject.AddComponent<MainMenu>();
             MainMenu.Instance.Show(AfterTitle,
                 subtitle: "Cybersecurity Training Simulation",
-                blurb: "Four hands-on levels: identity and access, cyber defense,\ndigital forensics and a simulated attack.",
+                blurb: "Four hands-on levels: Identification and Access Management\n(I/AM), Cyber Defense, Digital Forensics, Cyber Attack.",
                 prompt: "[ ENTER ]  Start",
                 note: StudyNotice.TitleLine);
         }
