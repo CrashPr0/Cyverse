@@ -166,8 +166,10 @@ namespace Cyverse.Testing
         private static void PositionIamMfa(Camera camera)
         {
             // From the playable aisle this includes the west-wall vault, both
-            // fixed factors, phone dock and token slot in one diagnostic view.
-            Place(camera, new Vector3(-7.4f, 3.4f, 8.0f), new Vector3(-14.6f, 1.55f, 11.8f));
+            // fixed factors, phone dock, token charger and token slot in one
+            // diagnostic view (the stations sweep from (-12.4, 4.4) to the
+            // scanner at (-13.8, 10.4) beside the vault door).
+            Place(camera, new Vector3(-6.4f, 3.6f, 5.2f), new Vector3(-15.0f, 1.4f, 8.6f));
         }
 
         private static void PositionIamAuthorization(Camera camera)

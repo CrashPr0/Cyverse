@@ -97,6 +97,18 @@ namespace Cyverse.Testing
                 { Fail("Talking to the MFA Specialist did not unlock the vault."); yield break; }
             }
 
+            // The stations run as one sweep (Level1IamSceneFactory): passcode
+            // terminal, token charger, token slot, then the hand scanner by
+            // the vault door, so the playback walks them in that order.
+            MfaFactor knowledge = FindMfaFactor(mfa, MfaFactor.Kind.Knowledge);
+            MfaFactor biometric = FindMfaFactor(mfa, MfaFactor.Kind.Biometric);
+            if (knowledge != null) yield return TravelTo(knowledge.transform, "W", "Walk to PASSCODE terminal", 1.8f);
+            yield return Show("E  TYPE  ENTER", "Verify SOMETHING YOU KNOW", 1.1f);
+            int beforeKnowledge = mfa.ClearedCount;
+            yield return DeterministicGameplayAdapter.CompleteMfaFactor(knowledge, gameObject);
+            if (mfa.ClearedCount == beforeKnowledge)
+            { Fail("Knowledge MFA factor did not complete through player actions."); yield break; }
+
             Carryable token = FindCarryable("mfa_token");
             DropZone tokenSlot = FindZone("TOKEN SLOT");
             if (token == null || tokenSlot == null) { Fail("MFA token route is missing."); yield break; }
@@ -107,14 +119,6 @@ namespace Cyverse.Testing
             yield return Show("E", "Insert token — SOMETHING YOU HAVE", actionPause);
             GameplayActions.TryApply(tokenSlot, GameplayAction.Interact(), gameObject);
 
-            MfaFactor knowledge = FindMfaFactor(mfa, MfaFactor.Kind.Knowledge);
-            MfaFactor biometric = FindMfaFactor(mfa, MfaFactor.Kind.Biometric);
-            if (knowledge != null) yield return TravelTo(knowledge.transform, "W", "Walk to PASSCODE terminal", 1.8f);
-            yield return Show("E  TYPE  ENTER", "Verify SOMETHING YOU KNOW", 1.1f);
-            int beforeKnowledge = mfa.ClearedCount;
-            yield return DeterministicGameplayAdapter.CompleteMfaFactor(knowledge, gameObject);
-            if (mfa.ClearedCount == beforeKnowledge)
-            { Fail("Knowledge MFA factor did not complete through player actions."); yield break; }
             if (biometric != null) yield return TravelTo(biometric.transform, "W", "Walk to BIOMETRIC pad", 1.8f);
             yield return Show("E", "Verify SOMETHING YOU ARE", 1.1f);
             int beforeBiometric = mfa.ClearedCount;

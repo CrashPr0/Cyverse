@@ -93,21 +93,29 @@ namespace Cyverse.Level
             // Task 1 — IDENTIFICATION: first thing seen through the divider door.
             BadgeStation.Build(new Vector3(-4.5f, 0f, 6f), 0f, IamBlue);
 
-            // Task 2 — AUTHENTICATION: vault on the west wall; its token
-            // charges on a rack against the same wall, a short walk south of the slot.
-            // The Hard copy puts the rack back across the room (east side), so
-            // "something you have" is a carry you can't sprint.
+            // Task 2 — AUTHENTICATION: the vault stays built into the west
+            // wall between the columns at z=8 and z=16 (its housing and
+            // chamber need the wall behind them). Its stations run as one
+            // sweep from the badge kiosk: specialist -> passcode terminal
+            // (by the divider) -> token charger (west wall, south of the vault)
+            // -> token slot -> hand scanner, which stands just south of the
+            // vault door and faces it, so the player scanning the last factor
+            // has the door at their front-right and sees it swing open (the
+            // leaf swings to the north, away from them). Stations sit 3-5 m
+            // apart. The Hard copy puts the rack back across the room (east
+            // side), so "something you have" is a carry you can't sprint.
             bool hard = Cyverse.Core.HardMode.IsActiveFor(1);
             MfaGauntlet.Build(
                 vaultPos: new Vector3(-16.5f, 0f, 12f), vaultRotY: -90f,
-                terminalPos: new Vector3(-13f, 0f, 8f),
-                padPos: new Vector3(-13f, 0f, 15f),
-                tokenRackPos: hard ? new Vector3(8f, 0f, 5f) : new Vector3(-15.9f, 0f, 5.6f),
-                slotPos: new Vector3(-15.2f, 0f, 9.2f),
+                terminalPos: new Vector3(-12.4f, 0f, 4.4f),
+                padPos: new Vector3(-13.8f, 0f, 10.4f),
+                tokenRackPos: hard ? new Vector3(8f, 0f, 5f) : new Vector3(-17.2f, 0f, 4.6f),
+                slotPos: new Vector3(-15.6f, 0f, 7.8f),
                 accent: IamBlue,
                 passcode: Level1IamContent.DailyPasscode,
                 gate: badgeGate, gateMessage: gateMsg,
-                tokenRackRotY: hard ? 0f : (float?)null);
+                tokenRackRotY: hard ? 0f : (float?)null,
+                padRotY: -90f);
             // Her briefing introduces the three factors, so she stands in the
             // open on the walk from the badge kiosk to the vault, facing it.
             MfaSpecialist.Build(new Vector3(-9.8f, 0f, 6.2f), 98f, Level1IamContent.MfaBriefing);
