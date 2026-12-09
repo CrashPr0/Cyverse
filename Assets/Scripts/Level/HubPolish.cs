@@ -38,7 +38,7 @@ namespace Cyverse.Level
             Wayfinding();
             Banners();
             AmbientDrones();
-            StillFloor();
+            LightFloor();
             // The saved Hub's ambient (0.10) left the floor and walls black
             // between the door lights; lift it to the other levels' level.
             LightingDirector.RaiseAmbient(new Color(0.22f, 0.23f, 0.29f));
@@ -46,15 +46,23 @@ namespace Cyverse.Level
             // being reworked separately in the saved scene.
         }
 
-        /// <summary>The Hub floor keeps its gold grid and gloss but loses the
-        /// ring that pulsed outward from the centre every few seconds (the
-        /// other levels' floors already have it off). The material is
-        /// instanced, so the saved scene's floor is never edited.</summary>
-        private static void StillFloor()
+        /// <summary>The Hub floor gets the same light gray as Levels 1-4
+        /// (BuildKit.ToneLightFloor), with the Hub's gold carried only by the
+        /// grid lines, so the furniture reads against it; the old dark floor
+        /// swallowed the couches and stands. ToneLightFloor also turns off
+        /// the ring that pulsed outward from the centre. The material is
+        /// instanced, so neither the saved scene's floor nor any shared
+        /// Palette material is edited.</summary>
+        private static void LightFloor()
         {
             Renderer floor = GameObject.Find("Floor") != null ? GameObject.Find("Floor").GetComponent<Renderer>() : null;
             if (floor == null || floor.sharedMaterial == null || !floor.sharedMaterial.HasProperty("_PulseStrength")) return;
-            floor.material.SetFloat("_PulseStrength", 0f);
+            Material material = floor.material;
+            // A touch darker than the accent so the lines hold their own on
+            // the light base (as Level 1's blue does).
+            BuildKit.ToneLightFloor(material, BuildKit.LightFloorBase, Color.Lerp(Gold, Color.black, 0.3f));
+            // Whatever the shader, the pulsing ring stays off.
+            material.SetFloat("_PulseStrength", 0f);
         }
 
         // ---- Concierge --------------------------------------------------------
@@ -335,26 +343,40 @@ namespace Cyverse.Level
         // ---- Banners ------------------------------------------------------------
 
         /// <summary>The flat glowing slabs on the north wall become hanging
-        /// banners: a chrome rod, a matte panel in SJSU blue or gold with a
-        /// notched tail, and a security icon.</summary>
+        /// banners for the six NIST Cybersecurity Framework 2.0 functions: a
+        /// chrome rod, a matte panel in SJSU blue or gold with a notched tail,
+        /// and an icon. The saved scene has four slabs (x = -12, -4, 4, 12,
+        /// one per bay between the wall columns at -16, -8, 0, 8, 16); they
+        /// are all hidden and six banners hang in their place, one in each
+        /// outer bay and two in each inner bay, so they read left to right
+        /// (west to east) in framework order.</summary>
         private static void Banners()
         {
             GameObject furnishings = GameObject.Find("Furnishings");
             if (furnishings == null || furnishings.transform.Find("BannerDress_0") != null) return;
-            Material chrome = Mat(Chrome, 0.75f, 0.9f);
-            for (int i = 0; i < 8; i++)
+            if (furnishings.transform.Find("Banner_0") == null) return;
+            var colours = new List<Color>();
+            for (int i = 0; ; i++)
             {
                 Transform panel = furnishings.transform.Find("Banner_" + i);
                 Transform frame = furnishings.transform.Find("BannerFrame_" + i);
                 if (panel == null) break;
-                Color colour = panel.GetComponent<Renderer>() != null ? panel.GetComponent<Renderer>().sharedMaterial.color : Gold;
+                Renderer r = panel.GetComponent<Renderer>();
+                colours.Add(r != null && r.sharedMaterial != null ? r.sharedMaterial.color : Gold);
                 Hide(panel.gameObject);
                 if (frame != null) Hide(frame.gameObject);
+            }
+
+            Material chrome = Mat(Chrome, 0.75f, 0.9f);
+            for (int i = 0; i < BannerWords.Length; i++)
+            {
+                // Alternate the saved panels' blue and gold.
+                Color colour = colours[i % Mathf.Min(2, colours.Count)];
 
                 var b = new GameObject("BannerDress_" + i).transform;
                 b.SetParent(furnishings.transform, false);
                 // Local -Z (the readable side) already faces into the room.
-                b.position = new Vector3(panel.position.x, 3.1f, 19.32f);
+                b.position = new Vector3(BannerX[i], 3.1f, 19.32f);
 
                 Box("Rod", b, new Vector3(0f, 1.32f, 0f), new Vector3(1.75f, 0.05f, 0.05f), chrome);
                 Box("RodCap_L", b, new Vector3(-0.9f, 1.32f, 0f), new Vector3(0.08f, 0.08f, 0.08f), chrome);
@@ -366,19 +388,26 @@ namespace Cyverse.Level
                 Box("Tail_R", b, new Vector3(0.36f, -1.0f, 0f), new Vector3(0.73f, 0.32f, 0.04f), cloth).localRotation = Quaternion.Euler(0f, 0f, 12f);
                 Box("Stripe", b, new Vector3(0f, 1.05f, -0.025f), new Vector3(1.45f, 0.06f, 0.01f), BuildKit.MakeEmissive(Color.white, 0.6f));
 
-                var icon = BannerIcon(i % 4);
+                var icon = BannerIcon(i);
                 Transform glyph = Batch("Icon", b, BuildKit.MakeEmissive(new Color(0.95f, 0.97f, 1f), 0.9f), icon);
                 glyph.localPosition = new Vector3(0f, 0.35f, -0.03f);
-                TextMesh word = BuildKit.MakeLabel(b, new Vector3(0f, -0.42f, -0.03f), BannerWords[i % 4],
+                TextMesh word = BuildKit.MakeLabel(b, new Vector3(0f, -0.42f, -0.03f), BannerWords[i],
                     new Color(0.95f, 0.97f, 1f), 0.04f);
                 word.transform.localRotation = Quaternion.identity;
             }
         }
 
-        private static readonly string[] BannerWords = { "IDENTIFY", "PROTECT", "DETECT", "RESPOND" };
+        /// <summary>The six NIST CSF 2.0 functions, in framework order.</summary>
+        private static readonly string[] BannerWords = { "GOVERN", "IDENTIFY", "PROTECT", "DETECT", "RESPOND", "RECOVER" };
 
-        /// <summary>An icon about 0.6 m tall in its X/Y plane, facing -Z: a lock,
-        /// a shield, an eye, a megaphone-ish alert.</summary>
+        /// <summary>Banner centres along the north wall: one per outer bay,
+        /// two per inner bay, each at least 1.2 m clear of a column.</summary>
+        private static readonly float[] BannerX = { -12f, -5.6f, -2.4f, 2.4f, 5.6f, 12f };
+
+        /// <summary>An icon about 0.6 m tall in its X/Y plane, facing -Z, one
+        /// per CSF function: a pillared building (govern), a magnifier
+        /// (identify), a shield (protect), an eye (detect), an alert
+        /// (respond) and a circular arrow (recover).</summary>
         private static List<CombineInstance> BannerIcon(int kind)
         {
             const float t = 0.02f;
@@ -386,25 +415,56 @@ namespace Cyverse.Level
             Vector3 face = new Vector3(-90f, 0f, 0f);
             switch (kind)
             {
-                case 0: // lock
-                    p.Add(Piece(CubeMesh, new Vector3(0f, -0.08f, 0f), Vector3.zero, new Vector3(0.42f, 0.34f, t)));
-                    p.Add(Piece(CharacterMesh.Annulus(16, 0.12f, 0.17f, 0f, t, "Shackle"), new Vector3(0f, 0.12f, 0f), face, Vector3.one));
+                case 0: // govern: a base step, four pillars, a lintel and a pediment
+                    p.Add(Piece(CubeMesh, new Vector3(0f, -0.25f, 0f), Vector3.zero, new Vector3(0.52f, 0.05f, t)));
+                    foreach (float x in new[] { -0.18f, -0.06f, 0.06f, 0.18f })
+                        p.Add(Piece(CubeMesh, new Vector3(x, -0.075f, 0f), Vector3.zero, new Vector3(0.055f, 0.3f, t)));
+                    p.Add(Piece(CubeMesh, new Vector3(0f, 0.1f, 0f), Vector3.zero, new Vector3(0.52f, 0.05f, t)));
+                    p.Add(Piece(CubeMesh, new Vector3(-0.125f, 0.195f, 0f), new Vector3(0f, 0f, 29f), new Vector3(0.3f, 0.05f, t)));
+                    p.Add(Piece(CubeMesh, new Vector3(0.125f, 0.195f, 0f), new Vector3(0f, 0f, -29f), new Vector3(0.3f, 0.05f, t)));
                     break;
-                case 1: // shield: a square top over a diamond that comes to a point
+                case 1: // identify: a magnifying glass
+                    p.Add(Piece(CharacterMesh.Annulus(16, 0.12f, 0.17f, 0f, t, "Lens"), new Vector3(-0.05f, 0.06f, 0f), face, Vector3.one));
+                    p.Add(Piece(CubeMesh, new Vector3(0.145f, -0.135f, 0f), new Vector3(0f, 0f, 45f), new Vector3(0.065f, 0.22f, t)));
+                    break;
+                case 2: // protect: a shield, a square top over a diamond that comes to a point
                     p.Add(Piece(CubeMesh, new Vector3(0f, 0.1f, 0f), Vector3.zero, new Vector3(0.42f, 0.24f, t)));
                     p.Add(Piece(CubeMesh, new Vector3(0f, -0.04f, 0f), new Vector3(0f, 0f, 45f), new Vector3(0.297f, 0.297f, t)));
                     break;
-                case 2: // eye
+                case 3: // detect: an eye
                     p.Add(Piece(CharacterMesh.Annulus(16, 0.2f, 0.25f, 0f, t, "EyeOuter"), Vector3.zero, face, new Vector3(1f, 1f, 0.55f)));
                     p.Add(Piece(CharacterMesh.Prism(12, 0.09f, 0.09f, 0f, t, "Pupil"), Vector3.zero, face, Vector3.one));
                     break;
-                default: // alert: triangle-ish bars and an exclamation mark
+                case 4: // respond: an alert triangle with an exclamation mark
                     p.Add(Piece(CubeMesh, new Vector3(-0.13f, 0f, 0f), new Vector3(0f, 0f, -28f), new Vector3(0.05f, 0.5f, t)));
                     p.Add(Piece(CubeMesh, new Vector3(0.13f, 0f, 0f), new Vector3(0f, 0f, 28f), new Vector3(0.05f, 0.5f, t)));
                     p.Add(Piece(CubeMesh, new Vector3(0f, -0.22f, 0f), Vector3.zero, new Vector3(0.5f, 0.05f, t)));
                     p.Add(Piece(CubeMesh, new Vector3(0f, 0.0f, 0f), Vector3.zero, new Vector3(0.05f, 0.18f, t)));
                     p.Add(Piece(CubeMesh, new Vector3(0f, -0.14f, 0f), Vector3.zero, new Vector3(0.05f, 0.05f, t)));
                     break;
+                default: // recover: a circular arrow, a 300-degree arc of short bars with a chevron head
+                {
+                    const float radius = 0.19f;
+                    const float start = 70f, sweep = 290f, step = 14.5f;
+                    for (float a = start; a <= start + sweep + 0.01f; a += step)
+                    {
+                        float r = a * Mathf.Deg2Rad;
+                        p.Add(Piece(CubeMesh, new Vector3(Mathf.Cos(r), Mathf.Sin(r), 0f) * radius,
+                            new Vector3(0f, 0f, a + 90f), new Vector3(0.062f, 0.05f, t)));
+                    }
+                    // The head points along the arc (anticlockwise) at its end.
+                    float end = (start + sweep) * Mathf.Deg2Rad;
+                    Vector3 along = new Vector3(-Mathf.Sin(end), Mathf.Cos(end), 0f);
+                    Vector3 tip = new Vector3(Mathf.Cos(end), Mathf.Sin(end), 0f) * radius + along * 0.07f;
+                    foreach (float side in new[] { 1f, -1f })
+                    {
+                        Vector3 back = Quaternion.Euler(0f, 0f, side * 140f) * along;
+                        const float length = 0.15f;
+                        float angle = Mathf.Atan2(back.y, back.x) * Mathf.Rad2Deg;
+                        p.Add(Piece(CubeMesh, tip + back * (length * 0.5f), new Vector3(0f, 0f, angle), new Vector3(length, 0.05f, t)));
+                    }
+                    break;
+                }
             }
             return p;
         }
