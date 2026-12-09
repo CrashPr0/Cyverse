@@ -30,10 +30,10 @@ namespace Cyverse.Level
         private static readonly QuizQuestion[] Iam =
         {
             new QuizQuestion(
-                "Which step of I/AM proves you are who you claim to be?",
+                "Which step in I/AM verifies a user is who they claim to be?",
                 new[] { "Identification", "Authentication", "Authorization" },
                 1,
-                "Authentication verifies a claimed identity — a password, a device, or a biometric."),
+                "Authentication verifies the user is who they claim to be. Forms of authentication include a password, device/application, biometric."),
             new QuizQuestion(
                 "You logged in fine, but the payroll folder is blocked. Which I/AM step is stopping you?",
                 new[] { "Authorization", "Identification", "Accountability" },
@@ -49,10 +49,10 @@ namespace Cyverse.Level
                 1,
                 "Integrity guards against improper modification or destruction of information."),
             new QuizQuestion(
-                "Keeping private data away from unauthorized users is which CIA principle?",
+                "Which CIA Triad principle ensures private data is protected from unauthorized users?",
                 new[] { "Confidentiality", "Integrity", "Availability" },
                 0,
-                "Confidentiality means only authorized people can access the information."),
+                "Confidentiality means only authorized users can access protected information."),
         };
 
         private static readonly QuizQuestion[] Nice =
@@ -63,7 +63,7 @@ namespace Cyverse.Level
                 0,
                 "Investigation conducts cybercrime investigations and analyzes digital evidence."),
             new QuizQuestion(
-                "A SOC analyst identifying and analyzing threats fits which NICE role?",
+                "A Security Operations Center (SOC) analyst identifying and analyzing threats fits which NICE Workforce role?",
                 new[] { "Protection & Defense", "Implementation & Operation", "Investigation" },
                 0,
                 "Protection & Defense protects against, identifies, and analyzes risks to systems."),

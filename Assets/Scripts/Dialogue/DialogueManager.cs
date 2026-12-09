@@ -63,6 +63,23 @@ namespace Cyverse.Dialogue
             }
         }
 
+        /// <summary>Seconds a fully shown caption with no recorded clip stays
+        /// up before advancing on its own: about 18 characters a second plus a
+        /// moment to look up. Rich-text tags are not counted.</summary>
+        public static float ReadingHold(string body)
+        {
+            if (string.IsNullOrEmpty(body)) return 1.5f;
+            int visible = 0;
+            bool inTag = false;
+            foreach (char c in body)
+            {
+                if (c == '<') inTag = true;
+                else if (c == '>' && inTag) inTag = false;
+                else if (!inTag) visible++;
+            }
+            return 1.5f + visible / 18f;
+        }
+
         private AudioSource voice;
         private Coroutine running;
 
@@ -211,7 +228,14 @@ namespace Cyverse.Dialogue
                     // which is measured from when speech started); holdElapsed is
                     // a fresh clock for the reading pause.
                     float holdElapsed = 0f;
-                    float minWait = Mathf.Max(line.minDuration, narrate && line.clip != null ? line.clip.length : 0f);
+                    bool voiced = narrate && line.clip != null;
+                    // A recorded line holds for its clip. A caption with no
+                    // recording holds long enough to read it: long kiosk lines
+                    // used to leave after the 3 s minimum. Space still
+                    // advances and Tab still skips.
+                    float minWait = voiced
+                        ? Mathf.Max(line.minDuration, line.clip.length)
+                        : Mathf.Max(line.minDuration, ReadingHold(body));
                     while (true)
                     {
                         // R plays the line's voice again (recorded clip or browser voice).

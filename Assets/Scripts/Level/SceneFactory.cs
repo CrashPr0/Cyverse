@@ -101,8 +101,8 @@ namespace Cyverse.Level
                 new Vector3(-5, 0, 3), IamColor, "I/AM KIOSK", "I/AM");
             BuildKit.CreateStation(StationSetup.Topic.CIA, "Inspect the CIA Triad Hologram",
                 new Vector3(0, 0, 7), CiaColor, "CIA TRIAD", "CIA");
-            BuildKit.CreateStation(StationSetup.Topic.NICE, "Inspect the NICE Roles Board",
-                new Vector3(5, 0, 3), NiceColor, "NICE ROLES", "NICE");
+            BuildKit.CreateStation(StationSetup.Topic.NICE, StationSetup.NicePrompt,
+                new Vector3(5, 0, 3), NiceColor, StationSetup.NiceSignText, "NICE");
         }
     }
 }

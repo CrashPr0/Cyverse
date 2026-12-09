@@ -104,7 +104,7 @@ namespace Cyverse.UI
             for (int i = windowStart; i < end; i++)
             {
                 bool unlocked = GlossaryProgress.IsUnlocked(i);
-                string label = unlocked ? entries[i].Term : $"<color=#{quiet}>??? (locked)</color>";
+                string label = unlocked ? entries[i].Term : $"<color=#{quiet}>Locked entry</color>";
                 if (i == selected)
                     sb.AppendLine($"<color=#{info}>> <b>{label}</b></color>");
                 else
@@ -121,11 +121,10 @@ namespace Cyverse.UI
             }
             else
             {
-                string station = entries[selected].Topic.HasValue
-                    ? GlossaryContent.StationName(entries[selected].Topic.Value)
-                    : "another station";
-                defText.text =
-                    $"<b><color=#{quiet}>??? LOCKED</color></b>\nVisit {station} to decrypt this entry.";
+                string how = entries[selected].Topic.HasValue
+                    ? $"Visit {GlossaryContent.StationName(entries[selected].Topic.Value)} to unlock this entry."
+                    : "Keep playing to unlock this entry.";
+                defText.text = $"<b><color=#{quiet}>LOCKED:</color></b> {how}";
             }
 
             headerCounter.text = $"({GlossaryProgress.UnlockedCount}/{GlossaryProgress.TotalCount} discovered)";

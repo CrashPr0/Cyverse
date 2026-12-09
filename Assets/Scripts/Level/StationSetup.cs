@@ -48,6 +48,36 @@ namespace Cyverse.Level
         [NonSerialized] public Func<QuizQuestion> quizProvider;
         [NonSerialized] public Action onReviewed;
 
+        public const string NiceSignText = "NICE WORKFORCE ROLES";
+        public const string NicePrompt = "Inspect the NICE Workforce Roles Board";
+
+        void Awake()
+        {
+            if (topic == Topic.NICE) RelabelSavedNiceStation();
+        }
+
+        /// <summary>Saved Level 0 scenes still carry the old "NICE ROLES"
+        /// sign and prompt. Relabel them at load (Awake, before the sign is
+        /// mounted on its plate) without editing the scene; the GameObject
+        /// name is left as it is.</summary>
+        private void RelabelSavedNiceStation()
+        {
+            if (prompt == "Inspect the NICE Roles Board") prompt = NicePrompt;
+            foreach (Transform child in GetComponentsInChildren<Transform>(true))
+            {
+                if (!child.name.StartsWith("Sign_")) continue;
+                var tmp = child.GetComponent<TMPro.TMP_Text>();
+                if (tmp != null && tmp.text == "NICE ROLES") tmp.text = NiceSignText;
+                var mesh = child.GetComponent<TextMesh>();
+                if (mesh != null && mesh.text == "NICE ROLES")
+                {
+                    mesh.text = NiceSignText;
+                    // Twice the letters: keep the sign about as wide as its neighbours.
+                    mesh.characterSize *= 0.7f;
+                }
+            }
+        }
+
         void Start()
         {
             var station = GetComponent<InteractableStation>();

@@ -110,10 +110,10 @@ namespace Cyverse.UI
         {
             screen = Screen.Roles;
             awaitingNext = false;
-            titleText.text = "SECURITY+ PREP — CHOOSE A CATEGORY";
+            titleText.text = "CYBERSECURITY WORKFORCE KNOWLEDGE HUB";
 
             var sb = new System.Text.StringBuilder();
-            sb.AppendLine($"<color=#{Soft}>NICE Workforce Framework categories — practice questions drawn from a shared CompTIA Security+ bank.</color>\n");
+            sb.AppendLine($"<color=#{Soft}>Strengthen your cybersecurity knowledge and prepare for certifications.</color>\n");
             for (int i = 0; i < SecurityPlusContent.AllRoles.Length; i++)
             {
                 var role = SecurityPlusContent.AllRoles[i];

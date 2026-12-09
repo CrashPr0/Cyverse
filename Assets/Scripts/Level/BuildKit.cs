@@ -455,7 +455,7 @@ namespace Cyverse.Level
         public static GameObject MakeSign(Transform parent, Vector3 worldPos, string text, Color color,
             float characterSize = 0.045f)
         {
-            var go = new GameObject("Sign_" + text.Replace(' ', '_'), typeof(TextMeshPro));
+            var go = new GameObject("Sign_" + text.Replace(' ', '_').Replace('\n', '_'), typeof(TextMeshPro));
             if (parent != null) go.transform.SetParent(parent, false);
             go.transform.position = ResolveAboveOwner(parent, worldPos, 0.18f);
 
@@ -473,9 +473,17 @@ namespace Cyverse.Level
             // Preserve the existing world scale while gaining TMP's stable
             // glyph metrics and auto-sizing. Width scales with content so a
             // long room name does not wrap back through itself.
+            // A sign may be split over lines ("\n"): size it by its longest
+            // line and give every line the height a one-line sign gets.
+            int longest = 0, lineCount = 0;
+            foreach (string line in text.Split('\n'))
+            {
+                longest = Mathf.Max(longest, line.Length);
+                lineCount++;
+            }
             float h = characterSize * 64f * 0.1f;
-            float w = Mathf.Max(0.8f, text.Length * h * 0.62f);
-            tmp.rectTransform.sizeDelta = new Vector2(Mathf.Max(8f, text.Length * 1.15f), 2.2f);
+            float w = Mathf.Max(0.8f, longest * h * 0.62f);
+            tmp.rectTransform.sizeDelta = new Vector2(Mathf.Max(8f, longest * 1.15f), 2.2f * lineCount);
             tmp.rectTransform.localScale = Vector3.one * Mathf.Max(0.075f, h / 4.4f);
 
             go.AddComponent<Billboard>();
