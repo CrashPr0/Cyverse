@@ -63,6 +63,9 @@ namespace Cyverse.Dialogue
             }
         }
 
+        /// <summary>Short breath after a recorded line before the next one.</summary>
+        public const float ClipTailPause = 0.35f;
+
         /// <summary>Seconds a fully shown caption with no recorded clip stays
         /// up before advancing on its own: about 18 characters a second plus a
         /// moment to look up. Rich-text tags are not counted.</summary>
@@ -229,13 +232,18 @@ namespace Cyverse.Dialogue
                     // a fresh clock for the reading pause.
                     float holdElapsed = 0f;
                     bool voiced = narrate && line.clip != null;
-                    // A recorded line holds for its clip. A caption with no
-                    // recording holds long enough to read it: long kiosk lines
-                    // used to leave after the 3 s minimum. Space still
-                    // advances and Tab still skips.
+                    // A recorded line holds until its clip has finished,
+                    // timed from when the clip started (with the typewriter),
+                    // not from the end of typing: timing it from the end of
+                    // typing left a silent gap as long as the typing after
+                    // every recorded line. A caption with no recording holds
+                    // long enough to read it: long kiosk lines used to leave
+                    // after the 3 s minimum. Space still advances and Tab
+                    // still skips.
                     float minWait = voiced
-                        ? Mathf.Max(line.minDuration, line.clip.length)
+                        ? line.minDuration
                         : Mathf.Max(line.minDuration, ReadingHold(body));
+                    float clipEnd = voiced ? line.clip.length + ClipTailPause : 0f;
                     while (true)
                     {
                         // R plays the line's voice again (recorded clip or browser voice).
@@ -262,7 +270,8 @@ namespace Cyverse.Dialogue
                             ttsPending = false;
                             break;
                         }
-                        if (holdElapsed >= minWait && audioDone && ttsDone) break;
+                        bool clipTimeDone = !voiced || totalElapsed >= clipEnd;
+                        if (holdElapsed >= minWait && audioDone && clipTimeDone && ttsDone) break;
                         yield return null;
                     }
                     Cyverse.Audio.Speech.Cancel(); // budget-exceeded stragglers

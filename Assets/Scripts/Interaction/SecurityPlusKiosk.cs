@@ -17,7 +17,7 @@ namespace Cyverse.Interaction
         public string Prompt => "Cybersecurity Workforce Knowledge Hub";
 
         public const string ScreenTitle = "CYBERSECURITY\nWORKFORCE\nKNOWLEDGE HUB";
-        public const string ScreenSubtitle = "NICE WORKFORCE STUDY BANK";
+        public const string ScreenSubtitle = "NICE WORKFORCE\nSTUDY BANK";
         public const string SignText = ScreenTitle;
 
         void Awake() => NormalizeScreen();
@@ -34,7 +34,7 @@ namespace Cyverse.Interaction
                 if (!string.IsNullOrEmpty(label.text) &&
                     (label.text == ScreenTitle || label.text.StartsWith("SECURITY+")))
                     BuildKit.PlaceOnKioskScreen(label.transform, body, new Vector2(0f, 0.12f), 0.024f);
-                else if (label.text == ScreenSubtitle || label.text == "NICE ROLE STUDY BANK")
+                else if (label.text == ScreenSubtitle || label.text == "NICE WORKFORCE STUDY BANK" || label.text == "NICE ROLE STUDY BANK")
                     BuildKit.PlaceOnKioskScreen(label.transform, body, new Vector2(0f, -0.28f), 0.024f);
             }
         }
@@ -70,10 +70,10 @@ namespace Cyverse.Interaction
                 BuildKit.MakeHologram(accent), collider: false);
 
             BuildKit.MakeLabel(root.transform, new Vector3(0f, 1.62f, -0.04f),
-                ScreenTitle, new Color(0.95f, 0.92f, 1f), 0.017f)
+                ScreenTitle, new Color(0.95f, 0.92f, 1f), 0.013f)
                 .transform.localRotation = Quaternion.Euler(35f, 0f, 0f);
             BuildKit.MakeLabel(root.transform, new Vector3(0f, 1.15f, -0.03f),
-                ScreenSubtitle, new Color(0.72f, 0.58f, 1f), 0.014f,
+                ScreenSubtitle, new Color(0.72f, 0.58f, 1f), 0.011f,
                 billboard: false, anchor: TextAnchor.MiddleCenter, style: FontStyle.Normal)
                 .transform.localRotation = Quaternion.Euler(35f, 0f, 0f);
 
