@@ -1,5 +1,10 @@
 # Forensics Room (Level 3) — Rework Inventory + Edit Plan
 
+> **Historical (2026-12-09).** This was the plan before the Evidence Lab
+> rework. The current Level 3 (Evidence Explorer, Process step, two cases,
+> witness phone) is described in [`Level3-Forensics-Guide.md`](Level3-Forensics-Guide.md).
+> File lists and line references below are out of date.
+
 **Status:** READ-ONLY inventory + edit plan. No gameplay/scene/prop code was changed this round.
 **HEAD at time of writing:** `f41a18e` (origin/main).
 **Scope note:** The working tree carries a large uncommitted `GameplayActions` refactor (~48 files) from another
