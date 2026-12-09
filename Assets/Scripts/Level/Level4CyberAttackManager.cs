@@ -251,6 +251,8 @@ namespace Cyverse.Level
                 return false;
             }
 
+            Core.PlaytestMetrics.RecordAnswer("attack_step", optionIndex == scenario.correctOption, 0f,
+                scenario.title, scenario.options[optionIndex]);
             if (optionIndex != scenario.correctOption)
             {
                 WrongAttempts++;
