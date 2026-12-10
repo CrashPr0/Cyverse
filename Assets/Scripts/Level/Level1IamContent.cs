@@ -92,18 +92,14 @@ namespace Cyverse.Level
                 Narration.Clip("mfa_06")),
         };
 
-        /// <summary>Played once at the MFA vault (MfaGauntlet). Captions
-        /// only until Tonia records it: mfa_vault_01/02 in
-        /// Resources/Audio/Narration are picked up automatically, and the
-        /// captions must then match the audio word for word.</summary>
+        /// <summary>Played once at the MFA vault (MfaGauntlet). Captions only,
+        /// with no recording (Chris, 2026-12-10).</summary>
         public static List<DialogueLine> VaultGuide() => new List<DialogueLine>
         {
             new DialogueLine("MFA Specialist",
-                "This is the MFA vault. It opens only after you verify all three factors: something you know, something you have, and something you are.",
-                Narration.Clip("mfa_vault_01")),
+                "This is the MFA vault. It opens only after you verify all three factors: something you know, something you have, and something you are."),
             new DialogueLine("MFA Specialist",
-                "Type your passcode at the terminal, put the security token in its slot, and scan your hand. Each lamp lights up as a factor is verified.",
-                Narration.Clip("mfa_vault_02")),
+                "Type your passcode at the terminal, put the security token in its slot, and scan your hand. Each lamp lights up as a factor is verified."),
         };
 
         public static List<DialogueLine> Authentication() => new List<DialogueLine>

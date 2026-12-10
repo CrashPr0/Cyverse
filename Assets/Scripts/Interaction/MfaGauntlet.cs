@@ -142,8 +142,7 @@ namespace Cyverse.Interaction
         /// first time the player reaches the vault after the MFA briefing,
         /// with no factor verified yet, the vault explains its three stations
         /// once. Players who start on a station already know, so it stays
-        /// quiet for them. The lines are captioned, and they carry a recording
-        /// as soon as one is added to Resources/Audio/Narration.</summary>
+        /// quiet for them. The lines are captions only.</summary>
         private void Update()
         {
             if (GuidePlayed || IsComplete) return;
