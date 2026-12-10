@@ -3,6 +3,7 @@ using System.Collections;
 using UnityEngine;
 using Cyverse.Audio;
 using Cyverse.Core;
+using Cyverse.Dialogue;
 using Cyverse.Level;
 using Cyverse.Settings;
 using Cyverse.UI;
@@ -124,6 +125,38 @@ namespace Cyverse.Interaction
                             new Color(1f, 0.55f, 0.4f));
                 };
             }
+        }
+
+        // ---- Vault guide ---------------------------------------------------
+
+        /// <summary>How close (metres, on the floor) the player comes to the
+        /// vault before its instructions play.</summary>
+        public const float GuideRadius = 4f;
+
+        /// <summary>True once the vault's instructions have played (or are no
+        /// longer needed because a factor is already verified).</summary>
+        public bool GuidePlayed { get; private set; }
+
+        /// <summary>Playtesters walked up to the vault and did not know what to
+        /// do (Tonia's beta review asked for instructions at the vault). The
+        /// first time the player reaches the vault after the MFA briefing,
+        /// with no factor verified yet, the vault explains its three stations
+        /// once. Players who start on a station already know, so it stays
+        /// quiet for them. The lines are captions only.</summary>
+        private void Update()
+        {
+            if (GuidePlayed || IsComplete) return;
+            if (ClearedCount > 0) { GuidePlayed = true; return; }
+            if (!MfaSpecialist.BriefedInScene || GameState.AnyMenuOpen) return;
+            var dialogue = DialogueManager.Instance;
+            if (dialogue == null || dialogue.IsPlaying) return;
+            var cam = Camera.main;
+            if (cam == null) return;
+            Vector3 offset = cam.transform.position - transform.position;
+            offset.y = 0f;
+            if (offset.sqrMagnitude > GuideRadius * GuideRadius) return;
+            GuidePlayed = true;
+            dialogue.Play(Level1IamContent.VaultGuide(), null, allowLook: true);
         }
 
         public void FactorCleared(int index)
