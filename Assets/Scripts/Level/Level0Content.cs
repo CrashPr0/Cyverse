@@ -23,36 +23,65 @@ namespace Cyverse.Level
                 "Walk up to a glowing station and press E to learn each concept. Press Esc at any time for accessibility settings."),
         };
 
+        // Dr. Tonia's recordings (Dec 2026). Captions match the audio word
+        // for word; the employee ID line is text only because each player's
+        // ID differs.
         public static List<DialogueLine> IAM() => new List<DialogueLine>
         {
             new DialogueLine("I/AM",
-                "Identity and Access Management (I/AM) is a framework of policies, processes, and technologies that ensures the right people have the right access to the right systems, applications, and data at the right time."),
+                "Identity and Access Management is a framework of policies, processes, and technologies that ensures the right people have the right access to the right systems, applications, and data at the right time.",
+                Narration.Clip("iam_01")),
             new DialogueLine("I/AM",
-                "I/AM answers two important questions: 1) Who are you? (Identity) 2) What are you allowed to access? (Access Management)"),
+                "Identification and Access Management answers two important questions: Who are you, and what are you allowed to access?",
+                Narration.Clip("iam_02")),
             new DialogueLine("I/AM",
-                "The I/AM framework consists of 4 core functions: Identification, Authentication, Authorization, and Accountability."),
+                "The Identification and Access Management framework consists of four core functions. They are identification, authentication, authorization, and accountability.",
+                Narration.Clip("iam_03")),
             new DialogueLine("I/AM",
-                $"Identification is the process of claiming an identity to a system. It involves providing an identifier such as a username, employee ID, or email, to tell the system who you are. Your employee ID is {PlayerIdentity.Callsign}."),
+                "Identification is the process of claiming an identity to a system. It involves providing an identifier, such as a username, employee ID, or email, to tell the system who you are.",
+                Narration.Clip("iam_04")),
             new DialogueLine("I/AM",
-                "Authentication is the process of verifying that the user is who they claim to be. There are three common authentication factors:"),
+                $"Your employee ID is {PlayerIdentity.Callsign}.", null, 3f),
             new DialogueLine("I/AM",
-                "1) Something you know, such as a password. 2) Something you have, such as a token, or SMS or email authentication code. 3) Something you are, such as a fingerprint or face scan. Multi-factor authentication is the strongest verification method."),
+                "Authentication is the process of verifying that the user is who they claim to be.",
+                Narration.Clip("iam_05")),
             new DialogueLine("I/AM",
-                "Authorization determines what data, systems, applications, and networks a user is permitted to access based on their assigned roles and permissions."),
+                "There are three common authentication factors: something you know, such as a password; something you have, such as a token, or SMS or email authentication code; something you are, such as a fingerprint or face scan. Multi-factor authentication is the strongest verification method.",
+                Narration.Clip("iam_06")),
             new DialogueLine("I/AM",
-                "Accountability involves tracking and monitoring user activity through access logs and audit trails so that actions can be traced to a specific user, a digital trail that supports investigations and compliance."),
+                "Authorization determines what data, systems, applications, and networks a user is permitted to access based on their assigned roles and permissions.",
+                Narration.Clip("iam_07")),
+            new DialogueLine("I/AM",
+                "And accountability involves tracking and monitoring user activity through access logs and audit trails so that actions can be traced to a specific user, a digital trail that supports investigations and compliance.",
+                Narration.Clip("iam_08")),
         };
 
         public static List<DialogueLine> CIA() => new List<DialogueLine>
         {
             new DialogueLine("CIA Triad",
-                "The CIA Triad represents the three pillars of cybersecurity: Confidentiality, Integrity and Availability."),
+                "The CIA Triad represents the three pillars of cybersecurity: confidentiality, integrity, and availability.",
+                Narration.Clip("cia_01")),
             new DialogueLine("CIA Triad",
-                "Confidentiality means ensuring that only authorized people can access private information. If an unauthorized user tries to access personally identifiable information (PII), the system blocks the request instantly."),
+                "Confidentiality means ensuring that only authorized people can access private information. If an unauthorized user tries to access personally identifiable information, the system blocks the request instantly.",
+                Narration.Clip("cia_02")),
             new DialogueLine("CIA Triad",
-                "Integrity means to guard against the improper modification or destruction of information. For example, if an attacker attempts to alter financial records, security controls prevent unauthorized changes."),
+                "Integrity means to guard against the improper modification or destruction of information. For example, if an attacker attempts to alter financial records, security controls prevent unauthorized changes.",
+                Narration.Clip("cia_03")),
             new DialogueLine("CIA Triad",
-                "Availability means ensuring information and systems are accessible to authorized users when needed. System backups and redundancy are used to minimize disruption and maintain reliable access."),
+                "Availability means ensuring information and systems are accessible to authorized users when needed. System backups and redundancy are used to minimize disruption and maintain reliable access.",
+                Narration.Clip("cia_04")),
+        };
+
+        /// <summary>Dr. Tonia's welcome, played once in the Hub after the
+        /// title screen (HubOnboarding). Captions match the audio.</summary>
+        public static List<DialogueLine> HubIntro() => new List<DialogueLine>
+        {
+            new DialogueLine("CyVerse",
+                "Welcome to CyVerse, a cybersecurity education metaverse designed to introduce users of all backgrounds to the fundamentals of cybersecurity.",
+                Narration.Clip("hub_intro_01")),
+            new DialogueLine("CyVerse",
+                "Explore the digital world, discover the types of careers in cybersecurity, and build cybersecurity skills through four levels of engaging, interactive learning experiences that are designed for users of all backgrounds.",
+                Narration.Clip("hub_intro_02")),
         };
 
         // Recorded narration: captions must match the audio word for word
