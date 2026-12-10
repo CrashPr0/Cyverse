@@ -157,13 +157,15 @@ namespace Cyverse.Level
 
         public static CrateDef[] SortingCrates() => new[]
         {
-            new CrateDef("faq", "PUBLIC DATA", "INTERN",
-                "Public data — everyone may handle it, including interns."),
-            new CrateDef("payroll", "PAYROLL DATA", "HR MANAGER",
+            // Labels follow Tonia's beta review (Dec 2026): three
+            // confidential crates and one public one.
+            new CrateDef("faq", "MARKETING BROCHURE (PUBLIC)", "INTERN",
+                "A marketing brochure is public — everyone may handle it, including interns."),
+            new CrateDef("payroll", "PAYROLL DATA (CONFIDENTIAL)", "HR MANAGER",
                 "Salary records are need-to-know: HR only."),
-            new CrateDef("rootkeys", "SERVER ROOT KEYS", "SYSADMIN",
+            new CrateDef("rootkeys", "ROOT KEYS (CONFIDENTIAL)", "SYSADMIN",
                 "Admin credentials go only to admins."),
-            new CrateDef("medical", "HEALTH INFORMATION", "HR MANAGER",
+            new CrateDef("medical", "HEALTH INFORMATION (CONFIDENTIAL)", "HR MANAGER",
                 "Health information is confidential — HR handles it."),
         };
 
