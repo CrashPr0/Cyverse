@@ -51,7 +51,11 @@ namespace Cyverse.Level
         /// <summary>Ends the onboarding at once (automated playthroughs).</summary>
         public static void Cancel()
         {
-            if (Instance != null && Instance.IsRunning) Instance.Finish();
+            if (Instance == null || !Instance.IsRunning) return;
+            // Scripted runs skip the welcome recording too.
+            if (Instance.step == Step.Title && DialogueManager.Instance != null && DialogueManager.Instance.IsPlaying)
+                DialogueManager.Instance.Stop();
+            Instance.Finish();
         }
 
         public void Begin(Action done)
@@ -83,6 +87,17 @@ namespace Cyverse.Level
             foreach (GuardNPC npc in FindObjectsOfType<GuardNPC>())
                 if (npc.displayName == "Concierge") concierge = npc;
 
+            // Dr. Tonia's welcome plays first (Tab skips it); the three
+            // control steps start when it ends.
+            if (DialogueManager.Instance != null)
+                DialogueManager.Instance.Play(Level0Content.HubIntro(), BeginSteps, allowLook: true);
+            else
+                BeginSteps();
+        }
+
+        private void BeginSteps()
+        {
+            if (step != Step.Title || cam == null || body == null) return;
             lastLook = cam.rotation;
             lastPosition = body.position;
             Enter(Step.Look);
