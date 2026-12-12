@@ -224,9 +224,16 @@ namespace Cyverse.Interaction
             if (bodyText != null)
             {
                 bodyText.transform.localPosition = new Vector3(0f, 1.82f, -0.20f);
-                ConfigureTextBand(bodyText, new Vector2(3.68f, 1.34f), 26f, 16f);
+                ConfigureTextBand(bodyText, new Vector2(3.68f, 1.34f), 26f, BodyMinFontSize);
             }
         }
+
+        /// <summary>Smallest the slide body may shrink to. Auto-size uses the
+        /// largest size that fits, so short slides stay at their usual size;
+        /// only long ones (Level 2's briefing, in Tonia's wording) go smaller,
+        /// which beats the band cutting off the end of the slide. About 0.1 m
+        /// letters, still clear from where the whole screen is in view.</summary>
+        public const float BodyMinFontSize = 10f;
 
         private static void ConfigureTextBand(TextMeshPro text, Vector2 worldBounds,
             float maximumSize, float minimumSize)
@@ -553,7 +560,7 @@ namespace Cyverse.Interaction
             var title = MakeTmp(root.transform, "TitleText", new Vector3(0f, 2.90f, -0.20f),
                 new Vector2(3.78f, 0.66f), 34f, 18f, true, accent, "");
             var body = MakeTmp(root.transform, "BodyText", new Vector3(0f, 1.82f, -0.20f),
-                new Vector2(3.68f, 1.34f), 26f, 16f, false, new Color(0.92f, 0.96f, 1f), "");
+                new Vector2(3.68f, 1.34f), 26f, BodyMinFontSize, false, new Color(0.92f, 0.96f, 1f), "");
 
             Child(root.transform, PrimitiveType.Cube, "BarTrack",
                 new Vector3(0f, 0.86f, -0.24f), new Vector3(4.0f, 0.055f, 0.025f),

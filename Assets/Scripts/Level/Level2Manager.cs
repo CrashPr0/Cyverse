@@ -36,6 +36,13 @@ namespace Cyverse.Level
 
         private VideoStation briefing;
         private LockedDoor taskDoor;
+        // After the briefing the beacon first marks the SOC FLOOR door, until
+        // the player is through it (Tonia's beta review: players finished the
+        // briefing and didn't know where to go next).
+        private bool enteredSoc;
+
+        /// <summary>True once the player has walked through the SOC FLOOR door.</summary>
+        public bool HasEnteredSoc => enteredSoc;
         private HubDoor exitDoor;
         private float startTime;
 
@@ -309,7 +316,11 @@ namespace Cyverse.Level
                     if (briefing != null) { t = briefing.transform; action = "WATCH THE BRIEFING"; }
                     break;
                 case Phase.Tasks:
-                    if (IsCarryingSeizedDevice && locker != null)
+                    if (!CheckEnteredSoc())
+                    {
+                        t = taskDoor.transform; action = "ENTER THE SOC";
+                    }
+                    else if (IsCarryingSeizedDevice && locker != null)
                     {
                         t = locker.transform; action = "LOCK IT IN THE EVIDENCE LOCKER";
                     }
@@ -333,6 +344,23 @@ namespace Cyverse.Level
 
             UpdateObjective();
             UpdateTaskList();
+        }
+
+        /// <summary>Latches once the player is on the far side of the SOC FLOOR
+        /// door from the briefing screen. With no door or screen to compare,
+        /// there is nothing to walk through, so it counts as entered.</summary>
+        private bool CheckEnteredSoc()
+        {
+            if (enteredSoc) return true;
+            Camera cam = Camera.main;
+            if (taskDoor == null || briefing == null || cam == null) return enteredSoc = true;
+            Transform door = taskDoor.transform;
+            float briefingSide = Vector3.Dot(briefing.transform.position - door.position, door.forward);
+            float playerSide = Vector3.Dot(cam.transform.position - door.position, door.forward);
+            if (Mathf.Abs(briefingSide) < 0.01f) return enteredSoc = true;
+            if (Mathf.Sign(playerSide) != Mathf.Sign(briefingSide) && Mathf.Abs(playerSide) > 0.5f)
+                enteredSoc = true;
+            return enteredSoc;
         }
 
         private Transform NearestUnfinished(out string action)
@@ -412,6 +440,8 @@ namespace Cyverse.Level
         {
             // Verb + place, short. The step count is shown by the HUD, and
             // how to do it (which key) is on the prompt at the object.
+            if (!enteredSoc && taskDoor != null)
+                return "Go through the open SOC FLOOR door to reach the SOC";
             if (IsCarryingSeizedDevice)
                 return "Lock the SEIZED DEVICE in the EVIDENCE LOCKER on the north wall";
             if (Carryable.Carried != null)
