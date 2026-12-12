@@ -63,6 +63,34 @@ namespace Cyverse.Level
             BuildKit.ToneLightFloor(material, BuildKit.LightFloorBase, Color.Lerp(Gold, Color.black, 0.3f));
             // Whatever the shader, the pulsing ring stays off.
             material.SetFloat("_PulseStrength", 0f);
+            // Matte, not polished: on the light base, the gloss Levels 1-4 use
+            // mirrored the Hub's overhead fill lights as a white glare on the
+            // floor just ahead of the spawn.
+            if (material.HasProperty("_Smoothness")) material.SetFloat("_Smoothness", FloorSmoothness);
+            if (material.HasProperty("_Metallic")) material.SetFloat("_Metallic", 0f);
+            DimFillSpots();
+        }
+
+        /// <summary>Gloss of the Hub's light floor (Levels 1-4 use 0.30).</summary>
+        public const float FloorSmoothness = 0.12f;
+
+        /// <summary>Brightness of the saved Hub's broad overhead fill spots.
+        /// They were set to 1 for the old dark floor; on the light floor the
+        /// one centred just ahead of the spawn washed the floor out white.</summary>
+        public const float FillSpotIntensity = 0.6f;
+
+        /// <summary>Dims the broad overhead fill spots (the saved scene's
+        /// "Spot Light"s, 120 degrees or wider, the same test LightingDirector
+        /// uses to tell a room fill from a lamp). Door lights and the board
+        /// and core lights are narrower or point lights, so they keep their
+        /// pools.</summary>
+        private static void DimFillSpots()
+        {
+            foreach (Light l in FindObjectsOfType<Light>())
+            {
+                if (l.type != LightType.Spot || l.spotAngle < 120f) continue;
+                if (l.intensity > FillSpotIntensity) l.intensity = FillSpotIntensity;
+            }
         }
 
         // ---- Concierge --------------------------------------------------------
