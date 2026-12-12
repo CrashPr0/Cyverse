@@ -130,8 +130,34 @@ namespace Cyverse.Interaction
                 label.color = IconColor;
                 FitToWidth(label, 0.4f, 0.014f);
                 WorldTextLayoutIntent.Configure(label.gameObject, WorldTextLayoutIntent.Mode.Mounted);
+                AddBackLabel(ct, label);
             }
         }
+
+        /// <summary>The step name printed on the back cover too, so a card
+        /// reads from either side of the rack (Tonia's beta review: the steps
+        /// were only on one side of each card).</summary>
+        public static TextMesh AddBackLabel(Transform card, TextMesh front)
+        {
+            Transform existing = card.Find(BackLabelName);
+            if (existing != null) return existing.GetComponent<TextMesh>();
+            GameObject copy = Object.Instantiate(front.gameObject, card, false);
+            copy.name = BackLabelName;
+            // Destroy() on the front's billboards is deferred, so the copy can
+            // still carry one; the back label is printed, not floating.
+            foreach (Billboard b in copy.GetComponents<Billboard>()) Object.Destroy(b);
+            Vector3 p = front.transform.localPosition;
+            copy.transform.localPosition = new Vector3(p.x, p.y, -p.z);
+            copy.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
+            TextMesh back = copy.GetComponent<TextMesh>();
+            back.text = front.text;
+            back.characterSize = front.characterSize;
+            back.color = front.color;
+            WorldTextLayoutIntent.Configure(copy, WorldTextLayoutIntent.Mode.Mounted);
+            return back;
+        }
+
+        public const string BackLabelName = "BackLabel";
 
         /// <summary>A binder about 0.46 x 0.56 m, bottom at its origin, cover
         /// facing -Z: dark cover, accent spine on the left, rings, and the
