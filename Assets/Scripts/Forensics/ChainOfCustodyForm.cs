@@ -135,7 +135,9 @@ namespace Cyverse.Forensics
         // ITEM # | DATE / TIME | RELEASED BY | RECEIVED BY | REASON.
         private static readonly float[] ColX = { 0.025f, 0.115f, 0.265f, 0.515f, 0.765f, 0.975f };
         private const int ColItem = 0, ColDate = 1, ColReleased = 2, ColReceived = 3, ColReason = 4;
-        private const float TableTop = -320f;
+        private const float IntroHeight = 116f;
+        private const float ItemTop = -104f - IntroHeight - 12f;
+        private const float TableTop = ItemTop - 148f;
         private const float Entry1Top = TableTop - 40f;
         private const float Entry2Top = Entry1Top - 92f;
         private static readonly Color Ink = new Color(0.62f, 0.80f, 1f);
@@ -178,14 +180,13 @@ namespace Cyverse.Forensics
             close.GetComponentInChildren<TMP_Text>().alignment = TextAlignmentOptions.Center;
             UiMotion.AddPress(close);
 
-            TMP_Text intro = MakeText("Instructions", card.transform, 19, TextAlignmentOptions.TopLeft);
-            // This is the SECOND entry on the record the SOC started. Say so up
-            // front so it doesn't read as a repeated-screen bug: the device
-            // changed hands, and every handoff needs its own row.
-            intro.text = "<color=#E5A823><b>WHY A SECOND ENTRY?</b></color> This is the record the SOC started. The device changed hands again, SOC to Digital Forensics, and every handoff gets its own row, even inside one department. Fill in entry 2: a missing row breaks the chain, and the evidence can be challenged in court.";
+            TMP_Text intro = MakeText("Instructions", card.transform, 17, TextAlignmentOptions.TopLeft);
+            intro.text = "<color=#E5A823><b>WHY A SECOND ENTRY?</b></color> This is the original record started by the SOC. The device has now changed hands again, from the SOC to Digital Forensics. Every transfer must be documented in its own entry, even when the transfer happens within the same department.\n" +
+                         "<color=#E5A823><b>YOUR TASK:</b></color> Complete Entry 2 to document the handoff.\n" +
+                         "Remember: A missing entry creates a gap in the chain-of-custody and can make the evidence vulnerable to challenges in court.";
             intro.color = new Color(0.78f, 0.90f, 0.94f);
             SetRect(intro.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f),
-                new Vector2(34f, -104f), new Vector2(-68f, 56f), new Vector2(0f, 1f));
+                new Vector2(34f, -104f), new Vector2(-68f, IntroHeight), new Vector2(0f, 1f));
 
             BuildItemBlock();
 
@@ -228,7 +229,7 @@ namespace Cyverse.Forensics
             outline.effectColor = new Color(Green.r, Green.g, Green.b, 0.35f);
             outline.effectDistance = new Vector2(1f, -1f);
             SetRect(block.GetComponent<RectTransform>(), new Vector2(0f, 1f), new Vector2(1f, 1f),
-                new Vector2(32f, -172f), new Vector2(-64f, 100f), new Vector2(0f, 1f));
+                new Vector2(32f, ItemTop), new Vector2(-64f, 100f), new Vector2(0f, 1f));
 
             TMP_Text text = MakeText("ItemDetails", block.transform, 19, TextAlignmentOptions.MidlineLeft);
             text.text =
