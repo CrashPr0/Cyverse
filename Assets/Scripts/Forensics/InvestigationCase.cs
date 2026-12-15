@@ -177,6 +177,7 @@ namespace Cyverse.Forensics
         /// </summary>
         public static InvestigationCase MidnightExfilPhone()
         {
+            const string laterPhoto = "Yes, that's confidential too, but it isn't the first one. Check when each was taken.";
             return new InvestigationCase(
                 "CASE 2: MIDNIGHT EXFIL",
                 new[]
@@ -192,10 +193,15 @@ namespace Cyverse.Forensics
                     "The phone joins CyVerse-Staff more than once. Look at the times.",
                     140),
                 new CaseQuestion(
-                    "Tag the FIRST photo of a confidential document. Photo metadata records when and where each picture was taken.",
+                    "Tag the FIRST photo of a confidential document. Payroll, client lists, board salaries and merger drafts all count. Check the photo timestamps.",
                     "img_payroll", "07-15 23:52",
                     "Most photos are personal. Check the Location field, then pick the earliest one taken in the office.",
-                    140),
+                    140, new Dictionary<string, string>
+                    {
+                        ["img_clients"] = laterPhoto,
+                        ["img_salaries"] = laterPhoto,
+                        ["img_mna"] = laterPhoto,
+                    }),
                 new CaseQuestion(
                     "Where did the photos go? Tag the CHAT message that sent them out.",
                     "chat_sent", "4 PHOTOS SENT",
