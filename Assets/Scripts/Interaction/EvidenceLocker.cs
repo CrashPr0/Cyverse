@@ -410,16 +410,17 @@ namespace Cyverse.Interaction
 
             // Chamber interior: shelf and liners. There is no back hatch: the chamber
             // runs on through the wall into the other room (LockerSightline).
+            Material interior = BuildKit.MakeStandard(new Color(0.22f, 0.25f, 0.30f), 0.5f, 0.3f);
             Part(t, PrimitiveType.Cube, "Shelf", new Vector3(0f, ShelfTopY - 0.015f, -0.36f),
-                new Vector3(0.96f, 0.03f, 0.44f), dark);
+                new Vector3(0.96f, 0.03f, 0.44f), interior);
             Part(t, PrimitiveType.Cube, "ShelfEdge", new Vector3(0f, ShelfTopY + 0.004f, -0.578f),
                 new Vector3(0.96f, 0.008f, 0.006f), accentLit);
             Part(t, PrimitiveType.Cube, "Liner_L", new Vector3(-0.48f, 1.47f, -0.35f),
-                new Vector3(0.02f, 0.90f, 0.44f), dark);
+                new Vector3(0.02f, 0.90f, 0.44f), interior);
             Part(t, PrimitiveType.Cube, "Liner_R", new Vector3(0.48f, 1.47f, -0.35f),
-                new Vector3(0.02f, 0.90f, 0.44f), dark);
+                new Vector3(0.02f, 0.90f, 0.44f), interior);
             Part(t, PrimitiveType.Cube, "Liner_Top", new Vector3(0f, 1.91f, -0.35f),
-                new Vector3(0.96f, 0.02f, 0.44f), dark);
+                new Vector3(0.96f, 0.02f, 0.44f), interior);
 
             var glassGo = BuildKit.SpawnLocal(PrimitiveType.Quad, "Glass", t,
                 new Vector3(0f, 1.46f, -0.585f), Vector3.zero, new Vector3(0.95f, 0.84f, 1f),
@@ -433,7 +434,7 @@ namespace Cyverse.Interaction
             light.type = LightType.Point;
             light.color = Color.Lerp(Amber, Color.white, 0.55f);
             light.range = 2.4f;
-            light.intensity = 0.9f;
+            light.intensity = 1.6f;
             light.shadows = LightShadows.None;
 
             // The device sits on the shelf. Hidden until something is inside.
