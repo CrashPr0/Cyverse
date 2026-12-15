@@ -77,6 +77,16 @@ namespace Cyverse.Level
         /// door, clear of the x=8 column and the south-wall locker banks at x -7..-2.7).</summary>
         public const float LockerX = 6.85f;
 
+        public static Transform BuildGreeter()
+        {
+            // Between the return door and locker, outside the approach to either.
+            var guide = new GameObject("ForensicsGreeter").transform;
+            guide.SetPositionAndRotation(new Vector3(LockerX - 1.4f, 0f, -18.05f),
+                Quaternion.Euler(0f, -65f, 0f));
+            ProceduralRobot.Build(guide, ForensicGreen);
+            return guide;
+        }
+
         /// <summary>The Forensics half of the two-way evidence locker, in the south wall
         /// the player arrives through. Idempotent.</summary>
         public static EvidenceLocker BuildEvidenceLocker()
