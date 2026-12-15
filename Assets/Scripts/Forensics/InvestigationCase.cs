@@ -27,8 +27,11 @@ namespace Cyverse.Forensics
         public int WrongAttempts;
         public bool AttemptedWrong => WrongAttempts > 0;
 
-        public CaseQuestion(string prompt, string artifactId, string finding, string hint, int points = 120,
-            IReadOnlyDictionary<string, string> whyNot = null)
+        public CaseQuestion(string prompt, string artifactId, string finding, string hint, int points = 120)
+            : this(prompt, artifactId, finding, hint, points, null) { }
+
+        public CaseQuestion(string prompt, string artifactId, string finding, string hint, int points,
+            IReadOnlyDictionary<string, string> whyNot)
         {
             this.prompt = prompt;
             this.artifactId = artifactId;
