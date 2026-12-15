@@ -44,6 +44,23 @@ namespace Cyverse.Tests
         }
 
         [UnityTest]
+        public IEnumerator ConfidentialPhotos_OnlyTheEarliestAnswersTheQuestion()
+        {
+            yield return OpenQuestion(1, 2);
+            object question = Current;
+            foreach (string id in new[] { "img_clients", "img_salaries", "img_mna" })
+            {
+                StringAssert.Contains("Yes, that's confidential too, but it isn't the first one. Check when each was taken.",
+                    Tag(id));
+                Assert.That(Current, Is.SameAs(question));
+            }
+            Assert.That(question.GetType().GetField("WrongAttempts").GetValue(question), Is.EqualTo(3));
+            StringAssert.Contains("TAGGED AS EVIDENCE", Tag("img_payroll"));
+            Assert.That(Current, Is.Not.SameAs(question));
+            Assert.That(GameplayActionTestDriver.Cancel(explorer), Is.True);
+        }
+
+        [UnityTest]
         public IEnumerator NetworkNotes_DistinguishLookupFromTrafficAndPivot()
         {
             yield return OpenQuestion(0, 4);
