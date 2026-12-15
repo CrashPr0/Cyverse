@@ -396,13 +396,17 @@ namespace Cyverse.Forensics
             PhoneArtifact answer = phone.Find(q.artifactId);
             bool otherList = answer != null && answer.category != artifact.category;
             string where;
-            if (q.WrongAttempts >= 2)
-                where = (otherList ? $" Look in <b>{PhoneImage.Label(answer.category)}</b>." : " Right list.") +
-                        $"\n<color=#E5A823>Free hint:</color> {Escape(q.hint)}";
+            string note = q.WhyNot(artifact.id);
+            if (note != null)
+                where = " " + Escape(note);
+            else if (q.WrongAttempts >= 2)
+                where = otherList ? $" Look in <b>{PhoneImage.Label(answer.category)}</b>." : " Right list.";
             else if (otherList)
                 where = $" The proof is in <b>{PhoneImage.Label(answer.category)}</b>.";
             else
                 where = " Right list, different item. Compare each item's fields on the right with the question.";
+            if (q.WrongAttempts >= 2)
+                where += $"\n<color=#E5A823>Free hint:</color> {Escape(q.hint)}";
             SetAccent(Wrong);
             SetFeedback($"<color=#FF8866><b>That item does not prove it.</b></color>{where}", Ink);
             UiMotion.Shake(tagButton.GetComponent<RectTransform>());
