@@ -656,7 +656,7 @@ namespace Cyverse.Interaction
             string caseName = SocProgress.TryGetEvidence(out var evidence) && !string.IsNullOrEmpty(evidence.computer)
                 ? "case " + evidence.computer
                 : "training case";
-            return $"seized phone  ·  {DeviceCapacityGb:0} GB  ·  {caseName}";
+            return $"seized mobile phone  ·  {DeviceCapacityGb:0} GB  ·  {caseName}";
         }
 
         /// <summary>Deterministic 64-hex digest seeded from the SOC handoff, so the
