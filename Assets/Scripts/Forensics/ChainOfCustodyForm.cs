@@ -505,11 +505,9 @@ namespace Cyverse.Forensics
                 if (Sfx.Instance != null) Sfx.Instance.PlayConfirm();
                 Completed?.Invoke();
             }
-            feedback.text = "[OK] CUSTODY ACCEPTED - entry 2 signed and logged. Evidence cleared for analysis.";
-            feedback.color = Green;
             submitButton.interactable = false;
             submitButton.GetComponentInChildren<TMP_Text>().text = "ENTRY 2 SIGNED";
-            RefreshSignatures();
+            Refresh();
             RefreshDiegetic();
         }
 
@@ -519,11 +517,15 @@ namespace Cyverse.Forensics
             RefreshSignatures();
             if (IsComplete)
             {
+                feedback.fontSize = 24f;
+                feedback.fontStyle = FontStyles.Bold;
                 feedback.text = "[OK] CUSTODY ACCEPTED - entry 2 signed and logged. Evidence cleared for analysis.";
                 feedback.color = Green;
             }
             else
             {
+                feedback.fontSize = 19f;
+                feedback.fontStyle = FontStyles.Normal;
                 feedback.text = $"{SelectedCount}/{FieldCount} blanks completed";
                 feedback.color = new Color(0.68f, 0.82f, 0.88f);
             }
