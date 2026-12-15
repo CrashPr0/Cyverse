@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Cyverse.Core;
 using Cyverse.Interaction;
 
@@ -15,6 +16,10 @@ namespace Cyverse.Forensics
         public readonly string finding;
         public readonly string hint;
         public readonly int points;
+        private readonly IReadOnlyDictionary<string, string> whyNot;
+
+        public string WhyNot(string id) =>
+            whyNot != null && whyNot.TryGetValue(id, out string note) ? note : null;
 
         public bool Answered;
         public bool HintUsed;
@@ -23,12 +28,17 @@ namespace Cyverse.Forensics
         public bool AttemptedWrong => WrongAttempts > 0;
 
         public CaseQuestion(string prompt, string artifactId, string finding, string hint, int points = 120)
+            : this(prompt, artifactId, finding, hint, points, null) { }
+
+        public CaseQuestion(string prompt, string artifactId, string finding, string hint, int points,
+            IReadOnlyDictionary<string, string> whyNot)
         {
             this.prompt = prompt;
             this.artifactId = artifactId;
             this.finding = finding;
             this.hint = hint;
             this.points = points;
+            this.whyNot = whyNot;
         }
 
         /// <summary>Mark answered and bank the score. Full points first try
@@ -141,12 +151,20 @@ namespace Cyverse.Forensics
                     "Infrastructure time. Tag the NETWORK record that shows the Gold Claim app sending data to the attacker's server.",
                     "net_goldclaim", PhoneImage.AttackerIp,
                     "Filter by gold claim. You want app traffic, not a DNS lookup.",
-                    120),
+                    120, new Dictionary<string, string>
+                    {
+                        ["dns_spartan"] = "That's a DNS lookup: the phone asked where the site lives. Find the Gold Claim app sending data.",
+                        ["net_mail"] = "That's normal traffic from a known app.",
+                        ["net_chat"] = "That's normal traffic from a known app.",
+                    }),
                 new CaseQuestion(
                     "The pivot: tag the DNS lookup of a DIFFERENT domain that resolves to that same IP. That is the attacker's next campaign.",
                     "dns_goldupdates", "GOLD-UPDATES.NET",
                     "Filter by 45.133.7.22. spartan-rewards.com is the domain you already know; the other one is new.",
-                    140),
+                    140, new Dictionary<string, string>
+                    {
+                        ["dns_spartan"] = "That's the domain you already know. Find a different domain on the same IP.",
+                    }),
                 });
         }
 
