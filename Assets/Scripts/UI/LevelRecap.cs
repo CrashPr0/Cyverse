@@ -43,10 +43,10 @@ namespace Cyverse.UI
 
         public static readonly string[] CyberDefense =
         {
-            "<b>Watch with a SIEM.</b> Security Information and Event Management collects alerts from every system. Most are noise; the skill is finding the real one.",
-            "<b>Catch with EDR.</b> Endpoint Detection and Response shows what runs on each computer. Malware hides behind normal names: find it, then isolate the computer.",
-            "<b>Respond in order.</b> Incident Response (IR): Preparation, Detection, Containment, Eradication, Recovery, Lessons Learned.",
-            "<b>Chain of custody.</b> Log who collected the evidence, when, and where it went, at every handoff.",
+            "<b>Monitor with a SIEM.</b> Security Information and Event Management collects and analyzes activity from every system in the organization. Most alerts are noise. The skill is spotting the real one.",
+            "<b>Detect with EDR.</b> Endpoint Detection and Response monitors what runs on each computer. Malware can hide behind familiar file names. Find suspicious activity and isolate the affected computer.",
+            "<b>Respond in order.</b> Incident Response (IR) follows six steps: Preparation, Detection, Containment, Eradication, Recovery, and Lessons Learned. Follow the process to stop threats and restore systems safely.",
+            "<b>Protect the evidence.</b> Chain-of-custody documents who collected the evidence, when it was collected, where it went, and who received it at handoff.",
         };
 
         public static readonly string[] Forensics =

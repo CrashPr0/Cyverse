@@ -72,9 +72,12 @@ namespace Cyverse.Tests
         [Test]
         public void CyberDefenseBriefing_IsShort_AndKeepsEveryConcept()
         {
+            // Tonia's DETECT slide (Dec 2026) no longer says "isolate";
+            // isolating an endpoint is taught by the Containment step and
+            // exam question 3 instead.
             string text = BriefingText("Cyverse.Level.Level2Content", 3);
             foreach (string c in new[] { "security operations center", "siem", "alert fatigue", "edr", "endpoint",
-                         "isolate", "preparation", "detection", "containment", "eradication", "recovery",
+                         "preparation", "detection", "containment", "eradication", "recovery",
                          "lessons learned", "chain-of-custody" })
                 StringAssert.Contains(c, text);
         }

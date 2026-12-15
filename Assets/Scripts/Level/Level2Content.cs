@@ -13,18 +13,20 @@ namespace Cyverse.Level
     {
         // ---- Briefing ---------------------------------------------------------
 
-        // Watch, catch, respond: one slide each. Playtesters found the
-        // front-loaded reading too long, so the intro and the custody note
-        // are folded in. Digital Forensics repeats the custody form on
-        // purpose (and explains why), so the custody line stays brief.
+        // Monitor, detect, respond: one slide each, in Tonia's wording from
+        // her beta analysis (Dec 2026). Her text is longer than the old
+        // slides, so VideoStation lets a long body shrink to fit the screen
+        // instead of cutting it off, and each slide stays up longer.
+        // Digital Forensics repeats the custody form on purpose (and
+        // explains why), so the custody line stays brief.
         public static VideoStation.Slide[] BriefingSlides() => new[]
         {
-            new VideoStation.Slide("WATCH  //  SIEM",
-                "Welcome to the Security Operations Center (SOC), the team that defends the company. First they WATCH: a SIEM (Security Information and Event Management) collects activity logs from every system and raises alerts. Most alerts are noise. Missing the real one in the flood is alert fatigue.", 12f),
-            new VideoStation.Slide("CATCH  //  EDR",
-                "Next they CATCH what gets through. EDR (Endpoint Detection and Response) watches what actually RUNS on each computer, or endpoint. Malware hides behind normal names, like a PDF that's really a program (.exe) or a script running scrambled commands. Find it, then isolate the endpoint.", 12f),
+            new VideoStation.Slide("MONITOR  //  Security Information and Event Management (SIEM)",
+                "Welcome to the Security Operations Center (SOC), the team responsible for defending the company's digital environment. A SOC continuously MONITORS for suspicious activity, DETECTS and investigates potential threats, and RESPONDS to security incidents to protect the organization. A SIEM (Security Information and Event Management) is a monitoring tool that collects and analyzes activity logs from across the organization's systems, looking for suspicious patterns and generating alerts. Not every alert is a real threat. With hundreds of alerts, analysts can miss the real threat, called alert fatigue.", 24f),
+            new VideoStation.Slide("DETECT  //  Endpoint Detection and Response (EDR)",
+                "Next, they DETECT suspicious activity on devices. EDR (Endpoint Detection and Response) monitors what actually runs on each computer, or endpoint, looking for signs of malicious activity. Malware can disguise itself with familiar names, such as a file that looks like a PDF but is actually an executable program (.exe), or hide in scripts that run suspicious commands. EDR looks beyond the file names to identify what programs are actually doing and spot potentially malicious behavior.", 21f),
             new VideoStation.Slide("RESPOND  //  INCIDENT RESPONSE",
-                "Then they RESPOND in ORDER: Preparation, Detection, Containment, Eradication, Recovery, Lessons Learned. Skipping steps destroys evidence or reinfects the network. A real alert makes the machine evidence: a chain-of-custody form logs WHO collected it, WHEN, and WHERE it goes, at every handoff.", 14f),
+                "Once a threat is confirmed, they must RESPOND by following a process: Preparation, Detection, Containment, Eradication, Recovery, and Lessons Learned. Skipping steps destroys evidence, leaves threats behind, or reinfects the network. A compromised device can become digital evidence. A chain-of-custody form logs who collected the evidence, when it was collected, where it is stored, and where it is handed to at every handoff.", 19f),
         };
 
         // ---- Task 1: SIEM alert queue ----------------------------------------
@@ -222,54 +224,56 @@ namespace Cyverse.Level
             "LESSONS LEARNED",
         };
 
+        /// <summary>What each step is for, in Tonia's words. Shown when a
+        /// card is placed on its step.</summary>
         public static string[] PlaybookWhy() => new[]
         {
-            "Get ready first: tools, training and a plan, before any attack.",
-            "Spot the attack and check how big it is.",
-            "Stop it spreading: unplug or isolate the machine before cleaning.",
-            "Remove the malware and fix the hole it got in through.",
-            "Get systems back to normal and check they're clean.",
-            "Review what happened so the same attack can't work twice.",
+            "Have the tools, plans and procedures ready before an incident occurs.",
+            "Identify suspicious activity and confirm whether a security incident has occurred.",
+            "Isolate affected devices and systems to prevent the threat from spreading.",
+            "Remove malware, malicious files, and the root cause of the incident.",
+            "Restore affected systems and verify they are safe to use.",
+            "Review what happened and improve security to prevent similar incidents.",
         };
 
         // ---- Certification exam ------------------------------------------------
 
         // Survey testers found the exam too easy: the wrong options were
-        // jokes ("assign blame", "PDFs can't be emailed"). Six questions now,
+        // jokes ("assign blame", "PDFs can't be emailed"). Six questions,
         // with wrong answers a new analyst could believe, at the same 80% pass
-        // mark (5 of 6).
+        // mark (5 of 6). Wording is Tonia's from her beta analysis (Dec 2026).
         public static QuizQuestion[] ExamQuestions() => new[]
         {
             new QuizQuestion(
-                "Most alerts a SIEM (Security Information and Event Management) shows on a normal day turn out to be:",
+                "On a typical day, most alerts generated by a SIEM (Security Information and Event Management) turn out to be:",
                 new[] { "Real attacks that were stopped automatically", "Harmless activity that still has to be checked", "Signs the SIEM is set up wrong" },
                 1,
-                "Most alerts are noise. The skill is checking them quickly and spotting the real one, without tuning out (alert fatigue)."),
+                "Most SIEM alerts are noise, not actual threats. The challenge is reviewing alerts quickly, filtering out harmless activity, and spotting the real threats without becoming overwhelmed. This is known as alert fatigue."),
             new QuizQuestion(
-                "A file named invoice_2026.pdf.exe arrives by email. Why is it suspicious?",
+                "You receive an email attachment named invoice_2026.pdf.exe. Why should you be suspicious?",
                 new[] { "Double extensions mean the file is damaged", "It is a program pretending to be a document", "Invoices should always be sent as spreadsheets" },
                 1,
-                "The computer goes by the last extension, so this runs as a program (.exe). The .pdf is there to fool the eye."),
+                "The computer uses the final file extension to identify the file type. In this case, .exe indicates an executable program, while .pdf is added to make the file look like a harmless document."),
             new QuizQuestion(
-                "EDR (Endpoint Detection and Response) shows malware actively running on one laptop. What do you do first?",
+                "EDR (Endpoint Detection and Response) detects malware actively running on a laptop. What should you do first?",
                 new[] { "Isolate the laptop from the network", "Delete the malware file", "Restore the laptop from last night's backup" },
                 0,
-                "Contain first. Deleting or restoring while it is still connected lets it spread or come back."),
+                "Contain the threat first. Isolating the laptop helps prevent the malware from spreading to other systems. Deleting or restoring while it is still connected lets it spread or come back."),
             new QuizQuestion(
-                "In Incident Response, which order is right?",
-                new[] { "Detection, Eradication, Containment, Recovery", "Detection, Containment, Eradication, Recovery", "Containment, Detection, Recovery, Eradication" },
+                "Which is the correct order to respond to a security incident?",
+                new[] { "Detection, Eradication, Containment, Recovery", "Preparation, Detection, Containment, Eradication, Recovery, Lessons Learned", "Containment, Detection, Recovery, Eradication" },
                 1,
-                "Find it, stop it spreading, remove it, then bring systems back. Removing before containing lets it move."),
+                "First, identify the threat. Next, contain it to prevent further spread. Then remove the threat and restore affected systems. Removing malware or another threat before containing it allows it to spread to other systems."),
             new QuizQuestion(
-                "Why does Incident Response end with Lessons Learned?",
+                "Why is the Lessons Learned phase important in incident response?",
                 new[] { "To find out which employee caused the incident", "To feed what happened back into better defenses", "To write the report required by law" },
                 1,
-                "The review is about fixing the gap, not blame, so the same attack can't work twice. It feeds back into Preparation."),
+                "Lessons Learned is about improving defenses, not assigning blame. The team reviews what happened, identifies security gaps, and makes improvements to prevent the same attack from happening again. Those improvements feed back into the Preparation phase."),
             new QuizQuestion(
-                "You hand a seized laptop to the forensics team. What must the chain of custody record?",
+                "You hand a seized laptop to the forensics team. What must the chain-of-custody record include?",
                 new[] { "Who handed it over, who received it, and when", "Only the laptop's serial number", "The analyst's opinion of what happened" },
                 0,
-                "Every handoff is logged with names and times, so the evidence can be trusted later."),
+                "Every evidence handoff must be documented, including names and times. This protects the evidence and ensures it can be trusted during an investigation."),
         };
 
         /// <summary>Par score: SIEM 9x40=360, EDR 2x70+80=220, playbook
