@@ -191,10 +191,8 @@ namespace Cyverse.Forensics
                 });
         }
 
-        /// <summary>Video-room briefing: chain of custody, then how to work the
-        /// phone in the Evidence Explorer. Kept to six short slides: playtesters
-        /// said eleven was too many to read, and the custody form and the
-        /// Explorer each explain themselves in play.</summary>
+        /// <summary>The lab briefing covers custody and imaging. Explorer guidance
+        /// appears at the bench when the player can use it.</summary>
         public static VideoStation.Slide[] BriefingSlides() => new[]
         {
             new VideoStation.Slide("DIGITAL FORENSICS",
@@ -208,10 +206,6 @@ namespace Cyverse.Forensics
                 "A hash, such as SHA-256, is a digital fingerprint of a device image. Calculate the hash when the image is created. Calculate it again when the image is received. Compare the two values. Matching hashes confirm that the two images are identical. Missing records or signatures can make evidence harder to defend in court, even when the evidence itself is authentic.", 21f),
             new VideoStation.Slide("FROM IMAGE TO ARTIFACTS",
                 "Digital forensics analysts never work directly on the original device. They work from a verified forensic copy. Before processing the image, configure the forensic tool: select the case type, identify the device, and choose what data to extract. The tool then processes the forensic copy and organizes the results into artifacts, such as messages, email, apps, network activity, and system records.", 21f),
-            new VideoStation.Slide("THE EVIDENCE EXPLORER",
-                "Pick a category on the left, then an item in the list. The right side shows every field and the file it came from. Type in the filter box to search. Most of a phone is ordinary life: tag only the items that prove what happened.", 16f),
-            new VideoStation.Slide("THE PIVOT",
-                "Take a fact from one record and chase it into another: a text gives you a link, the link a download, the app the attacker's IP address. Photo and Wi-Fi metadata show when and where the phone was.", 13f),
         };
     }
 }

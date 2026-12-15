@@ -87,7 +87,7 @@ namespace Cyverse.Tests
         {
             Type caseType = FindType("Cyverse.Forensics.InvestigationCase");
             var slides = (Array)caseType.GetMethod("BriefingSlides").Invoke(null, null);
-            Assert.That(slides.Length, Is.EqualTo(6));
+            Assert.That(slides.Length, Is.EqualTo(4));
             string[] reviewed =
             {
                 "A phishing campaign targeted CyVerse this morning and the SOC seized the work phone that was placed in the security locker. Now that you have the phone, your mission is to: complete a chain-of-custody form, examine the device, uncover the evidence, and trace the attacker’s infrastructure.",
@@ -100,7 +100,7 @@ namespace Cyverse.Tests
             {
                 object slide = slides.GetValue(i);
                 string body = (string)slideType.GetField("body").GetValue(slide);
-                if (i < reviewed.Length) Assert.That(body, Is.EqualTo(reviewed[i]));
+                Assert.That(body, Is.EqualTo(reviewed[i]));
                 int words = body.Split((char[])null, StringSplitOptions.RemoveEmptyEntries).Length;
                 float duration = (float)slideType.GetField("duration").GetValue(slide);
                 Assert.That(duration, Is.GreaterThanOrEqualTo(words / 3f), $"Slide {i + 1}");
