@@ -198,20 +198,20 @@ namespace Cyverse.Forensics
         public static VideoStation.Slide[] BriefingSlides() => new[]
         {
             new VideoStation.Slide("DIGITAL FORENSICS",
-                "A phishing campaign hit CyVerse this morning, and the SOC seized a work phone. Your job: examine it, find the evidence, and trace the attacker's infrastructure.", 10f),
+                "A phishing campaign targetedCyVerse this morning and the SOC seized the work phone that was placed in the security locker. Now that you have the phone, your mission is to: complete a chain-of-custody form, examine the device, uncover the evidence, and trace the attacker’s infrastructure.", 15f),
             // Chain-of-custody explainer (placeholder for a recorded video). The
             // custody form shows up twice on purpose: once in the SOC, again at
             // evidence intake here, because every handoff needs its own entry.
             new VideoStation.Slide("CHAIN OF CUSTODY",
-                "Evidence only counts if you can prove it never changed. A chain-of-custody record logs every transfer: WHO, WHAT, WHEN, WHERE and WHY. The phone just moved from the SOC to you, so it needs a NEW entry. Seal it, and both sides sign.", 13f),
+                "Evidence is only reliable if its handling is properly documented. A chain-of-custody record tracks: WHO handled the device, WHAT was transferred, WHEN it happened, WHERE it happened, and WHY it was transferred. Because the phone transferred from the SOC to you, record the transfer in the lab, seal the evidence, and have both parties sign.", 19f),
             new VideoStation.Slide("HASH VALUES",
-                "A hash (like SHA-256) is a fingerprint of a device image. Take it at collection and again on receipt: if the two match, nothing changed. A gap in the record or a missing signature lets the other side challenge even real evidence in court.", 13f),
+                "A hash, such as SHA-256, is a digital fingerprint of a device image. Calculate the hash when the image is created. Calculate it again when the image is received. Compare the two values. Matching hashes confirm that the two images are identical. Missing records or signatures can make evidence harder to defend in court, even when the evidence itself is authentic.", 21f),
             new VideoStation.Slide("FROM IMAGE TO ARTIFACTS",
-                "A forensic tool never works on the original phone. You set up processing first (case type, device, how much to copy), then it reads the verified copy and sorts it into artifacts: messages, email, apps, network records.", 12f),
+                "Digital forensics analysts never work directly on the original device. They work from a verified forensic copy. Before processing the image, configure the forensic tool: select the case type, identify the device, and choose what data to extract. The tool then processes the forensic copy and organizes the results into artifacts, such as messages, email, apps, network activity, and system records.", 21f),
             new VideoStation.Slide("THE EVIDENCE EXPLORER",
-                "Pick a category on the left, then an item in the list. The right side shows every field and the file it came from. Type in the filter box to search. Most of a phone is ordinary life: tag only the items that prove what happened.", 13f),
+                "Pick a category on the left, then an item in the list. The right side shows every field and the file it came from. Type in the filter box to search. Most of a phone is ordinary life: tag only the items that prove what happened.", 16f),
             new VideoStation.Slide("THE PIVOT",
-                "Take a fact from one record and chase it into another: a text gives you a link, the link a download, the app the attacker's IP address. Photo and Wi-Fi metadata show when and where the phone was.", 12f),
+                "Take a fact from one record and chase it into another: a text gives you a link, the link a download, the app the attacker's IP address. Photo and Wi-Fi metadata show when and where the phone was.", 13f),
         };
     }
 }

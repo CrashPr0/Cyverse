@@ -83,12 +83,28 @@ namespace Cyverse.Tests
         }
 
         [Test]
-        public void ForensicsBriefing_IsSixSlidesOrFewer()
+        public void ForensicsBriefing_UsesReviewedTextAndAllowsReadingTime()
         {
             Type caseType = FindType("Cyverse.Forensics.InvestigationCase");
             var slides = (Array)caseType.GetMethod("BriefingSlides").Invoke(null, null);
-            Assert.That(slides.Length, Is.InRange(1, 6),
-                "Playtesters found eleven briefing slides too many to read.");
+            Assert.That(slides.Length, Is.EqualTo(6));
+            string[] reviewed =
+            {
+                "A phishing campaign targetedCyVerse this morning and the SOC seized the work phone that was placed in the security locker. Now that you have the phone, your mission is to: complete a chain-of-custody form, examine the device, uncover the evidence, and trace the attacker’s infrastructure.",
+                "Evidence is only reliable if its handling is properly documented. A chain-of-custody record tracks: WHO handled the device, WHAT was transferred, WHEN it happened, WHERE it happened, and WHY it was transferred. Because the phone transferred from the SOC to you, record the transfer in the lab, seal the evidence, and have both parties sign.",
+                "A hash, such as SHA-256, is a digital fingerprint of a device image. Calculate the hash when the image is created. Calculate it again when the image is received. Compare the two values. Matching hashes confirm that the two images are identical. Missing records or signatures can make evidence harder to defend in court, even when the evidence itself is authentic.",
+                "Digital forensics analysts never work directly on the original device. They work from a verified forensic copy. Before processing the image, configure the forensic tool: select the case type, identify the device, and choose what data to extract. The tool then processes the forensic copy and organizes the results into artifacts, such as messages, email, apps, network activity, and system records.",
+            };
+            Type slideType = slides.GetType().GetElementType();
+            for (int i = 0; i < slides.Length; i++)
+            {
+                object slide = slides.GetValue(i);
+                string body = (string)slideType.GetField("body").GetValue(slide);
+                if (i < reviewed.Length) Assert.That(body, Is.EqualTo(reviewed[i]));
+                int words = body.Split((char[])null, StringSplitOptions.RemoveEmptyEntries).Length;
+                float duration = (float)slideType.GetField("duration").GetValue(slide);
+                Assert.That(duration, Is.GreaterThanOrEqualTo(words / 3f), $"Slide {i + 1}");
+            }
         }
     }
 }
