@@ -198,7 +198,7 @@ namespace Cyverse.Forensics
         public static VideoStation.Slide[] BriefingSlides() => new[]
         {
             new VideoStation.Slide("DIGITAL FORENSICS",
-                "A phishing campaign targetedCyVerse this morning and the SOC seized the work phone that was placed in the security locker. Now that you have the phone, your mission is to: complete a chain-of-custody form, examine the device, uncover the evidence, and trace the attacker’s infrastructure.", 15f),
+                "A phishing campaign targeted CyVerse this morning and the SOC seized the work phone that was placed in the security locker. Now that you have the phone, your mission is to: complete a chain-of-custody form, examine the device, uncover the evidence, and trace the attacker’s infrastructure.", 16f),
             // Chain-of-custody explainer (placeholder for a recorded video). The
             // custody form shows up twice on purpose: once in the SOC, again at
             // evidence intake here, because every handoff needs its own entry.
