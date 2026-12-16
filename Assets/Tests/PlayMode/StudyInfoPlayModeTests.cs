@@ -71,7 +71,11 @@ namespace Cyverse.Tests
                 Canvas.ForceUpdateCanvases();
                 Assert.That(card.transform.Find("Title").GetComponent<Text>().text, Is.EqualTo("CREDITS"));
                 Assert.That(text.alignment, Is.EqualTo(TextAnchor.UpperCenter));
-                StringAssert.Contains("CyVerse", (string)settingsType.GetProperty("InfoCardText").GetValue(settings));
+                string credits = (string)settingsType.GetProperty("InfoCardText").GetValue(settings);
+                StringAssert.Contains("CyVerse was funded through a contribution from Honda USA Foundation.", credits);
+                StringAssert.Contains("Christopher Anthony Velez", credits);
+                StringAssert.DoesNotContain("San José State University", credits);
+                StringAssert.DoesNotContain("being collected", credits);
             }
             finally
             {

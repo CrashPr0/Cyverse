@@ -103,16 +103,16 @@ namespace Cyverse.Settings
         /// <summary>The text on the open info card, or null (public for tests).</summary>
         public string InfoCardText => creditsOpen && infoBody != null ? infoBody.text : null;
 
-        /// <summary>The credits shown from the settings menu. PLACEHOLDER:
-        /// the full team list is still to come; edit this text to add it.</summary>
+        /// <summary>The credits shown from the settings menu.</summary>
         public const string CreditsText =
             "<size=30><b>CyVerse</b></size>\n" +
-            "A cybersecurity training game from San José State University\n\n" +
+            "A cybersecurity training game\n\n" +
             "<color=#8FB8CC>DEVELOPMENT</color>\n" +
             "Christopher Anthony Velez\n\n" +
             "<color=#8FB8CC>WITH THANKS TO</color>\n" +
-            "The CyVerse Project team at San José State University\n" +
-            "Full team credits are being collected and will appear here.\n\n" +
+            "The CyVerse Project team\n\n" +
+            "<color=#8FB8CC>FUNDING</color>\n" +
+            "CyVerse was funded through a contribution from Honda USA Foundation.\n\n" +
             "<color=#8FB8CC>BUILT WITH</color>\n" +
             "Unity  ·  Liberation Sans, Inter, Space Grotesk and JetBrains Mono (SIL Open Font License)\n" +
             "Models by Brick Project Studio, Akduman, JustPlay and HQP Studios";

@@ -216,9 +216,8 @@ bug); audio; frame rate on real hardware.
 
 ## Added for release
 
-- [x] **Credits** in Settings (Esc) → Credits. PLACEHOLDER text with the
-      developer's name; the full team list goes in
-      `AccessibilitySettings.CreditsText`.
+- [x] **Credits** in Settings (Esc) → Credits. Includes the developer,
+      project team, Honda USA Foundation funding and asset credits.
 - [ ] **Study Info** in Settings (Esc) → Study Info, and a title-screen
       line pointing to it: voluntary participation, what the game records
       (local only, Export Data, no callsign), a contact line and a
