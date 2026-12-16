@@ -276,9 +276,9 @@ namespace Cyverse.Level
             // A steel band round the foot, a base plinth, and a TICKETS
             // plate above the screen, so it reads against the dark counter.
             BlockKit.MeshPart("TicketBand", t, Round, at + new Vector3(0f, 0.03f, 0f), Vector3.zero, BrightSteel,
-                scale: new Vector3(0.385f, 0.02f, 0.305f));
+                scale: new Vector3(0.41f, 0.025f, 0.33f));
             BlockKit.Slab("TicketPlinth", t, at + new Vector3(0f, 0.008f, 0f), new Vector3(0.4f, 0.016f, 0.32f), 0.004f, BrightSteel);
-            MakeText(t, "Ticket_Text", at + new Vector3(0f, 0.272f, -0.14f), "TICKETS", Color.white, 0.5f, 0.24f, 0.05f)
+            MakeText(t, "Ticket_Text", at + new Vector3(0f, 0.272f, -0.168f), "TICKETS", Color.white, 0.5f, 0.3f, 0.12f)
                 .fontStyle = FontStyles.Bold;
             BlockKit.Slab("TicketBezel", t, at + new Vector3(0f, 0.19f, -0.143f), new Vector3(0.28f, 0.13f, 0.012f), 0.004f, DarkGlass);
             BlockKit.Box("TicketScreen", t, at + new Vector3(0f, 0.19f, -0.151f), new Vector3(0.24f, 0.09f, 0.004f), Glow(Lemon, 1.2f));
@@ -494,7 +494,7 @@ namespace Cyverse.Level
                 scale: new Vector3(0.13f, 0.02f, 0.13f));
             BlockKit.MeshPart("PlayButton", t, SphereMesh, new Vector3(0.25f, 0.8f, front - 0.022f), Vector3.zero, Glow(Lemon, 1.6f),
                 scale: new Vector3(0.1f, 0.1f, 0.05f));
-            MakeText(t, "PlayButton_Text", new Vector3(-0.05f, 0.8f, front - 0.012f), "PLAY", Color.white, 0.9f, 0.36f, 0.1f)
+            MakeText(t, "PlayButton_Text", new Vector3(-0.05f, 0.8f, front - 0.012f), "PLAY", Color.white, 0.9f, 0.36f, 0.2f)
                 .fontStyle = FontStyles.Bold;
 
             // An accent stripe slanting down each outer side.
