@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using TMPro;
 using UnityEngine;
 using Ring = Cyverse.Level.CharacterMesh.Ring;
 
@@ -271,7 +272,14 @@ namespace Cyverse.Level
                 new Ring(0f, 0.17f, 0.13f, 0f, 0f, 4f), new Ring(0.02f, 0.185f, 0.145f, 0f, 0f, 4f),
                 new Ring(0.22f, 0.185f, 0.145f, 0f, 0f, 4f), new Ring(0.3f, 0.16f, 0.12f, 0.01f, 0f, 4f),
                 new Ring(0.33f, 0.1f, 0.07f, 0.02f, 0f, 4f),
-            }, 28, 3, "TicketBody")), at, Vector3.zero, CabinetTrim);
+            }, 28, 3, "TicketBody")), at, Vector3.zero, Plain(PrizeRed));
+            // A steel band round the foot, a base plinth, and a TICKETS
+            // plate above the screen, so it reads against the dark counter.
+            BlockKit.MeshPart("TicketBand", t, Round, at + new Vector3(0f, 0.03f, 0f), Vector3.zero, BrightSteel,
+                scale: new Vector3(0.41f, 0.025f, 0.33f));
+            BlockKit.Slab("TicketPlinth", t, at + new Vector3(0f, 0.008f, 0f), new Vector3(0.4f, 0.016f, 0.32f), 0.004f, BrightSteel);
+            MakeText(t, "Ticket_Text", at + new Vector3(0f, 0.272f, -0.168f), "TICKETS", Color.white, 0.5f, 0.3f, 0.12f)
+                .fontStyle = FontStyles.Bold;
             BlockKit.Slab("TicketBezel", t, at + new Vector3(0f, 0.19f, -0.143f), new Vector3(0.28f, 0.13f, 0.012f), 0.004f, DarkGlass);
             BlockKit.Box("TicketScreen", t, at + new Vector3(0f, 0.19f, -0.151f), new Vector3(0.24f, 0.09f, 0.004f), Glow(Lemon, 1.2f));
             BlockKit.Box("TicketSlot", t, at + new Vector3(0f, 0.085f, -0.146f), new Vector3(0.2f, 0.016f, 0.01f), DarkGlass);
@@ -452,6 +460,49 @@ namespace Cyverse.Level
         }
 
         // ---- Hoop shooter -------------------------------------------------------
+
+        /// <summary>The front of a hoop shooter's cabinet (the player's end,
+        /// local z -1.35): a steel kick plate, chrome corner edges, a coin
+        /// door with two lit slots, a ticket mouth with a strip hanging out,
+        /// a big PLAY button and an accent stripe down each side.</summary>
+        private static void BuildHoopCabinetFront(Transform t, Color accent)
+        {
+            const float front = -1.35f;
+            BlockKit.Slab("KickPlate", t, new Vector3(0f, 0.07f, front - 0.006f), new Vector3(1.08f, 0.14f, 0.012f), 0.004f, BrightSteel);
+            var edges = new List<CombineInstance>();
+            foreach (float x in new[] { -0.545f, 0.545f })
+                edges.Add(BlockKit.Piece(BlockKit.CubeMesh, new Vector3(x, 0.5f, front + 0.005f), Vector3.zero, new Vector3(0.03f, 0.88f, 0.03f)));
+            edges.Add(BlockKit.Piece(BlockKit.CubeMesh, new Vector3(0f, 0.945f, front + 0.005f), Vector3.zero, new Vector3(1.12f, 0.03f, 0.03f)));
+            BlockKit.Batch("CabinetEdges", t, BrightSteel, edges);
+
+            // Coin door (left) and ticket mouth (right), under the glow band.
+            BlockKit.Slab("CoinDoor", t, new Vector3(-0.25f, 0.33f, front - 0.008f), new Vector3(0.3f, 0.3f, 0.016f), 0.006f, BrightSteel);
+            var slots = new List<CombineInstance>();
+            foreach (float x in new[] { -0.31f, -0.19f })
+                slots.Add(BlockKit.Piece(BlockKit.CubeMesh, new Vector3(x, 0.4f, front - 0.018f), Vector3.zero, new Vector3(0.05f, 0.08f, 0.006f)));
+            BlockKit.Batch("CoinSlots", t, Glow(accent, 1.6f), slots);
+            BlockKit.Box("CoinReturn", t, new Vector3(-0.25f, 0.25f, front - 0.018f), new Vector3(0.12f, 0.05f, 0.006f), DarkGlass);
+            BlockKit.Slab("TicketMouth", t, new Vector3(0.25f, 0.36f, front - 0.008f), new Vector3(0.26f, 0.08f, 0.016f), 0.006f, DarkGlass);
+            var ticket = new List<CombineInstance>
+            {
+                EdgeRibbon(new Vector3(0.25f, 0.36f, front - 0.02f), new Vector3(0.25f, 0.33f, front - 0.06f), 0.16f),
+                EdgeRibbon(new Vector3(0.25f, 0.33f, front - 0.06f), new Vector3(0.25f, 0.2f, front - 0.07f), 0.16f),
+            };
+            BlockKit.Batch("TicketTail", t, Plain(new Color(1f, 0.8f, 0.3f)), ticket);
+
+            BlockKit.MeshPart("PlayButtonRing", t, Round, new Vector3(0.25f, 0.8f, front - 0.004f), new Vector3(-90f, 0f, 0f), BrightSteel,
+                scale: new Vector3(0.13f, 0.02f, 0.13f));
+            BlockKit.MeshPart("PlayButton", t, SphereMesh, new Vector3(0.25f, 0.8f, front - 0.022f), Vector3.zero, Glow(Lemon, 1.6f),
+                scale: new Vector3(0.1f, 0.1f, 0.05f));
+            MakeText(t, "PlayButton_Text", new Vector3(-0.05f, 0.8f, front - 0.012f), "PLAY", Color.white, 0.9f, 0.36f, 0.2f)
+                .fontStyle = FontStyles.Bold;
+
+            // An accent stripe slanting down each outer side.
+            var stripes = new List<CombineInstance>();
+            foreach (float x in new[] { -0.556f, 0.556f })
+                stripes.Add(BlockKit.Piece(BlockKit.CubeMesh, new Vector3(x, 0.45f, -1.05f), new Vector3(28f, 0f, 0f), new Vector3(0.008f, 0.09f, 0.68f)));
+            BlockKit.Batch("SideStripes", t, Glow(accent, 1.2f), stripes);
+        }
 
         /// <summary>The hoop itself: a round rim on a bracket and a net of
         /// cords narrowing below it.</summary>
