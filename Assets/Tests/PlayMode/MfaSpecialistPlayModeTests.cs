@@ -16,6 +16,19 @@ namespace Cyverse.Tests
     public class MfaSpecialistPlayModeTests
     {
         [UnityTest]
+        public IEnumerator VaultNamesTheProtectedData()
+        {
+            SceneManager.LoadScene("Level1_IAM", LoadSceneMode.Single);
+            yield return null;
+            yield return null;
+
+            var chamber = GameObject.Find("VaultChamber");
+            Assert.That(chamber, Is.Not.Null);
+            Assert.That(chamber.GetComponentInChildren<TextMesh>().text,
+                Is.EqualTo("PROTECTED DATA:\nTRADE SECRETS"));
+        }
+
+        [UnityTest]
         [Timeout(20000)]
         public IEnumerator Specialist_GatesTheVaultUntilThePlayerTalksToHer()
         {

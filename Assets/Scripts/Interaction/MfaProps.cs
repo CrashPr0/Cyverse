@@ -203,7 +203,7 @@ namespace Cyverse.Interaction
             Transform core = MeshPart("CredentialCore", chamber, CharacterMesh.Prism(6, 0.11f, 0.11f, -0.15f, 0.15f, "CredentialCore"),
                 new Vector3(0f, 1.15f, 2.2f), Vector3.zero, BuildKit.MakeEmissive(accent, 2.4f));
             core.gameObject.AddComponent<Rotator>().degreesPerSecond = new Vector3(0f, 35f, 0f);
-            BuildKit.MakeLabel(chamber, new Vector3(0f, 2.55f, 2.88f), "PROTECTED DATA", accent, 0.014f);
+            BuildKit.MakeLabel(chamber, new Vector3(0f, 2.55f, 2.88f), "PROTECTED DATA:\nTRADE SECRETS", accent, 0.014f);
 
             var light = new GameObject("ChamberLight").AddComponent<Light>();
             light.transform.SetParent(chamber, false);
