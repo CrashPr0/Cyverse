@@ -26,36 +26,6 @@ namespace Cyverse.Tests
         }
 
         [UnityTest]
-        public IEnumerator ExplorerTips_AppearOnlyOnFirstExamine()
-        {
-            yield return SceneManager.LoadSceneAsync("Level3_Forensics");
-            yield return null;
-            Type explorerType = FindType("Cyverse.Forensics.EvidenceExplorer");
-            Object explorer = Object.FindObjectOfType(explorerType);
-            Type phoneType = FindType("Cyverse.Forensics.PhoneImage");
-            object phone = phoneType.GetMethod("Build").Invoke(null, null);
-            phoneType.GetField("Processed").SetValue(phone, true);
-            object first = FindType("Cyverse.Forensics.InvestigationCase").GetMethod("SpartanGoldPhone").Invoke(null, null);
-            var open = explorerType.GetMethod("Open");
-            open.Invoke(explorer, new[] { phone, first, null });
-            yield return null;
-            var detail = (TMPro.TMP_Text)explorerType.GetField("detailText", BindingFlags.Instance | BindingFlags.NonPublic)
-                .GetValue(explorer);
-            detail.ForceMeshUpdate();
-            StringAssert.Contains("Type in the filter box to search.", detail.text);
-            StringAssert.Contains("THE PIVOT", detail.text);
-            StringAssert.Contains("the attacker’s IP address", detail.text);
-            Assert.That(detail.isTextTruncated, Is.False);
-            Assert.That(GameplayActionTestDriver.Cancel(explorer), Is.True);
-
-            open.Invoke(explorer, new[] { phone, first, null });
-            yield return null;
-            StringAssert.DoesNotContain("filter box", detail.text);
-            StringAssert.DoesNotContain("THE PIVOT", detail.text);
-            Assert.That(GameplayActionTestDriver.Cancel(explorer), Is.True);
-        }
-
-        [UnityTest]
         [Timeout(60000)]
         public IEnumerator ClosingACase_OpensTheNextCase_WithoutLeavingTheExplorer()
         {

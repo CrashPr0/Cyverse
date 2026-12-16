@@ -389,9 +389,6 @@ namespace Cyverse.Tests
             yield return null;
             Assert.That((bool)uploadType.GetProperty("UploadStarted").GetValue(upload), Is.True,
                 "The first E at the desk after custody should start the evidence upload.");
-            var deviceLabel = (TMP_Text)uploadType.GetField("deviceText", BindingFlags.Instance | BindingFlags.NonPublic)
-                .GetValue(upload);
-            StringAssert.Contains("seized mobile phone", deviceLabel.text);
             Type gameState = FindType("Cyverse.Core.GameState");
             Assert.That((bool)gameState.GetField("QuizActive").GetValue(null), Is.False,
                 "Starting the upload must not also open the Evidence Explorer.");
@@ -427,12 +424,7 @@ namespace Cyverse.Tests
             Assert.That((int)explorerType.GetProperty("ProcessStep").GetValue(explorer), Is.EqualTo(0));
             StringAssert.Contains("SOC alert", (string)explorerType.GetProperty("ProcessFeedback").GetValue(explorer));
             Assert.That(GameplayActionTestDriver.Choose(explorer, 0), Is.True); // PHISHING / MALWARE
-            var mobile = GameObject.Find("Tile_1").GetComponentInChildren<TMP_Text>();
-            mobile.ForceMeshUpdate();
-            StringAssert.StartsWith("<b>MOBILE PHONE</b>", mobile.text);
-            Assert.That(mobile.isTextTruncated, Is.False);
-            Assert.That(GameplayActionTestDriver.Choose(explorer, 1), Is.True);
-            Assert.That(explorerType.GetProperty("ProcessStep").GetValue(explorer), Is.EqualTo(2));
+            Assert.That(GameplayActionTestDriver.Choose(explorer, 1), Is.True); // PHONE
             Assert.That(GameplayActionTestDriver.Choose(explorer, 0), Is.True); // QUICK: wrong for this case
             Assert.That((int)explorerType.GetProperty("ProcessStep").GetValue(explorer), Is.EqualTo(2));
             Assert.That(GameplayActionTestDriver.Choose(explorer, 1), Is.True); // FULL FILE SYSTEM

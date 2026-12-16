@@ -85,7 +85,6 @@ namespace Cyverse.Forensics
         private readonly List<Button> rowButtons = new List<Button>();
         private readonly List<Image> rowMarks = new List<Image>();
         private bool open;
-        private bool introShown;
         private ModalSession.Lease modal;
         // What is on screen, so a refresh animates only real changes.
         private PhoneArtifact detailShown;
@@ -202,16 +201,6 @@ namespace Cyverse.Forensics
                 : "Pick a category, select an item, and read its details. Tag only what proves the answer.",
                 Ink);
             RefreshList(keepSelection: true);
-            // Use the empty details card until the first interaction. Normal list
-            // refreshes replace the tips, without blocking keyboard or mouse input.
-            if (!introShown)
-            {
-                introShown = true;
-                detailText.text = SectionLabel("THE EVIDENCE EXPLORER") +
-                    "Pick a category on the left, then an item in the list. The right side shows every field and the file it came from. Type in the filter box to search. Most of a phone is ordinary life: tag only the items that prove what happened.\n\n" +
-                    SectionLabel("THE PIVOT") +
-                    "Take a fact from one record and chase it into another: a text gives you a link, the link a download, the app the attacker’s IP address. Photo and Wi-Fi metadata show when and where the phone was.";
-            }
             RevealExamine();
         }
 
@@ -407,17 +396,13 @@ namespace Cyverse.Forensics
             PhoneArtifact answer = phone.Find(q.artifactId);
             bool otherList = answer != null && answer.category != artifact.category;
             string where;
-            string note = q.WhyNot(artifact.id);
-            if (note != null)
-                where = " " + Escape(note);
-            else if (q.WrongAttempts >= 2)
-                where = otherList ? $" Look in <b>{PhoneImage.Label(answer.category)}</b>." : " Right list.";
+            if (q.WrongAttempts >= 2)
+                where = (otherList ? $" Look in <b>{PhoneImage.Label(answer.category)}</b>." : " Right list.") +
+                        $"\n<color=#E5A823>Free hint:</color> {Escape(q.hint)}";
             else if (otherList)
                 where = $" The proof is in <b>{PhoneImage.Label(answer.category)}</b>.";
             else
                 where = " Right list, different item. Compare each item's fields on the right with the question.";
-            if (q.WrongAttempts >= 2)
-                where += $"\n<color=#E5A823>Free hint:</color> {Escape(q.hint)}";
             SetAccent(Wrong);
             SetFeedback($"<color=#FF8866><b>That item does not prove it.</b></color>{where}", Ink);
             UiMotion.Shake(tagButton.GetComponent<RectTransform>());
