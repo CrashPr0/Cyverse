@@ -74,6 +74,24 @@ namespace Cyverse.UI
             PlayerPrefs.DeleteKey(KeyPrefix + board);
         }
 
+        /// <summary>Removes every board on this computer: one per scene in
+        /// the build, its Hard copy, and the "level" fallback board
+        /// (Settings → Erase All Data).</summary>
+        public static void ClearAll()
+        {
+            Clear("level");
+            Clear("level_hard");
+            int sceneCount = UnityEngine.SceneManagement.SceneManager.sceneCountInBuildSettings;
+            for (int i = 0; i < sceneCount; i++)
+            {
+                string scene = System.IO.Path.GetFileNameWithoutExtension(
+                    UnityEngine.SceneManagement.SceneUtility.GetScenePathByBuildIndex(i));
+                Clear(scene);
+                Clear(scene + "_hard");
+            }
+            PlayerPrefs.Save();
+        }
+
         private static List<KeyValuePair<int, float>> Load(string board)
         {
             var list = new List<KeyValuePair<int, float>>();

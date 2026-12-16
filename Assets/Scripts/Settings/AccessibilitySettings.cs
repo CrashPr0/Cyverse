@@ -89,6 +89,7 @@ namespace Cyverse.Settings
         private int selected;
         private bool resetArmed;
         private bool startOverArmed;
+        private bool eraseArmed;
         private PlaytestExport.Format exportFormat = PlaytestExport.Format.Csv;
         private string exportStatus = "";
         private GameObject creditsCard;
@@ -236,7 +237,7 @@ namespace Cyverse.Settings
                 Help = "Puts every setting back to how the game started.",
                 On = () => resetArmed,
                 Value = () => resetArmed ? "Press again to confirm" : "",
-                Step = _ => { if (resetArmed) RestoreDefaults(); resetArmed = !resetArmed; startOverArmed = false; },
+                Step = _ => { if (resetArmed) RestoreDefaults(); resetArmed = !resetArmed; startOverArmed = false; eraseArmed = false; },
             });
             Add(new Row
             {
@@ -247,7 +248,7 @@ namespace Cyverse.Settings
                 Step = _ =>
                 {
                     if (startOverArmed) { startOverArmed = false; StartOver(); }
-                    else { startOverArmed = true; resetArmed = false; }
+                    else { startOverArmed = true; resetArmed = false; eraseArmed = false; }
                 },
             });
             Add(new Row
@@ -263,6 +264,19 @@ namespace Cyverse.Settings
                     exportStatus = "";
                 },
                 Activate = () => ExportData(),
+            });
+            Add(new Row
+            {
+                Section = null, Label = "Erase All Data", Kind = Kind.Action,
+                Help = "For shared lab computers: deletes the playtest log, the score rankings and all progress " +
+                       "from this browser, then returns to the title screen. Export Data first. Settings are kept.",
+                On = () => eraseArmed,
+                Value = () => eraseArmed ? "Press again to erase" : "",
+                Step = _ =>
+                {
+                    if (eraseArmed) { eraseArmed = false; EraseAllData(); }
+                    else { eraseArmed = true; resetArmed = false; startOverArmed = false; }
+                },
             });
             Add(new Row
             {
@@ -525,6 +539,7 @@ namespace Cyverse.Settings
                 if (panel != null) UiMotion.PanelIn(panel, card);
                 resetArmed = false;
                 startOverArmed = false;
+                eraseArmed = false;
                 exportStatus = "";
                 ShowCredits(false);
                 lastMouse = Input.mousePosition;
@@ -545,6 +560,7 @@ namespace Cyverse.Settings
             selected = next;
             resetArmed = false;
             startOverArmed = false;
+            eraseArmed = false;
             if (sound && Sfx.Instance != null) Sfx.Instance.PlayClick();
             Refresh();
         }
@@ -643,11 +659,17 @@ namespace Cyverse.Settings
         /// <summary>Wipes the playthrough and reloads the Hub, which opens on
         /// the title card again. Same result as reloading the page, without
         /// leaving fullscreen or re-downloading the game.</summary>
-        private void StartOver()
+        private void StartOver() => ReturnToTitle(PlaythroughReset.StartNewPlaythrough);
+
+        /// <summary>Settings → Erase All Data, after the second press.
+        /// Public so tests and study staff tooling can trigger it.</summary>
+        public void EraseAllData() => ReturnToTitle(PlaythroughReset.EraseAllLocalData);
+
+        private void ReturnToTitle(Action wipe)
         {
             SetMenuOpen(false);
             Speech.Cancel();
-            PlaythroughReset.StartNewPlaythrough();
+            wipe();
             Time.timeScale = 1f;
             string hub = SceneCatalog.Preferred("Hub");
             if (!Application.CanStreamedLevelBeLoaded(hub)) return;
