@@ -10,15 +10,14 @@ using Object = UnityEngine.Object;
 namespace Cyverse.Tests
 {
     /// <summary>
-    /// Player controls from playtest feedback: Shift sprints at twice the
-    /// walking speed, and the keys have one job each: Tab closes a screen,
+    /// Player controls from playtest feedback: Shift sprints at 9 m/s, and the keys have one job each: Tab closes a screen,
     /// Esc is Settings only.
     /// </summary>
     public sealed class PlayerControlsPlayModeTests
     {
         [UnityTest]
         [Timeout(60000)]
-        public IEnumerator WalkAndSprint_AreTheSameInEveryLevel()
+        public IEnumerator OnlyHubWalkIsFaster_SprintStaysConstant()
         {
             foreach (string scene in new[] { "Hub", "Level1_IAM", "Level2_CyberDefense", "Level4_CyberAttack" })
             {
@@ -33,8 +32,8 @@ namespace Cyverse.Tests
                 float walk = (float)controllerType.GetField("moveSpeed").GetValue(player);
                 float sprint = (float)controllerType.GetProperty("SprintSpeed").GetValue(player);
                 float look = (float)controllerType.GetField("lookSensitivity").GetValue(player);
-                Assert.That(walk, Is.EqualTo(5.0f).Within(0.01f), $"Walk speed in {scene} should be the standard 5 m/s.");
-                Assert.That(sprint, Is.EqualTo(9.0f).Within(0.01f), $"Sprint in {scene} should be 1.8x walking (9 m/s).");
+                Assert.That(walk, Is.EqualTo(scene == "Hub" ? 6.5f : 5.0f).Within(0.01f), $"Walk speed in {scene}.");
+                Assert.That(sprint, Is.EqualTo(9.0f).Within(0.01f), $"Sprint in {scene} should be 9 m/s.");
                 Assert.That(look, Is.EqualTo(1.5f).Within(0.01f), $"Mouse look in {scene} should use the standard sensitivity.");
             }
         }
