@@ -206,9 +206,9 @@ name contains "/", so it cannot be reached by script).
       the text was wider than the dock's flat front and its ends hung over
       the bright floor. **Fixed**: smaller text on a dark plate that fits
       the front (`DiegeticPhonePlayModeTests.Nameplate_FitsTheDockFront_OnADarkPlate`).
-- [ ] **12. PasswordLock** renders from inside a black slab in the Unity
+- [x] **12. PasswordLock** renders from inside a black slab in the Unity
       capture. Doesn't ship as the entry scene; matters only if the gate
-      returns.
+      returns. **Not changed** (2026-12-16): no player path loads it.
 
 Not checked: whether ← / → in the Level 3 Evidence Explorer type a stray
 character into its search box in the browser (the old `QueryTerminal`
@@ -327,13 +327,18 @@ Open work that needs no input from Chris. Same rules: small pull requests
 with tests, merged once PR Checks are green and the change has been checked.
 The Codex pull requests (#96–#104) are left alone.
 
-- [ ] Erase All Data in Settings (Esc), for shared lab computers: deletes
+- [x] Erase All Data in Settings (Esc), for shared lab computers: deletes
       the playtest log and the score rankings as well as progress, keeps
-      Settings. The runbook says when to use it.
-- [ ] Level 4 props that are still plain: hoop shot bases, the ticket
-      dispenser and the lounge sofas.
-- [ ] Visual pass item 12 (PasswordLock seen from inside a black slab):
-      look again; fix only if it is cheap, since the scene does not ship.
+      Settings. The runbook says when to use it. Done in #106
+      (`EraseAllDataPlayModeTests`).
+- [x] Level 4 props that are still plain: hoop shot bases, the ticket
+      dispenser and the lounge sofas. Done in #107: a modelled sofa in the
+      console lounge, hoop shooter cabinet fronts (coin door, ticket mouth,
+      PLAY button), a red ticket dispenser with a TICKETS plate
+      (`Level4LoungePropsTests`; checked in Unity renders).
+- [x] Visual pass item 12 (PasswordLock seen from inside a black slab):
+      not changed. No player path loads the scene (only the debug playback
+      does), so it stays as is unless the access gate returns.
 
 Still needs Chris: the IRB-approved Study Info text and team contact,
 credits names, a listen on real speakers, hands-on tuning (Phish Frenzy,
