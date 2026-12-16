@@ -71,11 +71,32 @@ namespace Cyverse.Core
         /// </summary>
         public static void StartNewPlaythrough()
         {
+            ResetRunState();
+            PlaytestMetrics.Record("playthrough_reset", "source=settings");
+        }
+
+        /// <summary>
+        /// Settings → Erase All Data, for shared lab computers: everything
+        /// Start Over clears, plus what it keeps on purpose because it
+        /// belongs to the computer: the playtest log (export it first) and
+        /// the score rankings (RunBoard). Player settings and the roster
+        /// index stay. The new log starts with one "data_erased" event so
+        /// staff can see when the computer was wiped.
+        /// </summary>
+        public static void EraseAllLocalData()
+        {
+            Cyverse.UI.RunBoard.ClearAll();
+            PlaytestMetrics.EraseAll();
+            ResetRunState();
+            PlaytestMetrics.Record("data_erased", "source=settings");
+        }
+
+        private static void ResetRunState()
+        {
             ClearSavedPlaythrough();
             PlayerIdentity.ForgetCached();
             Cyverse.Level.GlossaryProgress.ForgetCached();
             Cyverse.Level.ScenarioRoster.BeginNewPlaythrough();
-            PlaytestMetrics.Record("playthrough_reset", "source=settings");
         }
 
         public static void ClearSavedPlaythrough()

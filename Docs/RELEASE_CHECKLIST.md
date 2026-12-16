@@ -320,3 +320,22 @@ anything that needs Chris goes into the morning questions.
       removed features.
       Done in #83: Forensics rework plan and Level 4 spec marked historical.
 - [ ] 8. Morning summary: what merged, what is open, questions for Chris.
+
+## Wrap-up pass (2026-12-16)
+
+Open work that needs no input from Chris. Same rules: small pull requests
+with tests, merged once PR Checks are green and the change has been checked.
+The Codex pull requests (#96–#104) are left alone.
+
+- [ ] Erase All Data in Settings (Esc), for shared lab computers: deletes
+      the playtest log and the score rankings as well as progress, keeps
+      Settings. The runbook says when to use it.
+- [ ] Level 4 props that are still plain: hoop shot bases, the ticket
+      dispenser and the lounge sofas.
+- [ ] Visual pass item 12 (PasswordLock seen from inside a black slab):
+      look again; fix only if it is cheap, since the scene does not ship.
+
+Still needs Chris: the IRB-approved Study Info text and team contact,
+credits names, a listen on real speakers, hands-on tuning (Phish Frenzy,
+Level 2 Hard par, Forensics case roll-over), and Tonia's open questions
+(vault "Protected Data" label, CMMC wording, the Concepts spreadsheet).

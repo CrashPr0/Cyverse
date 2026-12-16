@@ -234,6 +234,34 @@ namespace Cyverse.Core
         }
 #endif
 
+        /// <summary>
+        /// Settings → Erase All Data (shared lab computers): deletes every
+        /// stored event from this browser, the log file and the saved copy,
+        /// and the events held in memory. The session id is kept; the
+        /// playthrough count starts again at 1. Works in release builds.
+        /// </summary>
+        public static void EraseAll()
+        {
+            try
+            {
+                string path = Path.Combine(Application.persistentDataPath, FileName);
+                if (File.Exists(path)) File.Delete(path);
+            }
+            catch (Exception)
+            {
+                // Storage may be unavailable; the saved copy below still goes.
+            }
+
+            PlayerPrefs.DeleteKey(PrefsKey);
+            PlayerPrefs.Save();
+
+            if (Instance != null)
+            {
+                Instance.events.Clear();
+                Instance.Playthrough = 1;
+            }
+        }
+
         private void RecordInternal(string eventName, string detail)
         {
             if (shuttingDown && eventName != "session_end") return;

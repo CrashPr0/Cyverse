@@ -45,6 +45,11 @@ Game: <https://crashpr0.github.io/Cyverse/play/>
 2. Then use **Esc → Start Over**, or reload the page. Either one erases
    progress, scores and the callsign. Settings are kept, and so is the
    playtest log.
+3. On a shared lab computer, once the data is exported and checked, use
+   **Esc → Erase All Data** (press it twice). It also deletes the playtest
+   log and the score rankings ("#2 of 7 runs on this computer") from the
+   browser, so the next participant starts with an empty log. Settings are
+   kept.
 
 ## Collecting the data
 
@@ -59,9 +64,9 @@ Nothing is uploaded anywhere.
   adds one to `playthrough`. Filter on those two columns to separate
   participants. Note the time of each export, because the `utc` column
   matches it.
-- To start a computer with an empty log, clear the site data for
-  `crashpr0.github.io` in the browser's settings. This also clears saved
-  Settings.
+- To start a computer with an empty log, use **Esc → Erase All Data**
+  (it keeps Settings), or clear the site data for `crashpr0.github.io` in
+  the browser's settings (this also clears Settings).
 
 ### What the log contains
 
@@ -79,6 +84,7 @@ CSV columns: `sessionId, playthrough, utc, seconds, scene, eventName, detail`.
 | `arcade_result` | A Level 4 arcade round ends | round, won, skipped, practice, tickets |
 | `level_result` | Results card | score, quiz right/total, duration |
 | `playthrough_reset` | Start Over | — |
+| `data_erased` | Erase All Data (the first event of the emptied log) | — |
 | `data_exported` | Export Data | format, event count |
 | `runtime_error` | The game logged an error | message (please report these) |
 
