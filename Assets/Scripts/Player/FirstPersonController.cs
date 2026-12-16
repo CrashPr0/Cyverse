@@ -22,12 +22,9 @@ namespace Cyverse.Player
         /// <summary>Speed while Shift is held.</summary>
         public float SprintSpeed => moveSpeed * sprintMultiplier;
 
-        // One feel for every level. Scenes used to differ (4.5 m/s in the Hub,
-        // Orientation and Cyber Defense, 5.2 in the others), so walking felt
-        // different from room to room. Survey testers asked for tuned walk,
-        // sprint and mouse speeds; Awake applies these over any scene value.
-        // Sprint was 1.6x (too slow), then 2x (10 m/s, overshoots doors);
-        // 1.8x gives 9 m/s, quick across the Hub without skidding past things.
+        // Faster Hub traversal on foot. Keep sprint at 9 m/s because
+        // testers overshot doors at 10 m/s.
+        public const float HubWalkSpeed = 6.5f;
         public const float StandardWalkSpeed = 5.0f;
         public const float StandardSprintMultiplier = 1.8f;
         // Browsers report larger pointer-lock deltas than the editor, and
@@ -54,8 +51,8 @@ namespace Cyverse.Player
         void Awake()
         {
             controller = GetComponent<CharacterController>();
-            moveSpeed = StandardWalkSpeed;
-            sprintMultiplier = StandardSprintMultiplier;
+            moveSpeed = gameObject.scene.name == "Hub" ? HubWalkSpeed : StandardWalkSpeed;
+            sprintMultiplier = StandardWalkSpeed * StandardSprintMultiplier / moveSpeed;
             lookSensitivity = StandardLookSensitivity;
             if (Camera.main != null) cam = Camera.main.transform;
         }
