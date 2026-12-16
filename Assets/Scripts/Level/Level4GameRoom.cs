@@ -378,6 +378,7 @@ namespace Cyverse.Level
             BlockKit.Block("Cabinet", t, new Vector3(0f, 0f, -1.05f), Vector3.zero, 0f, 0.95f,
                 new Vector2(0.55f, 0.3f), new Vector2(0.55f, 0.3f), 0.03f, CabinetBody, solid: true);
             BlockKit.Box("CabinetGlow", t, new Vector3(0f, 0.62f, -1.36f), new Vector3(1.0f, 0.12f, 0.01f), Glow(accent, 1.4f));
+            BuildHoopCabinetFront(t, accent);
             BlockKit.MeshPart("Ramp", t, BlockKit.CubeMesh, new Vector3(0f, 1.0f, 0.2f), new Vector3(-8f, 0f, 0f),
                 Plain(new Color(0.20f, 0.12f, 0.08f)), solid: true, scale: new Vector3(1.04f, 0.06f, 2.3f));
             foreach (float x in new[] { -0.54f, 0.54f })
@@ -415,7 +416,7 @@ namespace Cyverse.Level
                 .fontStyle = FontStyles.Bold;
         }
 
-        /// <summary>A couch facing a big wall TV mid-race, on a rug.</summary>
+        /// <summary>A sofa facing a big wall TV mid-race, on a rug.</summary>
         private static void BuildConsoleLounge(Transform parent, Vector3 position)
         {
             var t = Group(parent, "ConsoleLounge", position, 0f);
@@ -439,10 +440,10 @@ namespace Cyverse.Level
                 Plain(new Color(0.85f, 0.86f, 0.9f)));
             BlockKit.Box("GameConsoleLed", t, new Vector3(-0.6f, 0.55f, 1.445f), new Vector3(0.3f, 0.012f, 0.005f), Glow(Teal, 1.6f));
 
-            PropFactory.BuildCouch(t, new Vector3(0f, 0f, -0.8f), 0f);
-            BlockKit.Slab("ControllerA", t, new Vector3(-0.45f, 0.6f, -0.75f), new Vector3(0.16f, 0.04f, 0.1f), 0.01f,
+            BuildSofaModel(t, new Vector3(0f, 0f, -0.8f), 0f);
+            BlockKit.Slab("ControllerA", t, new Vector3(-0.45f, 0.52f, -0.75f), new Vector3(0.16f, 0.04f, 0.1f), 0.01f,
                 Plain(new Color(0.1f, 0.1f, 0.12f)));
-            BlockKit.Slab("ControllerB", t, new Vector3(0.5f, 0.6f, -0.7f), new Vector3(0.16f, 0.04f, 0.1f), 0.01f,
+            BlockKit.Slab("ControllerB", t, new Vector3(0.5f, 0.52f, -0.7f), new Vector3(0.16f, 0.04f, 0.1f), 0.01f,
                 Plain(Magenta * 0.7f));
             BuildBeanbagModel(t, new Vector3(1.9f, 0f, 0.3f), 160f, Violet);
         }

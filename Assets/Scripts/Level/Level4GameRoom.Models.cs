@@ -288,6 +288,76 @@ namespace Cyverse.Level
             return bag;
         }
 
+        /// <summary>A soft rounded block, 1 x 1 x 1 from y 0 to 1: squared
+        /// off in plan, its top and bottom edges eased in like a stuffed
+        /// cushion. Scale it to size.</summary>
+        private static Mesh CushionMesh => Shared("sofaCushion", () => CharacterMesh.Loft(new[]
+        {
+            new Ring(0f, 0.43f, 0.43f, 0f, 0f, 5f), new Ring(0.1f, 0.49f, 0.49f, 0f, 0f, 5f),
+            new Ring(0.5f, 0.5f, 0.5f, 0f, 0f, 5f), new Ring(0.88f, 0.49f, 0.49f, 0f, 0f, 5f),
+            new Ring(1f, 0.42f, 0.42f, 0f, 0f, 5f),
+        }, 24, 2, "SofaCushion"));
+
+        /// <summary>
+        /// A three-seat sofa for the console lounge; the sitter faces local
+        /// +Z, like the plain couch it replaces (same 2.1 x 0.85 m footprint
+        /// and collider). Upholstered frame on short tapered feet, three seat
+        /// and three back cushions leaning back, rolled arms, and two throw
+        /// pillows in the room's accent colours.
+        /// </summary>
+        private static Transform BuildSofaModel(Transform parent, Vector3 position, float yaw)
+        {
+            var s = Group(parent, "Sofa", position, yaw);
+            Material fabric = Plain(new Color(0.24f, 0.2f, 0.42f));
+            Material cushion = Plain(new Color(0.31f, 0.27f, 0.52f));
+
+            var feet = new List<CombineInstance>();
+            foreach (float x in new[] { -0.95f, 0.95f })
+                foreach (float z in new[] { -0.34f, 0.34f })
+                    feet.Add(Taper(new Vector3(x, 0f, z), 0.07f, 0.09f));
+            BlockKit.Batch("Feet", s, Chrome, feet);
+
+            // Frame: the seat deck and the back panel, one solid piece each.
+            BlockKit.Slab("SeatDeck", s, new Vector3(0f, 0.22f, 0.02f), new Vector3(1.74f, 0.26f, 0.82f), 0.03f, fabric, solid: true);
+            BlockKit.Slab("BackPanel", s, new Vector3(0f, 0.52f, -0.33f), new Vector3(1.74f, 0.86f, 0.2f), 0.04f, fabric, solid: true);
+
+            // Rolled arms: a soft block with a fat roll along the top.
+            var arms = new List<CombineInstance>();
+            foreach (float x in new[] { -0.96f, 0.96f })
+            {
+                arms.Add(BlockKit.Piece(CushionMesh, new Vector3(x, 0.09f, 0.02f), Vector3.zero, new Vector3(0.2f, 0.5f, 0.84f)));
+                // Rotated to lie along Z: the mesh's height becomes its length.
+                arms.Add(BlockKit.Piece(CushionMesh, new Vector3(x, 0.56f, -0.39f), new Vector3(90f, 0f, 0f), new Vector3(0.24f, 0.84f, 0.16f)));
+            }
+            BlockKit.Batch("Arms", s, fabric, arms);
+            foreach (float x in new[] { -0.96f, 0.96f })
+            {
+                var arm = new GameObject("ArmBlock").AddComponent<BoxCollider>();
+                arm.transform.SetParent(s, false);
+                arm.center = new Vector3(x, 0.35f, 0.02f);
+                arm.size = new Vector3(0.22f, 0.52f, 0.84f);
+            }
+
+            // Three seat cushions with a gap between them, and three back
+            // cushions leaning back 12 degrees against the panel.
+            var seats = new List<CombineInstance>();
+            var backs = new List<CombineInstance>();
+            foreach (float x in new[] { -0.575f, 0f, 0.575f })
+            {
+                seats.Add(BlockKit.Piece(CushionMesh, new Vector3(x, 0.35f, 0.07f), Vector3.zero, new Vector3(0.56f, 0.15f, 0.68f)));
+                backs.Add(BlockKit.Piece(CushionMesh, new Vector3(x, 0.46f, -0.17f), new Vector3(-12f, 0f, 0f), new Vector3(0.56f, 0.44f, 0.18f)));
+            }
+            BlockKit.Batch("SeatCushions", s, cushion, seats);
+            BlockKit.Batch("BackCushions", s, cushion, backs);
+
+            // Throw pillows, tipped into the corners.
+            BlockKit.MeshPart("PillowA", s, CushionMesh, new Vector3(-0.68f, 0.5f, -0.04f), new Vector3(-20f, 18f, -8f),
+                Plain(Magenta * 0.8f), scale: new Vector3(0.36f, 0.34f, 0.12f));
+            BlockKit.MeshPart("PillowB", s, CushionMesh, new Vector3(0.7f, 0.5f, -0.04f), new Vector3(-20f, -16f, 8f),
+                Plain(Teal * 0.75f), scale: new Vector3(0.36f, 0.34f, 0.12f));
+            return s;
+        }
+
         /// <summary>A gaming chair; the sitter faces local -Z. A bucket seat
         /// and a tall winged back on a five-star base, with armrests, pillows
         /// in the accent colour and racing stripes down the back.</summary>
