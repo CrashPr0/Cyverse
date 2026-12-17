@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using Cyverse.Core;
 using Cyverse.Interaction;
 
@@ -16,10 +15,6 @@ namespace Cyverse.Forensics
         public readonly string finding;
         public readonly string hint;
         public readonly int points;
-        private readonly IReadOnlyDictionary<string, string> whyNot;
-
-        public string WhyNot(string id) =>
-            whyNot != null && whyNot.TryGetValue(id, out string note) ? note : null;
 
         public bool Answered;
         public bool HintUsed;
@@ -28,17 +23,12 @@ namespace Cyverse.Forensics
         public bool AttemptedWrong => WrongAttempts > 0;
 
         public CaseQuestion(string prompt, string artifactId, string finding, string hint, int points = 120)
-            : this(prompt, artifactId, finding, hint, points, null) { }
-
-        public CaseQuestion(string prompt, string artifactId, string finding, string hint, int points,
-            IReadOnlyDictionary<string, string> whyNot)
         {
             this.prompt = prompt;
             this.artifactId = artifactId;
             this.finding = finding;
             this.hint = hint;
             this.points = points;
-            this.whyNot = whyNot;
         }
 
         /// <summary>Mark answered and bank the score. Full points first try
@@ -151,20 +141,12 @@ namespace Cyverse.Forensics
                     "Infrastructure time. Tag the NETWORK record that shows the Gold Claim app sending data to the attacker's server.",
                     "net_goldclaim", PhoneImage.AttackerIp,
                     "Filter by gold claim. You want app traffic, not a DNS lookup.",
-                    120, new Dictionary<string, string>
-                    {
-                        ["dns_spartan"] = "That's a DNS lookup: the phone asked where the site lives. Find the Gold Claim app sending data.",
-                        ["net_mail"] = "That's normal traffic from a known app.",
-                        ["net_chat"] = "That's normal traffic from a known app.",
-                    }),
+                    120),
                 new CaseQuestion(
                     "The pivot: tag the DNS lookup of a DIFFERENT domain that resolves to that same IP. That is the attacker's next campaign.",
                     "dns_goldupdates", "GOLD-UPDATES.NET",
                     "Filter by 45.133.7.22. spartan-rewards.com is the domain you already know; the other one is new.",
-                    140, new Dictionary<string, string>
-                    {
-                        ["dns_spartan"] = "That's the domain you already know. Find a different domain on the same IP.",
-                    }),
+                    140),
                 });
         }
 
@@ -177,7 +159,6 @@ namespace Cyverse.Forensics
         /// </summary>
         public static InvestigationCase MidnightExfilPhone()
         {
-            const string laterPhoto = "Yes, that's confidential too, but it isn't the first one. Check when each was taken.";
             return new InvestigationCase(
                 "CASE 2: MIDNIGHT EXFIL",
                 new[]
@@ -193,15 +174,10 @@ namespace Cyverse.Forensics
                     "The phone joins CyVerse-Staff more than once. Look at the times.",
                     140),
                 new CaseQuestion(
-                    "Tag the FIRST photo of a confidential document. Payroll, client lists, board salaries and merger drafts all count. Check the photo timestamps.",
+                    "Tag the FIRST photo of a confidential document. Photo metadata records when and where each picture was taken.",
                     "img_payroll", "07-15 23:52",
                     "Most photos are personal. Check the Location field, then pick the earliest one taken in the office.",
-                    140, new Dictionary<string, string>
-                    {
-                        ["img_clients"] = laterPhoto,
-                        ["img_salaries"] = laterPhoto,
-                        ["img_mna"] = laterPhoto,
-                    }),
+                    140),
                 new CaseQuestion(
                     "Where did the photos go? Tag the CHAT message that sent them out.",
                     "chat_sent", "4 PHOTOS SENT",
@@ -215,21 +191,27 @@ namespace Cyverse.Forensics
                 });
         }
 
-        /// <summary>The lab briefing covers custody and imaging. Explorer guidance
-        /// appears at the bench when the player can use it.</summary>
+        /// <summary>Video-room briefing: chain of custody, then how to work the
+        /// phone in the Evidence Explorer. Kept to six short slides: playtesters
+        /// said eleven was too many to read, and the custody form and the
+        /// Explorer each explain themselves in play.</summary>
         public static VideoStation.Slide[] BriefingSlides() => new[]
         {
             new VideoStation.Slide("DIGITAL FORENSICS",
-                "A phishing campaign targeted CyVerse this morning and the SOC seized the work phone that was placed in the security locker. Now that you have the phone, your mission is to: complete a chain-of-custody form, examine the device, uncover the evidence, and trace the attacker’s infrastructure.", 16f),
+                "A phishing campaign hit CyVerse this morning, and the SOC seized a work phone. Your job: examine it, find the evidence, and trace the attacker's infrastructure.", 10f),
             // Chain-of-custody explainer (placeholder for a recorded video). The
             // custody form shows up twice on purpose: once in the SOC, again at
             // evidence intake here, because every handoff needs its own entry.
             new VideoStation.Slide("CHAIN OF CUSTODY",
-                "Evidence is only reliable if its handling is properly documented. A chain-of-custody record tracks: WHO handled the device, WHAT was transferred, WHEN it happened, WHERE it happened, and WHY it was transferred. Because the phone transferred from the SOC to you, record the transfer in the lab, seal the evidence, and have both parties sign.", 19f),
+                "Evidence only counts if you can prove it never changed. A chain-of-custody record logs every transfer: WHO, WHAT, WHEN, WHERE and WHY. The phone just moved from the SOC to you, so it needs a NEW entry. Seal it, and both sides sign.", 13f),
             new VideoStation.Slide("HASH VALUES",
-                "A hash, such as SHA-256, is a digital fingerprint of a device image. Calculate the hash when the image is created. Calculate it again when the image is received. Compare the two values. Matching hashes confirm that the two images are identical. Missing records or signatures can make evidence harder to defend in court, even when the evidence itself is authentic.", 21f),
+                "A hash (like SHA-256) is a fingerprint of a device image. Take it at collection and again on receipt: if the two match, nothing changed. A gap in the record or a missing signature lets the other side challenge even real evidence in court.", 13f),
             new VideoStation.Slide("FROM IMAGE TO ARTIFACTS",
-                "Digital forensics analysts never work directly on the original device. They work from a verified forensic copy. Before processing the image, configure the forensic tool: select the case type, identify the device, and choose what data to extract. The tool then processes the forensic copy and organizes the results into artifacts, such as messages, email, apps, network activity, and system records.", 21f),
+                "A forensic tool never works on the original phone. You set up processing first (case type, device, how much to copy), then it reads the verified copy and sorts it into artifacts: messages, email, apps, network records.", 12f),
+            new VideoStation.Slide("THE EVIDENCE EXPLORER",
+                "Pick a category on the left, then an item in the list. The right side shows every field and the file it came from. Type in the filter box to search. Most of a phone is ordinary life: tag only the items that prove what happened.", 13f),
+            new VideoStation.Slide("THE PIVOT",
+                "Take a fact from one record and chase it into another: a text gives you a link, the link a download, the app the attacker's IP address. Photo and Wi-Fi metadata show when and where the phone was.", 12f),
         };
     }
 }

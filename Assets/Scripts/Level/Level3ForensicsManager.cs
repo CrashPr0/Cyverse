@@ -1,4 +1,3 @@
-using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using Cyverse.Core;
@@ -78,7 +77,6 @@ namespace Cyverse.Level
             // Procedural builds already have the locker; this covers any other way the
             // scene was assembled.
             locker = Level3ForensicsSceneFactory.BuildEvidenceLocker();
-            StartCoroutine(GreetOnApproach(Level3ForensicsSceneFactory.BuildGreeter()));
             if (locker != null) locker.Retrieved += OnDeviceRetrieved;
 
             if (console != null && console.Cases != null)
@@ -104,46 +102,6 @@ namespace Cyverse.Level
                 HudUI.Instance.ShowToast("SOC EVIDENCE RECEIVED — the " + receivedEvidence.computer +
                     " device is waiting in the evidence locker.", new Color(0.30f, 1f, 0.55f));
             UpdateObjective();
-        }
-
-        // Ordinary dialogue sets GameState.Busy and disables the locker. Use
-        // the caption panel directly so the player can act during the welcome.
-        private IEnumerator GreetOnApproach(Transform guide)
-        {
-            while (true)
-            {
-                yield return null;
-                Camera cam = Camera.main;
-                if (cam == null || HudUI.Instance == null || GameState.Busy) continue;
-                Vector3 toPlayer = cam.transform.position - guide.position;
-                toPlayer.y = 0f;
-                if (toPlayer.sqrMagnitude > 6f * 6f) continue;
-                if (toPlayer.sqrMagnitude > 0.01f) guide.rotation = Quaternion.LookRotation(toPlayer);
-                break;
-            }
-
-            string[] lines =
-            {
-                "Welcome to the Digital Forensics Lab.",
-                "Take the seized device from the evidence locker.",
-                "Then head to the board for your security briefing."
-            };
-            foreach (string line in lines)
-            {
-                HudUI.Instance.ShowCaption("<b><color=#5BC8FF>Lab Guide</color></b>\n" + line);
-                float end = Time.time + Mathf.Max(3f, Dialogue.DialogueManager.ReadingHold(line));
-                do
-                {
-                    yield return null;
-                    if (GameState.DialogueActive) yield break;
-                    if (GameInput.CancelDown || GameState.AnyMenuOpen)
-                    {
-                        HudUI.Instance.HideCaption();
-                        yield break;
-                    }
-                } while (Time.time < end && !Input.GetKeyDown(KeyCode.Space));
-            }
-            HudUI.Instance.HideCaption();
         }
 
         private void OnDestroy()

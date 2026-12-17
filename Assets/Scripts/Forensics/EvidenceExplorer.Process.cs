@@ -63,20 +63,20 @@ namespace Cyverse.Forensics
             new PickStep
             {
                 question = "What's in the cradle? Check the evidence label; the tool has to know the device type to read it.",
-                tiles = new[] { "VEHICLE OPERATING SYSTEM", "MOBILE PHONE", "TABLET", "LAPTOP" },
+                tiles = new[] { "VEHICLE OPERATING SYSTEM", "PHONE", "TABLET", "LAPTOP" },
                 blurbs = new[]
                 {
                     "A car's infotainment and navigation unit",
-                    "A mobile phone with texts, calls and apps",
+                    "A handheld phone with texts, calls and apps",
                     "A large-screen touch device, usually Wi-Fi only",
                     "A notebook computer's internal drive",
                 },
                 notes = new[]
                 {
-                    "A vehicle system logs trips and paired mobile phones, but the evidence in the cradle is the owner's work mobile phone.",
-                    "Mobile phone: the docked " + PhoneImage.Platform + " work mobile phone. The tool now knows where each app keeps its data.",
-                    "Check the evidence label: item #1 is a work mobile phone, not a tablet. Texts and calls live on the mobile phone.",
-                    "That's a mobile phone in the cradle, not a laptop. A laptop drive would be imaged with a different setup.",
+                    "A vehicle system logs trips and paired phones, but the evidence in the cradle is the owner's work phone.",
+                    "Phone: the docked " + PhoneImage.Platform + " work phone. The tool now knows where each app keeps its data.",
+                    "Check the evidence label: item #1 is a work phone, not a tablet. Texts and calls live on the phone.",
+                    "That's a phone in the cradle, not a laptop. A laptop drive would be imaged with a different setup.",
                 },
                 correct = 1,
             },
